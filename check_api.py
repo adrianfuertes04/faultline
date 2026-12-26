@@ -198,6 +198,18 @@ class ApiTests(unittest.TestCase):
             }
 
         with self.client(run) as web:
+            def parse_metric(text, name):
+                for line in text.splitlines():
+                    if line.startswith(name + " "):
+                        return float(line.split()[-1])
+                return 0.0
+
+            before_text = web.get("/metrics").text
+            before_review = parse_metric(before_text, 'faultline_runs_total{status="review"}')
+            before_in = parse_metric(before_text, 'faultline_tokens_total{direction="in"}')
+            before_out = parse_metric(before_text, 'faultline_tokens_total{direction="out"}')
+            before_count = parse_metric(before_text, "faultline_run_duration_seconds_count")
+
             resp = web.post("/api/runs", headers=HEADERS,
                             json={"mode": "replay", "scenario": "checkout_fanout"})
             self.assertEqual(resp.status_code, 202)
@@ -220,12 +232,12 @@ class ApiTests(unittest.TestCase):
             self.assertEqual(metrics_resp.status_code, 200)
             self.assertIn("text/plain", metrics_resp.headers.get("content-type", ""))
             body = metrics_resp.text
-            self.assertIn('faultline_runs_total{status="review"} 1', body)
-            self.assertIn('faultline_tokens_total{direction="in"} 320', body)
-            self.assertIn('faultline_tokens_total{direction="out"} 64', body)
+            self.assertEqual(parse_metric(body, 'faultline_runs_total{status="review"}'), before_review + 1)
+            self.assertEqual(parse_metric(body, 'faultline_tokens_total{direction="in"}'), before_in + 320)
+            self.assertEqual(parse_metric(body, 'faultline_tokens_total{direction="out"}'), before_out + 64)
             self.assertIn("faultline_false_edits_total 0", body)
             self.assertIn("faultline_run_duration_seconds_sum ", body)
-            self.assertIn("faultline_run_duration_seconds_count 1", body)
+            self.assertEqual(parse_metric(body, "faultline_run_duration_seconds_count"), before_count + 1)
 
             demo_resp = web.get("/api/rca/demo")
             self.assertEqual(demo_resp.status_code, 200)

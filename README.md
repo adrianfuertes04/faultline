@@ -1,6 +1,6 @@
 # Faultline
 
-[SQL benchmark](https://adrianfuertes04.github.io/faultline/) · [Interactive dbt incident](https://adrianfuertes04.github.io/faultline/#checkout) · [dbt Eval Suite](https://adrianfuertes04.github.io/faultline/#suite) · [Agent execution trace](https://adrianfuertes04.github.io/faultline/#runner) · [Test workflow](https://github.com/adrianfuertes04/faultline/actions/workflows/test.yml)
+[SQL benchmark](https://adrianfuertes04.github.io/faultline/) · [Interactive dbt incident](https://adrianfuertes04.github.io/faultline/#checkout) · [dbt Eval Suite](https://adrianfuertes04.github.io/faultline/#suite) · [DAG & RCA](https://adrianfuertes04.github.io/faultline/#rca) · [Agent execution trace](https://adrianfuertes04.github.io/faultline/#runner) · [Test workflow](https://github.com/adrianfuertes04/faultline/actions/workflows/test.yml)
 
 **Can a local coding model repair a metric that runs successfully but gives the wrong answer?**
 
@@ -196,6 +196,28 @@ The integration test starts a temporary server, calls every tool through an MCP 
 
 Edit `viewer.html` and the files in `ui/`, then run `python render.py`. The output is a single offline file with both recorded runs, the checkout example and the [Geist fonts](https://github.com/vercel/geist-font) with their licenses. Run `python -m pip install playwright`, `python -m playwright install chromium` and `python check_viewer.py` to test keyboard navigation, deep links, comparison views and screen widths from 320 to 1366 pixels.
 
+## RLVR fine-tuning (`Faultline-Coder-1.5B`) on disjoint train/test split
+
+Using [eval_benchmark.py](eval_benchmark.py) and [rlvr_train.py](rlvr_train.py), we trained a LoRA adapter (`r=16`, `alpha=32`, 3 SFT epochs + 1 DPO epoch with frozen base via `disable_adapter()`) strictly on the **44-scenario `train` split** (39 verified SFT examples + 107 preference pairs, **184 s**, **3.85 GB peak VRAM** on an RTX 4070 Laptop GPU; [training report](examples/rlvr-training-report.json)) and evaluated on the strictly disjoint **20-scenario `test` split** (`14` unseen-domain repairs + `6` hard negative controls):
+
+| Model (20 unseen `test` scenarios) | Verified repairs (`Pass@k`) | False edit rate (controls) | Ambiguous abstention | Mean RLVR reward | Decode time |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Qwen2.5-Coder 0.5B base](examples/rlvr-test-0.5b.json) | 1 / 14 (7.1%) | 2 / 6 (33.3%) | 100% | 0.025 | 85.2 s |
+| [Qwen2.5-Coder 1.5B base](examples/rlvr-test-1.5b.json) | 1 / 14 (7.1%) | 2 / 6 (33.3%) | 100% | 0.025 | 72.9 s |
+| [Qwen2.5-Coder 3B base](examples/rlvr-test-3b.json) | 4 / 14 (28.6%) | 2 / 6 (33.3%) | 0% | 0.050 | 103.1 s |
+| [**`Faultline-Coder 1.5B` (LoRA SFT+DPO)**](examples/rlvr-test-ft-1.5b.json) | **2 / 14 (14.3%)** | **0 / 6 (0.0%)** | **100%** | **0.100** | 259.2 s |
+
+RLVR fine-tuning doubled `Pass@k` over `1.5B` base on completely unseen schemas, **eliminated all speculative false edits (`33.3% → 0.0%`)**, preserved **100% abstention** on ambiguous contracts (while `3B` base dropped to `0%`), and achieved **4× the mean RLVR reward of `1.5B` base (2× `3B` base)**.
+
+## Observability stack & GitHub PR bot
+
+- **OTel + Prometheus + Tempo + Grafana**: launch alongside the API and PostgreSQL with:
+  ```sh
+  docker compose -f docker-compose.yml -f docker-compose.observability.yml up --build
+  ```
+  Exports `/metrics` (Prometheus), `/api/runs/{id}/stream` (SSE), and `/api/runs/{id}/trace` (OTLP JSON). Configurations live under [observability/](observability/).
+- **GitHub PR Bot**: [pr_bot.py](pr_bot.py) formats verified repair PR bodies (Mermaid DAG, before/after dbt checks, unified diff, token/USD telemetry) or upstream-blocked incident comments. Trigger manually via [.github/workflows/faultline-pr.yml](.github/workflows/faultline-pr.yml).
+
 ## Next milestone
 
-Train a QLoRA adapter (`Faultline-Coder`) on the 44-scenario `train` split using SFT + DPO over verifiable DuckDB/holdout rewards, evaluate it on the frozen 20-scenario `test` split against base Qwen2.5-Coder models, and ship the OTel + Prometheus + Grafana observability stack, GitHub PR bot and interactive DAG/Pareto/SSE UI.
+Scale RLVR training data with multi-temperature sampling and GRPO over `Qwen2.5-Coder-3B` / `7B` QLoRA checkpoints to close the repair-rate gap with `3B+` base while keeping `0.0%` false edits on unseen domains, and add a PySpark backend adapter alongside DuckDB for distributed warehouse validation.

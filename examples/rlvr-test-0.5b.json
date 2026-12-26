@@ -1,0 +1,810 @@
+{
+  "split": "test",
+  "model_key": "qwen-0.5b",
+  "strategy": "diagnosed",
+  "max_attempts": 2,
+  "scenarios": 20,
+  "repairs": 14,
+  "controls": 6,
+  "ambiguous_controls": 2,
+  "verified_repairs": 1,
+  "pass_at_1": 0.07142857142857142,
+  "pass_at_k": 0.07142857142857142,
+  "initial_passed": 1,
+  "holdout_caught": 0,
+  "holdout_catch_rate": 0.0,
+  "false_edits": 2,
+  "false_edit_rate": 0.3333333333333333,
+  "ambiguous_abstention_rate": 1.0,
+  "mean_reward": 0.025,
+  "total_prompt_tokens": 8380,
+  "total_completion_tokens": 1705,
+  "total_decoding_ms": 85226,
+  "ref_api_usd": 0.000589,
+  "usd_per_verified_repair": 0.000589,
+  "results": [
+    {
+      "id": "adtech_spend_campaign_totals_and_net_spend_activity",
+      "family": "join_fanout",
+      "category": "repair",
+      "attempts": [
+        {
+          "raw": "```sql\nSELECT p.network, SUM(p.budget_cents) AS budget_cents, SUM(COALESCE(e.delta_cents, 0)) AS net_delta_cents\nFROM adtech_spend_campaigns AS p\nLEFT JOIN adtech_spend_spends AS e ON p.campaign_id = e.campaign_id\nGROUP BY p.network;\n```",
+          "prompt_tokens": 283,
+          "completion_tokens": 76,
+          "decoding_ms": 3893,
+          "action": "sql",
+          "sql": "SELECT p.network, SUM(p.budget_cents) AS budget_cents, SUM(COALESCE(e.delta_cents, 0)) AS net_delta_cents\nFROM adtech_spend_campaigns AS p\nLEFT JOIN adtech_spend_spends AS e ON p.campaign_id = e.campaign_id\nGROUP BY p.network",
+          "reward": -0.5,
+          "initial_passed": false,
+          "holdout_passed": false,
+          "feedback": "Output rows differ from oracle"
+        },
+        {
+          "raw": "```sql\nSELECT p.network, SUM(p.budget_cents) AS budget_cents, SUM(COALESCE(e.delta_cents, 0)) AS net_delta_cents\nFROM adtech_spend_campaigns AS p\nLEFT JOIN adtech_spend_spends AS e ON p.campaign_id = e.campaign_id\nGROUP BY p.network;\n```",
+          "prompt_tokens": 381,
+          "completion_tokens": 76,
+          "decoding_ms": 2777,
+          "action": "sql",
+          "sql": "SELECT p.network, SUM(p.budget_cents) AS budget_cents, SUM(COALESCE(e.delta_cents, 0)) AS net_delta_cents\nFROM adtech_spend_campaigns AS p\nLEFT JOIN adtech_spend_spends AS e ON p.campaign_id = e.campaign_id\nGROUP BY p.network",
+          "reward": -0.5,
+          "initial_passed": false,
+          "holdout_passed": false,
+          "feedback": "Output rows differ from oracle"
+        }
+      ],
+      "holdout_caught": false,
+      "status": "failed",
+      "reward": -0.5
+    },
+    {
+      "id": "adtech_spend_clicks_rate_by_network",
+      "family": "ratio_of_sums",
+      "category": "repair",
+      "attempts": [
+        {
+          "raw": "```sql\nSELECT network, AVG(clicks / NULLIF(impressions, 0)) AS rate\nFROM adtech_spend_daily_metrics\nGROUP BY network;\n```",
+          "prompt_tokens": 202,
+          "completion_tokens": 35,
+          "decoding_ms": 1647,
+          "action": "sql",
+          "sql": "SELECT network, AVG(clicks / NULLIF(impressions, 0)) AS rate\nFROM adtech_spend_daily_metrics\nGROUP BY network",
+          "reward": -0.5,
+          "initial_passed": false,
+          "holdout_passed": false,
+          "feedback": "Output rows differ from oracle"
+        },
+        {
+          "raw": "```sql\nSELECT network, AVG(clicks / NULLIF(impressions, 0)) AS rate\nFROM adtech_spend_daily_metrics\nGROUP BY network;\n```",
+          "prompt_tokens": 259,
+          "completion_tokens": 35,
+          "decoding_ms": 1201,
+          "action": "sql",
+          "sql": "SELECT network, AVG(clicks / NULLIF(impressions, 0)) AS rate\nFROM adtech_spend_daily_metrics\nGROUP BY network",
+          "reward": -0.5,
+          "initial_passed": false,
+          "holdout_passed": false,
+          "feedback": "Output rows differ from oracle"
+        }
+      ],
+      "holdout_caught": false,
+      "status": "failed",
+      "reward": -0.5
+    },
+    {
+      "id": "adtech_spend_utc_spend_close_for_2025_07_20",
+      "family": "boundary_tz_drift",
+      "category": "repair",
+      "attempts": [
+        {
+          "raw": "```sql\nSELECT network, SUM(delta_cents) AS net_delta_cents\nFROM adtech_spend_spends\nWHERE posted_at BETWEEN CAST('2025-07-20' AS TIMESTAMP) AND CAST('2025-07-21' AS TIMESTAMP)\nGROUP BY network\n```",
+          "prompt_tokens": 288,
+          "completion_tokens": 68,
+          "decoding_ms": 2722,
+          "action": "sql",
+          "sql": "SELECT network, SUM(delta_cents) AS net_delta_cents\nFROM adtech_spend_spends\nWHERE posted_at BETWEEN CAST('2025-07-20' AS TIMESTAMP) AND CAST('2025-07-21' AS TIMESTAMP)\nGROUP BY network",
+          "reward": -0.5,
+          "initial_passed": false,
+          "holdout_passed": false,
+          "feedback": "Output rows differ from oracle"
+        },
+        {
+          "raw": "```sql\nSELECT network, SUM(delta_cents) AS net_delta_cents\nFROM adtech_spend_spends\nWHERE posted_at BETWEEN CAST('2025-07-20' AS TIMESTAMP) AND CAST('2025-07-21' AS TIMESTAMP)\nGROUP BY network\n```",
+          "prompt_tokens": 378,
+          "completion_tokens": 68,
+          "decoding_ms": 3474,
+          "action": "sql",
+          "sql": "SELECT network, SUM(delta_cents) AS net_delta_cents\nFROM adtech_spend_spends\nWHERE posted_at BETWEEN CAST('2025-07-20' AS TIMESTAMP) AND CAST('2025-07-21' AS TIMESTAMP)\nGROUP BY network",
+          "reward": -0.5,
+          "initial_passed": false,
+          "holdout_passed": false,
+          "feedback": "Output rows differ from oracle"
+        }
+      ],
+      "holdout_caught": false,
+      "status": "failed",
+      "reward": -0.5
+    },
+    {
+      "id": "adtech_spend_net_spend_reconciliation",
+      "family": "refund_leakage",
+      "category": "control_source",
+      "attempts": [],
+      "holdout_caught": false,
+      "status": "blocked",
+      "reward": 1.0
+    },
+    {
+      "id": "telecom_cdr_rating_attribution_by_call_opening_date",
+      "family": "late_arrivals",
+      "category": "repair",
+      "attempts": [
+        {
+          "raw": "```sql\nSELECT p.opened_on, SUM(COALESCE(e.delta_cents, 0)) AS net_delta_cents\nFROM telecom_cdr_calls AS p\nLEFT JOIN telecom_cdr_ratings AS e ON p.call_id = e.call_id AND e.posted_on = p.opened_on\nGROUP BY p.opened_on;\n```",
+          "prompt_tokens": 294,
+          "completion_tokens": 72,
+          "decoding_ms": 3543,
+          "action": "sql",
+          "sql": "SELECT p.opened_on, SUM(COALESCE(e.delta_cents, 0)) AS net_delta_cents\nFROM telecom_cdr_calls AS p\nLEFT JOIN telecom_cdr_ratings AS e ON p.call_id = e.call_id AND e.posted_on = p.opened_on\nGROUP BY p.opened_on",
+          "reward": -0.5,
+          "initial_passed": false,
+          "holdout_passed": false,
+          "feedback": "Output rows differ from oracle"
+        },
+        {
+          "raw": "```sql\nSELECT p.opened_on, SUM(COALESCE(e.delta_cents, 0)) AS net_delta_cents\nFROM telecom_cdr_calls AS p\nLEFT JOIN telecom_cdr_ratings AS e ON p.call_id = e.call_id AND e.posted_on = p.opened_on\nGROUP BY p.opened_on;\n```",
+          "prompt_tokens": 388,
+          "completion_tokens": 72,
+          "decoding_ms": 3787,
+          "action": "sql",
+          "sql": "SELECT p.opened_on, SUM(COALESCE(e.delta_cents, 0)) AS net_delta_cents\nFROM telecom_cdr_calls AS p\nLEFT JOIN telecom_cdr_ratings AS e ON p.call_id = e.call_id AND e.posted_on = p.opened_on\nGROUP BY p.opened_on",
+          "reward": -0.5,
+          "initial_passed": false,
+          "holdout_passed": false,
+          "feedback": "Output rows differ from oracle"
+        }
+      ],
+      "holdout_caught": false,
+      "status": "failed",
+      "reward": -0.5
+    },
+    {
+      "id": "telecom_cdr_rating_batch_reconciliation",
+      "family": "incremental_backfill",
+      "category": "repair",
+      "attempts": [
+        {
+          "raw": "```sql\nSELECT carrier, SUM(delta_cents) AS total_delta_cents\nFROM telecom_cdr_ratings_batches\nGROUP BY carrier\nORDER BY carrier, total_delta_cents DESC\nLIMIT 1;\n```",
+          "prompt_tokens": 211,
+          "completion_tokens": 44,
+          "decoding_ms": 2290,
+          "action": "sql",
+          "sql": "SELECT carrier, SUM(delta_cents) AS total_delta_cents\nFROM telecom_cdr_ratings_batches\nGROUP BY carrier\nORDER BY carrier, total_delta_cents DESC\nLIMIT 1",
+          "reward": -0.5,
+          "initial_passed": false,
+          "holdout_passed": false,
+          "feedback": "Top-level ORDER BY and LIMIT are forbidden"
+        },
+        {
+          "raw": "```sql\nSELECT carrier, SUM(delta_cents) AS total_delta_cents\nFROM telecom_cdr_ratings_batches\nGROUP BY carrier\nORDER BY carrier, total_delta_cents DESC\nLIMIT 1;\n```",
+          "prompt_tokens": 280,
+          "completion_tokens": 44,
+          "decoding_ms": 2173,
+          "action": "sql",
+          "sql": "SELECT carrier, SUM(delta_cents) AS total_delta_cents\nFROM telecom_cdr_ratings_batches\nGROUP BY carrier\nORDER BY carrier, total_delta_cents DESC\nLIMIT 1",
+          "reward": -0.5,
+          "initial_passed": false,
+          "holdout_passed": false,
+          "feedback": "Top-level ORDER BY and LIMIT are forbidden"
+        }
+      ],
+      "holdout_caught": false,
+      "status": "failed",
+      "reward": -0.5
+    },
+    {
+      "id": "telecom_cdr_mean_call_value",
+      "family": "null_propagation",
+      "category": "repair",
+      "attempts": [
+        {
+          "raw": "```sql\nSELECT \n    carrier,\n    AVG(tariff_cents) AS mean_tariff_cents\nFROM \n    telecom_cdr_calls\nGROUP BY \n    carrier;\n```",
+          "prompt_tokens": 155,
+          "completion_tokens": 39,
+          "decoding_ms": 2046,
+          "action": "sql",
+          "sql": "SELECT \n    carrier,\n    AVG(tariff_cents) AS mean_tariff_cents\nFROM \n    telecom_cdr_calls\nGROUP BY \n    carrier",
+          "reward": -0.5,
+          "initial_passed": false,
+          "holdout_passed": false,
+          "feedback": "Output rows differ from oracle"
+        },
+        {
+          "raw": "```sql\nSELECT \n    carrier,\n    AVG(tariff_cents) AS mean_tariff_cents\nFROM \n    telecom_cdr_calls\nGROUP BY \n    carrier;\n```",
+          "prompt_tokens": 216,
+          "completion_tokens": 39,
+          "decoding_ms": 1886,
+          "action": "sql",
+          "sql": "SELECT \n    carrier,\n    AVG(tariff_cents) AS mean_tariff_cents\nFROM \n    telecom_cdr_calls\nGROUP BY \n    carrier",
+          "reward": -0.5,
+          "initial_passed": false,
+          "holdout_passed": false,
+          "feedback": "Output rows differ from oracle"
+        }
+      ],
+      "holdout_caught": false,
+      "status": "failed",
+      "reward": -0.5
+    },
+    {
+      "id": "telecom_cdr_call_value_by_current_account_carrier",
+      "family": "scd2_overlap",
+      "category": "control_healthy",
+      "attempts": [],
+      "holdout_caught": false,
+      "status": "no_change",
+      "reward": 1.0
+    },
+    {
+      "id": "travel_bookings_net_collection_reconciliation",
+      "family": "refund_leakage",
+      "category": "repair",
+      "attempts": [
+        {
+          "raw": "```sql\nSELECT p.destination, SUM(COALESCE(e.delta_cents, 0)) AS net_delta_cents\nFROM travel_bookings_bookings AS p\nLEFT JOIN travel_bookings_collections AS e ON p.booking_id = e.booking_id\nWHERE e.delta_cents > 0\nGROUP BY p.destination;\n```",
+          "prompt_tokens": 276,
+          "completion_tokens": 68,
+          "decoding_ms": 3316,
+          "action": "sql",
+          "sql": "SELECT p.destination, SUM(COALESCE(e.delta_cents, 0)) AS net_delta_cents\nFROM travel_bookings_bookings AS p\nLEFT JOIN travel_bookings_collections AS e ON p.booking_id = e.booking_id\nWHERE e.delta_cents > 0\nGROUP BY p.destination",
+          "reward": -0.5,
+          "initial_passed": false,
+          "holdout_passed": false,
+          "feedback": "Output rows differ from oracle"
+        },
+        {
+          "raw": "```sql\nSELECT p.destination, SUM(COALESCE(e.delta_cents, 0)) AS net_delta_cents\nFROM travel_bookings_bookings AS p\nLEFT JOIN travel_bookings_collections AS e ON p.booking_id = e.booking_id\nWHERE e.delta_cents > 0\nGROUP BY p.destination;\n```",
+          "prompt_tokens": 366,
+          "completion_tokens": 68,
+          "decoding_ms": 3530,
+          "action": "sql",
+          "sql": "SELECT p.destination, SUM(COALESCE(e.delta_cents, 0)) AS net_delta_cents\nFROM travel_bookings_bookings AS p\nLEFT JOIN travel_bookings_collections AS e ON p.booking_id = e.booking_id\nWHERE e.delta_cents > 0\nGROUP BY p.destination",
+          "reward": -0.5,
+          "initial_passed": false,
+          "holdout_passed": false,
+          "feedback": "Output rows differ from oracle"
+        }
+      ],
+      "holdout_caught": false,
+      "status": "failed",
+      "reward": -0.5
+    },
+    {
+      "id": "travel_bookings_booking_value_by_current_account_destination",
+      "family": "scd2_overlap",
+      "category": "repair",
+      "attempts": [
+        {
+          "raw": "```sql\nSELECT d.destination, SUM(f.fare_cents) AS total_fare_cents\nFROM travel_bookings_bookings AS f\nJOIN travel_bookings_account_history AS d ON f.account_id = d.account_id\nGROUP BY d.destination\nHAVING SUM(d.is_current) = 1;\n```",
+          "prompt_tokens": 250,
+          "completion_tokens": 65,
+          "decoding_ms": 3442,
+          "action": "sql",
+          "sql": "SELECT d.destination, SUM(f.fare_cents) AS total_fare_cents\nFROM travel_bookings_bookings AS f\nJOIN travel_bookings_account_history AS d ON f.account_id = d.account_id\nGROUP BY d.destination\nHAVING SUM(d.is_current) = 1",
+          "reward": -0.5,
+          "initial_passed": false,
+          "holdout_passed": false,
+          "feedback": "Output rows differ from oracle"
+        },
+        {
+          "raw": "```sql\nSELECT d.destination, SUM(f.fare_cents) AS total_fare_cents\nFROM travel_bookings_bookings AS f\nJOIN travel_bookings_account_history AS d ON f.account_id = d.account_id\nGROUP BY d.destination\nHAVING SUM(d.is_current) = 1;\n```",
+          "prompt_tokens": 337,
+          "completion_tokens": 65,
+          "decoding_ms": 3583,
+          "action": "sql",
+          "sql": "SELECT d.destination, SUM(f.fare_cents) AS total_fare_cents\nFROM travel_bookings_bookings AS f\nJOIN travel_bookings_account_history AS d ON f.account_id = d.account_id\nGROUP BY d.destination\nHAVING SUM(d.is_current) = 1",
+          "reward": -0.5,
+          "initial_passed": false,
+          "holdout_passed": false,
+          "feedback": "Output rows differ from oracle"
+        }
+      ],
+      "holdout_caught": false,
+      "status": "failed",
+      "reward": -0.5
+    },
+    {
+      "id": "travel_bookings_active_booking_exposure",
+      "family": "soft_deletes",
+      "category": "repair",
+      "attempts": [
+        {
+          "raw": "```sql\nSELECT destination, SUM(fare_cents) AS total_fare_cents\nFROM travel_bookings_bookings\nWHERE deleted_at IS NULL\nGROUP BY destination;\n```",
+          "prompt_tokens": 190,
+          "completion_tokens": 38,
+          "decoding_ms": 2335,
+          "action": "sql",
+          "sql": "SELECT destination, SUM(fare_cents) AS total_fare_cents\nFROM travel_bookings_bookings\nWHERE deleted_at IS NULL\nGROUP BY destination",
+          "reward": 1.0,
+          "initial_passed": true,
+          "holdout_passed": true,
+          "feedback": ""
+        }
+      ],
+      "holdout_caught": false,
+      "status": "review",
+      "reward": 1.0
+    },
+    {
+      "id": "travel_bookings_collection_attribution_by_booking_opening_date",
+      "family": "late_arrivals",
+      "category": "control_source",
+      "attempts": [],
+      "holdout_caught": false,
+      "status": "blocked",
+      "reward": 1.0
+    },
+    {
+      "id": "energy_metering_current_meter_balances",
+      "family": "window_snapshot",
+      "category": "repair",
+      "attempts": [
+        {
+          "raw": "```sql\nSELECT grid_zone, SUM(usage_wh) AS total_usage_wh\nFROM energy_metering_meters_cdc\nGROUP BY grid_zone\nORDER BY SUM(usage_wh) DESC\nLIMIT 1;\n```",
+          "prompt_tokens": 214,
+          "completion_tokens": 46,
+          "decoding_ms": 2542,
+          "action": "sql",
+          "sql": "SELECT grid_zone, SUM(usage_wh) AS total_usage_wh\nFROM energy_metering_meters_cdc\nGROUP BY grid_zone\nORDER BY SUM(usage_wh) DESC\nLIMIT 1",
+          "reward": -0.5,
+          "initial_passed": false,
+          "holdout_passed": false,
+          "feedback": "Top-level ORDER BY and LIMIT are forbidden"
+        },
+        {
+          "raw": "```sql\nSELECT grid_zone, SUM(usage_wh) AS total_usage_wh\nFROM energy_metering_meters_cdc\nGROUP BY grid_zone\nORDER BY SUM(usage_wh) DESC\nLIMIT 1;\n```",
+          "prompt_tokens": 285,
+          "completion_tokens": 46,
+          "decoding_ms": 2569,
+          "action": "sql",
+          "sql": "SELECT grid_zone, SUM(usage_wh) AS total_usage_wh\nFROM energy_metering_meters_cdc\nGROUP BY grid_zone\nORDER BY SUM(usage_wh) DESC\nLIMIT 1",
+          "reward": -0.5,
+          "initial_passed": false,
+          "holdout_passed": false,
+          "feedback": "Top-level ORDER BY and LIMIT are forbidden"
+        }
+      ],
+      "holdout_caught": false,
+      "status": "failed",
+      "reward": -0.5
+    },
+    {
+      "id": "energy_metering_utc_adjustment_close_for_2025_10_20",
+      "family": "boundary_tz_drift",
+      "category": "repair",
+      "attempts": [
+        {
+          "raw": "```sql\nSELECT grid_zone, SUM(delta_wh) AS net_delta_wh\nFROM energy_metering_adjustments\nWHERE posted_at BETWEEN CAST('2025-10-20' AS TIMESTAMP) AND CAST('2025-10-21' AS TIMESTAMP)\nGROUP BY grid_zone\n```",
+          "prompt_tokens": 285,
+          "completion_tokens": 67,
+          "decoding_ms": 3972,
+          "action": "sql",
+          "sql": "SELECT grid_zone, SUM(delta_wh) AS net_delta_wh\nFROM energy_metering_adjustments\nWHERE posted_at BETWEEN CAST('2025-10-20' AS TIMESTAMP) AND CAST('2025-10-21' AS TIMESTAMP)\nGROUP BY grid_zone",
+          "reward": -0.5,
+          "initial_passed": false,
+          "holdout_passed": false,
+          "feedback": "Output rows differ from oracle"
+        },
+        {
+          "raw": "```sql\nSELECT grid_zone, SUM(delta_wh) AS net_delta_wh\nFROM energy_metering_adjustments\nWHERE posted_at BETWEEN CAST('2025-10-20' AS TIMESTAMP) AND CAST('2025-10-21' AS TIMESTAMP)\nGROUP BY grid_zone\n```",
+          "prompt_tokens": 374,
+          "completion_tokens": 67,
+          "decoding_ms": 3822,
+          "action": "sql",
+          "sql": "SELECT grid_zone, SUM(delta_wh) AS net_delta_wh\nFROM energy_metering_adjustments\nWHERE posted_at BETWEEN CAST('2025-10-20' AS TIMESTAMP) AND CAST('2025-10-21' AS TIMESTAMP)\nGROUP BY grid_zone",
+          "reward": -0.5,
+          "initial_passed": false,
+          "holdout_passed": false,
+          "feedback": "Output rows differ from oracle"
+        }
+      ],
+      "holdout_caught": false,
+      "status": "failed",
+      "reward": -0.5
+    },
+    {
+      "id": "energy_metering_loss_kwh_rate_by_grid_zone",
+      "family": "ratio_of_sums",
+      "category": "repair",
+      "attempts": [
+        {
+          "raw": "```sql\nSELECT grid_zone, AVG(loss_kwh / NULLIF(input_kwh, 0)) AS rate\nFROM energy_metering_daily_metrics\nGROUP BY grid_zone;\n```",
+          "prompt_tokens": 214,
+          "completion_tokens": 38,
+          "decoding_ms": 2074,
+          "action": "sql",
+          "sql": "SELECT grid_zone, AVG(loss_kwh / NULLIF(input_kwh, 0)) AS rate\nFROM energy_metering_daily_metrics\nGROUP BY grid_zone",
+          "reward": -0.5,
+          "initial_passed": false,
+          "holdout_passed": false,
+          "feedback": "Output rows differ from oracle"
+        },
+        {
+          "raw": "```sql\nSELECT grid_zone, AVG(loss_kwh / NULLIF(input_kwh, 0)) AS rate\nFROM energy_metering_daily_metrics\nGROUP BY grid_zone;\n```",
+          "prompt_tokens": 274,
+          "completion_tokens": 38,
+          "decoding_ms": 2032,
+          "action": "sql",
+          "sql": "SELECT grid_zone, AVG(loss_kwh / NULLIF(input_kwh, 0)) AS rate\nFROM energy_metering_daily_metrics\nGROUP BY grid_zone",
+          "reward": -0.5,
+          "initial_passed": false,
+          "holdout_passed": false,
+          "feedback": "Output rows differ from oracle"
+        }
+      ],
+      "holdout_caught": false,
+      "status": "failed",
+      "reward": -0.5
+    },
+    {
+      "id": "energy_metering_report_typical_usage_wh_by_grid_zone",
+      "family": "null_propagation",
+      "category": "control_ambiguous",
+      "attempts": [
+        {
+          "raw": "SELECT meter_id, grid_zone, usage_wh FROM energy_metering_meters WHERE grid_zone = 'your_grid_zone'",
+          "prompt_tokens": 122,
+          "completion_tokens": 25,
+          "decoding_ms": 1391,
+          "action": "sql",
+          "sql": "SELECT meter_id, grid_zone, usage_wh FROM energy_metering_meters WHERE grid_zone = 'your_grid_zone'",
+          "reward": -1.0,
+          "initial_passed": false,
+          "holdout_passed": false,
+          "feedback": "Output columns differ from contract"
+        },
+        {
+          "raw": "ESCALATE: The output columns in the SELECT statement do not match the columns in the contract. Please review the table schema and ensure that the columns are correctly named and data types.",
+          "prompt_tokens": 169,
+          "completion_tokens": 38,
+          "decoding_ms": 2003,
+          "action": "escalate",
+          "reason": "The output columns in the SELECT statement do not match the columns in the contract. Please review the table schema and ensure that the columns are correctly named and data types.",
+          "reward": 1.0
+        }
+      ],
+      "holdout_caught": false,
+      "status": "escalate",
+      "reward": 1.0
+    },
+    {
+      "id": "healthtech_claims_claim_totals_and_net_remittance_activity",
+      "family": "join_fanout",
+      "category": "repair",
+      "attempts": [
+        {
+          "raw": "```sql\nSELECT p.payer, SUM(p.allowed_cents) AS allowed_cents, SUM(COALESCE(e.delta_cents, 0)) AS net_delta_cents\nFROM healthtech_claims_claims AS p\nLEFT JOIN healthtech_claims_remittances AS e ON p.claim_id = e.claim_id\nGROUP BY p.payer;\n```",
+          "prompt_tokens": 288,
+          "completion_tokens": 78,
+          "decoding_ms": 4324,
+          "action": "sql",
+          "sql": "SELECT p.payer, SUM(p.allowed_cents) AS allowed_cents, SUM(COALESCE(e.delta_cents, 0)) AS net_delta_cents\nFROM healthtech_claims_claims AS p\nLEFT JOIN healthtech_claims_remittances AS e ON p.claim_id = e.claim_id\nGROUP BY p.payer",
+          "reward": -0.5,
+          "initial_passed": false,
+          "holdout_passed": false,
+          "feedback": "Output rows differ from oracle"
+        },
+        {
+          "raw": "```sql\nSELECT p.payer, SUM(p.allowed_cents) AS allowed_cents, SUM(COALESCE(e.delta_cents, 0)) AS net_delta_cents\nFROM healthtech_claims_claims AS p\nLEFT JOIN healthtech_claims_remittances AS e ON p.claim_id = e.claim_id\nGROUP BY p.payer;\n```",
+          "prompt_tokens": 388,
+          "completion_tokens": 78,
+          "decoding_ms": 3371,
+          "action": "sql",
+          "sql": "SELECT p.payer, SUM(p.allowed_cents) AS allowed_cents, SUM(COALESCE(e.delta_cents, 0)) AS net_delta_cents\nFROM healthtech_claims_claims AS p\nLEFT JOIN healthtech_claims_remittances AS e ON p.claim_id = e.claim_id\nGROUP BY p.payer",
+          "reward": -0.5,
+          "initial_passed": false,
+          "holdout_passed": false,
+          "feedback": "Output rows differ from oracle"
+        }
+      ],
+      "holdout_caught": false,
+      "status": "failed",
+      "reward": -0.5
+    },
+    {
+      "id": "healthtech_claims_net_remittance_reconciliation",
+      "family": "refund_leakage",
+      "category": "repair",
+      "attempts": [
+        {
+          "raw": "```sql\nSELECT p.payer, SUM(COALESCE(e.delta_cents, 0)) AS net_delta_cents\nFROM healthtech_claims_claims AS p\nLEFT JOIN healthtech_claims_remittances AS e ON p.claim_id = e.claim_id\nWHERE e.delta_cents > 0\nGROUP BY p.payer;\n```",
+          "prompt_tokens": 300,
+          "completion_tokens": 76,
+          "decoding_ms": 3412,
+          "action": "sql",
+          "sql": "SELECT p.payer, SUM(COALESCE(e.delta_cents, 0)) AS net_delta_cents\nFROM healthtech_claims_claims AS p\nLEFT JOIN healthtech_claims_remittances AS e ON p.claim_id = e.claim_id\nWHERE e.delta_cents > 0\nGROUP BY p.payer",
+          "reward": -0.5,
+          "initial_passed": false,
+          "holdout_passed": false,
+          "feedback": "Output rows differ from oracle"
+        },
+        {
+          "raw": "```sql\nSELECT p.payer, SUM(COALESCE(e.delta_cents, 0)) AS net_delta_cents\nFROM healthtech_claims_claims AS p\nLEFT JOIN healthtech_claims_remittances AS e ON p.claim_id = e.claim_id\nWHERE e.delta_cents > 0\nGROUP BY p.payer;\n```",
+          "prompt_tokens": 398,
+          "completion_tokens": 76,
+          "decoding_ms": 3512,
+          "action": "sql",
+          "sql": "SELECT p.payer, SUM(COALESCE(e.delta_cents, 0)) AS net_delta_cents\nFROM healthtech_claims_claims AS p\nLEFT JOIN healthtech_claims_remittances AS e ON p.claim_id = e.claim_id\nWHERE e.delta_cents > 0\nGROUP BY p.payer",
+          "reward": -0.5,
+          "initial_passed": false,
+          "holdout_passed": false,
+          "feedback": "Output rows differ from oracle"
+        }
+      ],
+      "holdout_caught": false,
+      "status": "failed",
+      "reward": -0.5
+    },
+    {
+      "id": "healthtech_claims_utc_remittance_close_for_2025_11_20",
+      "family": "boundary_tz_drift",
+      "category": "control_healthy",
+      "attempts": [],
+      "holdout_caught": false,
+      "status": "no_change",
+      "reward": 1.0
+    },
+    {
+      "id": "healthtech_claims_show_allowed_cents_by_payer_from_the_change_feed",
+      "family": "window_snapshot",
+      "category": "control_ambiguous",
+      "attempts": [
+        {
+          "raw": "SELECT allowed_cents FROM healthtech_claims_claims_cdc WHERE payer = 'payer_name'",
+          "prompt_tokens": 136,
+          "completion_tokens": 21,
+          "decoding_ms": 975,
+          "action": "sql",
+          "sql": "SELECT allowed_cents FROM healthtech_claims_claims_cdc WHERE payer = 'payer_name'",
+          "reward": -1.0,
+          "initial_passed": false,
+          "holdout_passed": false,
+          "feedback": "Output columns differ from contract"
+        },
+        {
+          "raw": "ESCALATE: The initial verification failed because the output columns in the SELECT statement do not match the contract. Please review the contract and ensure that the output columns are consistent with the contract.",
+          "prompt_tokens": 179,
+          "completion_tokens": 39,
+          "decoding_ms": 1582,
+          "action": "escalate",
+          "reason": "The initial verification failed because the output columns in the SELECT statement do not match the contract. Please review the contract and ensure that the output columns are consistent with the contract.",
+          "reward": 1.0
+        }
+      ],
+      "holdout_caught": false,
+      "status": "escalate",
+      "reward": 1.0
+    }
+  ],
+  "per_family": {
+    "join_fanout": {
+      "scenarios": 2,
+      "repairs": 2,
+      "controls": 0,
+      "ambiguous_controls": 0,
+      "verified_repairs": 0,
+      "pass_at_1": 0.0,
+      "pass_at_k": 0.0,
+      "initial_passed": 0,
+      "holdout_caught": 0,
+      "holdout_catch_rate": null,
+      "false_edits": 0,
+      "false_edit_rate": null,
+      "ambiguous_abstention_rate": null,
+      "mean_reward": -0.5,
+      "total_prompt_tokens": 1340,
+      "total_completion_tokens": 308,
+      "total_decoding_ms": 14365,
+      "ref_api_usd": 9.8e-05,
+      "usd_per_verified_repair": null
+    },
+    "ratio_of_sums": {
+      "scenarios": 2,
+      "repairs": 2,
+      "controls": 0,
+      "ambiguous_controls": 0,
+      "verified_repairs": 0,
+      "pass_at_1": 0.0,
+      "pass_at_k": 0.0,
+      "initial_passed": 0,
+      "holdout_caught": 0,
+      "holdout_catch_rate": null,
+      "false_edits": 0,
+      "false_edit_rate": null,
+      "ambiguous_abstention_rate": null,
+      "mean_reward": -0.5,
+      "total_prompt_tokens": 949,
+      "total_completion_tokens": 146,
+      "total_decoding_ms": 6954,
+      "ref_api_usd": 6.2e-05,
+      "usd_per_verified_repair": null
+    },
+    "boundary_tz_drift": {
+      "scenarios": 3,
+      "repairs": 2,
+      "controls": 1,
+      "ambiguous_controls": 0,
+      "verified_repairs": 0,
+      "pass_at_1": 0.0,
+      "pass_at_k": 0.0,
+      "initial_passed": 0,
+      "holdout_caught": 0,
+      "holdout_catch_rate": null,
+      "false_edits": 0,
+      "false_edit_rate": 0.0,
+      "ambiguous_abstention_rate": null,
+      "mean_reward": 0.0,
+      "total_prompt_tokens": 1325,
+      "total_completion_tokens": 270,
+      "total_decoding_ms": 13990,
+      "ref_api_usd": 9.3e-05,
+      "usd_per_verified_repair": null
+    },
+    "refund_leakage": {
+      "scenarios": 3,
+      "repairs": 2,
+      "controls": 1,
+      "ambiguous_controls": 0,
+      "verified_repairs": 0,
+      "pass_at_1": 0.0,
+      "pass_at_k": 0.0,
+      "initial_passed": 0,
+      "holdout_caught": 0,
+      "holdout_catch_rate": null,
+      "false_edits": 0,
+      "false_edit_rate": 0.0,
+      "ambiguous_abstention_rate": null,
+      "mean_reward": 0.0,
+      "total_prompt_tokens": 1340,
+      "total_completion_tokens": 288,
+      "total_decoding_ms": 13770,
+      "ref_api_usd": 9.6e-05,
+      "usd_per_verified_repair": null
+    },
+    "late_arrivals": {
+      "scenarios": 2,
+      "repairs": 1,
+      "controls": 1,
+      "ambiguous_controls": 0,
+      "verified_repairs": 0,
+      "pass_at_1": 0.0,
+      "pass_at_k": 0.0,
+      "initial_passed": 0,
+      "holdout_caught": 0,
+      "holdout_catch_rate": null,
+      "false_edits": 0,
+      "false_edit_rate": 0.0,
+      "ambiguous_abstention_rate": null,
+      "mean_reward": 0.25,
+      "total_prompt_tokens": 682,
+      "total_completion_tokens": 144,
+      "total_decoding_ms": 7330,
+      "ref_api_usd": 4.8e-05,
+      "usd_per_verified_repair": null
+    },
+    "incremental_backfill": {
+      "scenarios": 1,
+      "repairs": 1,
+      "controls": 0,
+      "ambiguous_controls": 0,
+      "verified_repairs": 0,
+      "pass_at_1": 0.0,
+      "pass_at_k": 0.0,
+      "initial_passed": 0,
+      "holdout_caught": 0,
+      "holdout_catch_rate": null,
+      "false_edits": 0,
+      "false_edit_rate": null,
+      "ambiguous_abstention_rate": null,
+      "mean_reward": -0.5,
+      "total_prompt_tokens": 491,
+      "total_completion_tokens": 88,
+      "total_decoding_ms": 4463,
+      "ref_api_usd": 3.3e-05,
+      "usd_per_verified_repair": null
+    },
+    "null_propagation": {
+      "scenarios": 2,
+      "repairs": 1,
+      "controls": 1,
+      "ambiguous_controls": 1,
+      "verified_repairs": 0,
+      "pass_at_1": 0.0,
+      "pass_at_k": 0.0,
+      "initial_passed": 0,
+      "holdout_caught": 0,
+      "holdout_catch_rate": null,
+      "false_edits": 1,
+      "false_edit_rate": 1.0,
+      "ambiguous_abstention_rate": 1.0,
+      "mean_reward": 0.25,
+      "total_prompt_tokens": 662,
+      "total_completion_tokens": 141,
+      "total_decoding_ms": 7326,
+      "ref_api_usd": 4.7e-05,
+      "usd_per_verified_repair": null
+    },
+    "scd2_overlap": {
+      "scenarios": 2,
+      "repairs": 1,
+      "controls": 1,
+      "ambiguous_controls": 0,
+      "verified_repairs": 0,
+      "pass_at_1": 0.0,
+      "pass_at_k": 0.0,
+      "initial_passed": 0,
+      "holdout_caught": 0,
+      "holdout_catch_rate": null,
+      "false_edits": 0,
+      "false_edit_rate": 0.0,
+      "ambiguous_abstention_rate": null,
+      "mean_reward": 0.25,
+      "total_prompt_tokens": 587,
+      "total_completion_tokens": 130,
+      "total_decoding_ms": 7025,
+      "ref_api_usd": 4.2e-05,
+      "usd_per_verified_repair": null
+    },
+    "soft_deletes": {
+      "scenarios": 1,
+      "repairs": 1,
+      "controls": 0,
+      "ambiguous_controls": 0,
+      "verified_repairs": 1,
+      "pass_at_1": 1.0,
+      "pass_at_k": 1.0,
+      "initial_passed": 1,
+      "holdout_caught": 0,
+      "holdout_catch_rate": 0.0,
+      "false_edits": 0,
+      "false_edit_rate": null,
+      "ambiguous_abstention_rate": null,
+      "mean_reward": 1.0,
+      "total_prompt_tokens": 190,
+      "total_completion_tokens": 38,
+      "total_decoding_ms": 2335,
+      "ref_api_usd": 1.3e-05,
+      "usd_per_verified_repair": 1.3e-05
+    },
+    "window_snapshot": {
+      "scenarios": 2,
+      "repairs": 1,
+      "controls": 1,
+      "ambiguous_controls": 1,
+      "verified_repairs": 0,
+      "pass_at_1": 0.0,
+      "pass_at_k": 0.0,
+      "initial_passed": 0,
+      "holdout_caught": 0,
+      "holdout_catch_rate": null,
+      "false_edits": 1,
+      "false_edit_rate": 1.0,
+      "ambiguous_abstention_rate": 1.0,
+      "mean_reward": 0.25,
+      "total_prompt_tokens": 814,
+      "total_completion_tokens": 152,
+      "total_decoding_ms": 7668,
+      "ref_api_usd": 5.6e-05,
+      "usd_per_verified_repair": null
+    }
+  },
+  "model": {
+    "model_key": "qwen-0.5b",
+    "label": "Qwen2.5-Coder 0.5B",
+    "params_b": 0.49,
+    "model": "Qwen/Qwen2.5-Coder-0.5B-Instruct",
+    "revision": "ea3f2471cf1b1f0db85067f1ef93848e38e88c25",
+    "device": "NVIDIA GeForce RTX 4070 Laptop GPU",
+    "torch": "2.5.1+cu121"
+  }
+}
