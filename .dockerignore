@@ -9,3 +9,8 @@ __pycache__
 *.duckdb*
 *.sqlite3
 *.png
+build
+dist
+*.egg-info
+enterprise_warehouse/target
+enterprise_warehouse/logs

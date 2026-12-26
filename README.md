@@ -218,6 +218,12 @@ RLVR fine-tuning doubled `Pass@k` over `1.5B` base on completely unseen schemas,
   Exports `/metrics` (Prometheus), `/api/runs/{id}/stream` (SSE), and `/api/runs/{id}/trace` (OTLP JSON). Configurations live under [observability/](observability/).
 - **GitHub PR Bot**: [pr_bot.py](pr_bot.py) formats verified repair PR bodies (Mermaid DAG, before/after dbt checks, unified diff, token/USD telemetry) or upstream-blocked incident comments. Trigger manually via [.github/workflows/faultline-pr.yml](.github/workflows/faultline-pr.yml).
 
-## Next milestone
+## Production-scale warehouse, ReAct agent & CLI (`src/faultline/`)
 
-Scale RLVR training data with multi-temperature sampling and GRPO over `Qwen2.5-Coder-3B` / `7B` QLoRA checkpoints to close the repair-rate gap with `3B+` base while keeping `0.0%` false edits on unseen domains, and add a PySpark backend adapter alongside DuckDB for distributed warehouse validation.
+- **16-model dbt warehouse ([enterprise_warehouse/](enterprise_warehouse/), [warehouse_scale.py](warehouse_scale.py))**: 5 staging, 5 intermediate and 6 mart models with 3 macros, 2 `is_incremental()` models, 66 schema tests and 7 singular reconciliation tests. Generates deterministic DuckDB warehouses at **100K orders (637,734 rows in 0.43 s, 89/89 dbt passed)** and **1M orders (6,379,691 rows in 3.40 s, 89/89 dbt passed)** plus unseen holdout data and 5 injectable multi-layer faults.
+- **Multi-turn ReAct tool-calling agent ([react_agent.py](react_agent.py))**: LangGraph agent selecting among 7 tools (`get_dag_lineage`, `query_duckdb_sample`, `profile_join_cardinality`, `inspect_git_history`, `read_model_sql`, `run_dbt_sandbox`, `submit_decision`) with strict JSON action parsing, duplicate-call guard, step budget, mandatory sandbox verification before review submission, OTLP traces and `compare_fixed_vs_react()`.
+- **Installable package & real Git worktree pipeline ([pyproject.toml](pyproject.toml), [src/faultline/](src/faultline/))**: run `python -m pip install -e ".[dbt,mcp]"` to expose the unified `faultline` CLI (`diagnose`, `repair`, `eval`, `serve`, `mcp`). Diagnosis reads committed `HEAD`, repairs run in isolated `GitWorktreeSandbox` checkouts leaving caller working trees untouched, and healthy/blocked runs create zero worktrees or branches.
+
+## Roadmap
+
+See [ROADMAP.md](ROADMAP.md) for completed milestones and planned **Block 2** (RLVR v2: QLoRA 3B/7B + GRPO, bootstrap CIs, McNemar test and frontier ceiling) and **Block 3** (live OTLP emission, live Docker Tempo/Grafana verification and optional PySpark distributed validation).

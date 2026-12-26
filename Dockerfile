@@ -3,6 +3,7 @@ FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     DBT_SEND_ANONYMOUS_USAGE_STATS=false \
+    PYTHONPATH=/app:/app/src \
     FAULTLINE_HOST=0.0.0.0 \
     FAULTLINE_PORT=8731
 
@@ -11,13 +12,15 @@ WORKDIR /app
 COPY requirements.txt requirements-dbt.txt requirements-api.txt ./
 RUN pip install --no-cache-dir -r requirements-api.txt
 
-COPY cases.py fetch.py grader.py incident.py models.py render.py review_server.py run.py scenarios.py server.py ./
+COPY anomaly.py benchmark_suite.py cases.py fetch.py grader.py incident.py models.py pr_bot.py pyproject.toml rca.py react_agent.py render.py review_server.py run.py scenarios.py server.py warehouse_scale.py ./
 COPY index.html viewer.html ./
 COPY examples ./examples
 COPY fonts ./fonts
 COPY reports ./reports
+COPY src ./src
 COPY ui ./ui
 COPY warehouse ./warehouse
+COPY enterprise_warehouse ./enterprise_warehouse
 
 RUN useradd --create-home --shell /bin/sh faultline \
     && mkdir -p /app/runs \

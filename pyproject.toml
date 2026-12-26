@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "faultline"
+version = "0.1.0"
+description = "Diagnose and verify dbt SQL repairs in isolated Git worktrees"
+requires-python = ">=3.12"
+dependencies = ["duckdb==1.4.3", "sqlglot==28.3.0", "requests>=2.32.4,<3"]
+
+[project.scripts]
+faultline = "faultline.cli:main"
+
+[project.optional-dependencies]
+dbt = ["dbt-core==1.12.8", "dbt-duckdb==1.10.0", "langgraph==1.0.5"]
+api = [
+    "faultline[dbt]", "fastapi==0.128.0", "uvicorn==0.40.0",
+    "sqlalchemy==2.0.45", "psycopg[binary]==3.3.2", "httpx==0.28.1",
+]
+mcp = ["mcp==1.26.0"]
+model = ["torch==2.5.1", "transformers==4.57.1", "safetensors>=0.5.3,<1"]
+train = ["faultline[model]", "peft>=0.14.0,<1", "accelerate>=1.0.0,<2"]
+dev = ["faultline[api,mcp]", "build>=1.2", "ruff>=0.9"]
+
+# Keep the original module names and their file-relative replay data available
+# both to existing scripts and to the installed console entry point.
+[tool.setuptools]
+package-dir = {faultline = "src/faultline"}
+packages = ["faultline", "examples", "reports", "warehouse", "enterprise_warehouse"]
+py-modules = [
+    "rca", "anomaly", "agent_tools", "react_agent", "pr_bot", "warehouse_scale",
+    "benchmark_suite", "eval_benchmark", "server", "review_server",
+    "models", "scenarios", "incident", "run", "fetch", "cases", "grader", "rlvr_train",
+]
+include-package-data = false
+
+[tool.setuptools.package-data]
+examples = ["*.json", "../index.html"]
+reports = ["*.json"]
+warehouse = ["*.yml", "models/*.sql", "tests/*.sql", "seeds/*.csv", "seeds/*.yml"]
+enterprise_warehouse = ["*.yml", "macros/*.sql", "models/**/*.sql", "models/**/*.yml", "tests/*.sql"]

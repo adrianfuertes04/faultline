@@ -9,3 +9,10 @@ warehouse/logs/
 warehouse/dbt_packages/
 warehouse/.user.yml
 *.duckdb*
+enterprise_warehouse/target/
+enterprise_warehouse/logs/
+enterprise_warehouse/dbt_packages/
+enterprise_warehouse/.user.yml
+build/
+dist/
+*.egg-info/

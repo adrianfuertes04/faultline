@@ -123,6 +123,20 @@ jobs:
         run: python benchmark_suite.py --summary --verify-oracles
       - name: Run benchmark, multi-layer DAG RCA and PR bot tests
         run: python -m unittest test_benchmark_suite test_rca test_pr_bot -v
+  block1-enterprise:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: python -m pip install -r requirements-dbt.txt -r requirements-mcp.txt
+      - run: python -m pip install --no-deps -e .
+      - run: faultline --help
+      - run: python -m unittest test_enterprise_warehouse test_react_agent test_cli_worktree -v
   docker:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -133,7 +147,7 @@ jobs:
       - run: docker build -t faultline:ci .
   publish:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [test, checkout-incident, dbt-eval-suite, benchmark-and-rca, review-tools, api, docker]
+    needs: [test, checkout-incident, dbt-eval-suite, benchmark-and-rca, block1-enterprise, review-tools, api, docker]
     runs-on: ubuntu-latest
     permissions:
       pages: write
