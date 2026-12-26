@@ -2,11 +2,12 @@
 const localServer = document.documentElement.dataset.local === 'true';
 const nodeLabels = {
   diagnose:'Build & diagnose', predict:'Generate SQL', validate:'Parse SQL',
-  verify:'Test candidate', guided_retry:'Guided retry', holdout_check:'Test holdout',
-  review:'Prepare patch', no_change:'No changes'
+  verify:'Test candidate', guided_retry:'Guided retry', retry:'Retry SQL',
+  holdout_check:'Test holdout', review:'Prepare patch', no_change:'No changes',
+  blocked:'Blocked (source)', failed:'Failed'
 };
-const outcomes = {review:'Verified', no_change:'No change', failed:'Failed', interrupted:'Interrupted', running:'Running'};
-let generation=0, refreshTimer, chosenStep=null, lastRun;
+const outcomes = {review:'Verified', no_change:'No change', blocked:'Blocked', failed:'Failed', interrupted:'Interrupted', running:'Running'};
+let generation=0, refreshTimer, chosenStep=null, lastRun, selectedScenario='checkout';
 function stopTracking(){
   generation++;
   clearTimeout(refreshTimer);
@@ -23,26 +24,32 @@ async function request(path, options){
   return res.json();
 }
 function runTitle(row){
-  return row.id==='example'?'Recorded GPU run':(row.mode==='live'?'Live inference':'Replay')+' / '+row.id.slice(0,7);
+  if(row.id==='example')return 'Recorded GPU run';
+  const sc=row.scenario&&row.scenario!=='checkout'?row.scenario:'checkout';
+  return sc+' · '+row.id.slice(0,6);
 }
 function historyList(rows, active){
   $('history').innerHTML=rows.map(row=>{
     const time=row.id==='example'?'RTX 4070 Laptop':new Date(row.started*1000).toLocaleString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
-    const status=row.status==='running'?'<i class="busy"></i>':mark(['no_change','review'].includes(row.status));
+    const status=row.status==='running'?'<i class="busy"></i>':mark(['no_change','blocked','review'].includes(row.status));
     return `<a class="sideStage ${row.id===active?'selected':''}" href="#runner/${row.id}">
-      ${icon(row.mode==='live'?'chip':'clock')}<span>${runTitle(row)}<small>${esc(time)}</small></span>${status}</a>`;
+      ${icon(row.mode==='live'?'chip':'clock')}<span>${esc(runTitle(row))}<small>${esc(time)}</small></span>${status}</a>`;
   }).join('');
 }
-function controls(caps,busy){
+function controls(caps,busy,scenariosList){
   if(!localServer){
     $('launch').innerHTML='<a class="download" href="https://github.com/adrianfuertes04/faultline#run-locally">'+icon('external')+' Run locally</a>';
     return;
   }
   const live=caps.dbt&&caps.libraries&&caps.weights;
+  const opts=(scenariosList||[{id:'checkout',title:'Checkout fanout (guided)'}]).map(s=>
+    `<option value="${esc(s.id)}" ${s.id===selectedScenario?'selected':''}>${esc(s.title)}</option>`).join('');
   $('launch').innerHTML=`<div class="row">
+    <select id="scenarioPick" class="pick" aria-label="Select scenario" ${busy?'disabled':''}>${opts}</select>
     <button id="replay" class="download" ${busy||!caps.dbt?'disabled':''}>${icon('clock')}Replay SQL</button>
     <button id="infer" class="download" ${busy||!live?'disabled':''}>${icon('bolt')}Run Qwen</button>
-    </div><p>${busy?'One run is active.':!caps.dbt?'dbt is missing.':!live?'Install Qwen dependencies and weights for live inference.':'Both modes run dbt on a temporary copy.'}</p>`;
+    </div><p>${busy?'One run is active.':!caps.dbt?'dbt is missing.':!live?'Install Qwen dependencies and weights for live inference.':'Runs dbt on an isolated temporary project and exports OTLP traces.'}</p>`;
+  $('scenarioPick').onchange=e=>{selectedScenario=e.target.value;};
   $('infer').onclick=()=>startRun('live');
   $('replay').onclick=()=>startRun('replay');
 }
@@ -50,7 +57,7 @@ async function startRun(mode){
   const token=generation;
   $('infer').disabled=$('replay').disabled=true;
   try{
-    const row=await request('',{method:'POST',headers:{'Content-Type':'application/json','X-Faultline':'local'},body:JSON.stringify({mode})});
+    const row=await request('',{method:'POST',headers:{'Content-Type':'application/json','X-Faultline':'local'},body:JSON.stringify({mode,scenario:selectedScenario})});
     if(token===generation)location.hash='runner/'+row.id;
   }catch(error){
     if(token===generation)showError(error);
@@ -91,7 +98,7 @@ async function openRunner(id){
       const state=JSON.stringify(data);
       if(state!==previousState){
         historyList([...data.runs,sample],key);
-        controls(data.capabilities,busy);
+        controls(data.capabilities,busy,data.scenarios);
         previousState=state;
       }
       if(!lastRun||row.status==='running'||lastRun.status!==row.status||lastRun.events.length!==row.events.length){
@@ -125,11 +132,12 @@ function renderRun(row){
   $('runStatus').textContent=offline?'Recorded run':row.mode==='live'?'Local inference':'Local dbt replay';
   $('subtitle').textContent=runTitle(row)+' · '+(offline?'Qwen2.5-Coder 1.5B':row.mode==='live'?'New model proposals':'Saved model proposals');
   const href=offline?'data:text/plain;charset=utf-8,'+encodeURIComponent(row.report.patch):'/api/runs/'+row.id+'/patch';
-  $('sideHelp').innerHTML=ok?`<a href="${href}" class="download" download="checkout.patch">${icon('download')}Download verified patch</a>`:'';
-  const state=ongoing?'<span class="verdict"><i class="busy"></i>Running</span>':verdict(ok||row.status==='no_change',outcomes[row.status]);
+  const traceLink=offline?'':`<a href="/api/runs/${row.id}/trace" class="download secondary" download="${esc(row.scenario||'checkout')}-trace.json">${icon('download')}OTel trace JSON</a>`;
+  $('sideHelp').innerHTML=(ok?`<a href="${href}" class="download" download="${esc(row.scenario||'checkout')}.patch">${icon('download')}Download verified patch</a>`:'')+traceLink;
+  const state=ongoing?'<span class="verdict"><i class="busy"></i>Running</span>':verdict(ok||row.status==='no_change'||row.status==='blocked',outcomes[row.status]);
   const result=items.find(v=>v.data?.before)?.data.before;
   const final=items.filter(v=>v.data?.after).at(-1)?.data.after;
-  const metric=result?`<span>Booked cents</span><strong>${result.booked.toLocaleString('en-US')}${final?' → '+final.booked.toLocaleString('en-US'):''}</strong>`:'';
+  const metric=result&&result.booked!=null?`<span>Booked cents</span><strong>${result.booked.toLocaleString('en-US')}${final&&final.booked!=null?' → '+final.booked.toLocaleString('en-US'):''}</strong>`:'';
   $('runView').innerHTML=`<div class="runMeta">${state} <span id="elapsed">${seconds(duration)}</span>
     <span>${items.length} steps</span><div class="right">${metric}</div></div>
     <div class="waterfall"><div class="spanRow ruler"><span>Execution trace</span><div><span>0 s</span><span>${(duration/2).toFixed(1)} s</span><span>${duration.toFixed(1)} s</span></div><span>Duration</span></div>
@@ -141,12 +149,12 @@ function renderRun(row){
   items.forEach((v,i)=>{
     const tests=v.data?.after?.tests;
     const rejected=tests&&Object.values(tests).some(n=>n>0);
-    const kind=rejected?'rejected':['predict','guided_retry'].includes(v.node)?'inference':'';
+    const kind=rejected?'rejected':['predict','guided_retry','retry'].includes(v.node)?'inference':'';
     const button=document.createElement('button');
     button.className='spanRow '+kind;
     button.setAttribute('aria-pressed',String(i===focus));
-    const badge=v.end!=null?mark(!rejected):ongoing?'<i class="busy"></i>':mark(false);
-    button.innerHTML=`<span>${badge}${nodeLabels[v.node]}</span><div class="lane"><div style="left:${v.start*scale}%;width:${Math.max(.25,((v.end??duration)-v.start)*scale)}%"></div></div>
+    const badge=v.end!=null?mark(!rejected&&v.node!=='failed'):ongoing?'<i class="busy"></i>':mark(false);
+    button.innerHTML=`<span>${badge}${nodeLabels[v.node]||esc(v.node)}</span><div class="lane"><div style="left:${v.start*scale}%;width:${Math.max(.25,((v.end??duration)-v.start)*scale)}%"></div></div>
       <span>${v.end!=null?seconds(v.end-v.start):ongoing?'…':'Stopped'}</span>`;
     button.onclick=()=>{
       chosenStep=i;

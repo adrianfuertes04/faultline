@@ -85,9 +85,39 @@ jobs:
             runs/checkout.json
             runs/checkout.md
           if-no-files-found: error
+  dbt-eval-suite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: python -m pip install -r requirements-dbt.txt
+      - run: python -m unittest test_scenarios -v
+      - name: Replay 6-scenario dbt evaluation suite
+        run: |
+          python scenarios.py
+          cat runs/suite.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dbt-eval-suite
+          path: |
+            runs/suite.json
+            runs/suite.md
+          if-no-files-found: error
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose config --quiet
+      - run: docker build -t faultline:ci .
   publish:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [test, checkout-incident, review-tools, api]
+    needs: [test, checkout-incident, dbt-eval-suite, review-tools, api, docker]
     runs-on: ubuntu-latest
     permissions:
       pages: write

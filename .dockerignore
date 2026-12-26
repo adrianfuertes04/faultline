@@ -1,0 +1,10 @@
+.git
+.github
+.venv
+.cache
+runs
+__pycache__
+*.pyc
+*.duckdb*
+*.sqlite3
+*.png

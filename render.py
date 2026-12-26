@@ -9,10 +9,14 @@ if __name__ == "__main__":
     runs = [json.loads((ROOT / "reports" / f"{name}.json").read_text(encoding="utf-8"))
             for name in ("retry", "profile")]
     source = (ROOT / "viewer.html").read_text(encoding="utf-8")
-    for key, path in [("CSS", "ui/styles.css"), ("JS", "ui/viewer.js"), ("RUNNER", "ui/runner.js")]:
+    for key, path in [("CSS", "ui/styles.css"), ("JS", "ui/viewer.js"),
+                      ("RUNNER", "ui/runner.js"), ("SUITE", "ui/suite.js")]:
         source = source.replace(f"/*{key}*/", (ROOT / path).read_text(encoding="utf-8"))
     sample = json.loads((ROOT / "examples/live-trace.json").read_text(encoding="utf-8"))
     source = source.replace("/*SAMPLE*/", json.dumps(sample, separators=(",", ":")).replace("<", "\\u003c"))
+    suites = [json.loads((ROOT / "examples" / name).read_text(encoding="utf-8"))
+              for name in ("suite-baseline.json", "suite.json")]
+    source = source.replace("/*SUITES*/", json.dumps(suites, separators=(",", ":")).replace("<", "\\u003c"))
     for font in ["geist", "geist-mono"]:
         data = (ROOT / "fonts" / f"{font}.woff2").read_bytes()
         license_text = (ROOT / "fonts" / f"{font}-OFL.txt").read_text(encoding="utf-8")

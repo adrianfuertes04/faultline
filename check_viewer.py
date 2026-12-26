@@ -56,6 +56,19 @@ def verify(page):
             page.locator("#spans button").nth(i).click()
             assert page.locator("#runEvidence").inner_text().strip()
             assert page.evaluate("document.body.scrollWidth <= innerWidth")
+        page.locator("#suiteLink").click()
+        page.locator("#path .id", has_text="SC-02").wait_for()
+        assert page.locator(".diagBox").count() == 1
+        assert page.evaluate("document.body.scrollWidth <= innerWidth"), (width, "suite")
+        for s_hash, sid in [("suite/checkout_fanout/diagnosed", "SC-01"),
+                            ("suite/late_arrivals/baseline", "SC-02"),
+                            ("suite/broken_source/diagnosed", "SC-06")]:
+            page.goto(url + "#" + s_hash)
+            page.locator("#path .id", has_text=sid).wait_for()
+            for tab in range(3):
+                page.locator("[data-stab]").nth(tab).click()
+                assert page.locator("#suiteOutput").inner_text().strip()
+                assert page.evaluate("document.body.scrollWidth <= innerWidth"), (width, s_hash, tab)
     assert not errors, errors
 
 

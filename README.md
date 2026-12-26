@@ -1,6 +1,6 @@
 # Faultline
 
-[SQL benchmark](https://adrianfuertes04.github.io/faultline/) · [Interactive dbt incident](https://adrianfuertes04.github.io/faultline/#checkout) · [Agent execution trace](https://adrianfuertes04.github.io/faultline/#runner) · [Test workflow](https://github.com/adrianfuertes04/faultline/actions/workflows/test.yml)
+[SQL benchmark](https://adrianfuertes04.github.io/faultline/) · [Interactive dbt incident](https://adrianfuertes04.github.io/faultline/#checkout) · [dbt Eval Suite](https://adrianfuertes04.github.io/faultline/#suite) · [Agent execution trace](https://adrianfuertes04.github.io/faultline/#runner) · [Test workflow](https://github.com/adrianfuertes04/faultline/actions/workflows/test.yml)
 
 **Can a local coding model repair a metric that runs successfully but gives the wrong answer?**
 
@@ -23,11 +23,16 @@ Open [the local runner](http://127.0.0.1:8731/#runner). **Replay** uses the stor
 
 The **Agent runs** tab shows the execution timeline. Select a step to inspect generated SQL, dbt checks or the patch. During a local run the viewer refreshes once per second. The [public sample](examples/live-trace.json) captures one complete 99.6-second local inference run on an RTX 4070 Laptop GPU. Timestamps are offsets from launch. Step duration includes setup such as loading weights, while decoding time measures generation only. GitHub Pages serves the recording and never contacts a local backend.
 
-The API binds to loopback. Keep it local, with a single process per database. It accepts only the bundled checkout fixture and one job at a time. Restarting marks unfinished jobs as interrupted. The default history file is `runs/history.sqlite3`. To persist in PostgreSQL, set `FAULTLINE_DATABASE_URL` to a SQLAlchemy `postgresql+psycopg` URL for a dedicated database before startup. The server creates the `faultline_runs` table.
+The API binds to loopback (`127.0.0.1:8731`) by default. Keep it local, with a single process per database. It runs one job at a time across any bundled scenario (`checkout`, `checkout_fanout`, `late_arrivals`, `incremental_backfill`, `refund_leakage`, `healthy_checkout`, or `broken_source`). Restarting marks unfinished jobs as interrupted. The default history file is `runs/history.sqlite3`. To persist in PostgreSQL, set `FAULTLINE_DATABASE_URL` to a SQLAlchemy `postgresql+psycopg` URL or launch the bundled Compose stack:
 
-- `POST /api/runs` starts a run with JSON `{"mode":"replay"}` or `{"mode":"live"}` and the header `X-Faultline: local`.
-- `GET /api/runs` returns the last 50 runs and local capabilities.
+```sh
+docker compose up --build
+```
+
+- `POST /api/runs` starts a run with JSON `{"mode":"replay"|"live","scenario":"checkout"}` and header `X-Faultline: local`.
+- `GET /api/runs` returns the last 50 runs, capabilities, scenario catalog and aggregate token/latency telemetry.
 - `GET /api/runs/{id}` returns the execution events and final report.
+- `GET /api/runs/{id}/trace` exports the run as an OpenTelemetry OTLP JSON trace (`resourceSpans`).
 - `GET /api/runs/{id}/patch` serves only a verified review patch.
 
 Run `python check_api.py` for the SQLite integration tests. CI also runs them on an ephemeral PostgreSQL database.
@@ -114,9 +119,37 @@ python run.py --profile
 
 Each command writes the latest experiment to `runs/latest.json`. Save a copy before running the next experiment to keep both. Committed reports stay unchanged. Local caches, virtual environments and new runs are ignored by Git.
 
+## Multi-scenario dbt evaluation (frozen prompt `v1`)
+
+To evaluate beyond a single guided fixture, [scenarios.py](scenarios.py) freezes one general prompt (`v1`) across six isolated dbt projects: four distinct pipeline bug classes (`checkout_fanout`, `late_arrivals`, `incremental_backfill`, `refund_leakage`) and two negative controls (`healthy_checkout` and `broken_source`, where an upstream seed violates primary-key uniqueness).
+
+The LangGraph workflow compares **raw dbt diagnostics (`baseline`)** against a generic **SQLGlot AST + DuckDB cardinality analyzer (`diagnosed`)** with zero scenario-specific branches.
+
+| Strategy | Verified repairs | Safe controls (false edits) | Tokens (in / out) | Decoding time |
+| --- | ---: | ---: | ---: | ---: |
+| [Baseline prompt (`v1`)](examples/suite-baseline.json) | 1 / 4 | 2 / 2 (0 false edits) | 3,407 / 761 | 52.75 s |
+| [AST + cardinality diagnosis (`v1`)](examples/suite.json) | 2 / 4 | 2 / 2 (0 false edits) | 2,566 / 428 | 30.77 s |
+
+Two failure modes from the live RTX 4070 run highlight why deterministic verification matters:
+
+1. **Holdout gate caught a NULL regression (`checkout_fanout`)**: Qwen2.5-Coder-1.5B fixed the join fanout on Attempt 1 and passed 9 / 9 initial dbt tests, but dropped `COALESCE(..., 0)`. On the unseen holdout dataset, a channel with zero payments (`kiosk`) evaluated to `NULL` instead of `0`. The holdout gate caught the mismatch and withheld the patch.
+2. **Upstream corruption & healthy controls (0 false edits)**: When `orders.csv` contained a duplicate primary key (`broken_source`), dbt failed the source test and skipped downstream models; the graph routed directly to `blocked` with 0 LLM calls. On `healthy_checkout`, it exited at `no_change` with 0 LLM calls.
+
+Replay all six scenarios against real dbt without a GPU:
+
+```sh
+python scenarios.py
+```
+
+Run live local inference on GPU:
+
+```sh
+python scenarios.py --live --strategy diagnosed
+```
+
 ## Inspect the evidence over MCP
 
-The optional [review server](review_server.py) exposes four read-only tools over standard input and output. It reads the bundled reports and synthetic CSVs. It does not execute user SQL, call a model or change files.
+The optional [review server](review_server.py) exposes six read-only tools over standard input and output. It reads the bundled reports, suite recordings and synthetic CSVs. It does not execute user SQL, call a model or change files.
 
 ```sh
 python -m pip install -r requirements-mcp.txt
@@ -127,10 +160,12 @@ The integration test starts a temporary server, calls every tool through an MCP 
 
 | Tool | Purpose |
 | --- | --- |
-| `compare_strategies` | Compare outcomes, attempt counts and output tokens for the 12 cases. |
-| `inspect_case` | Retrieve the SQL and month-by-month test feedback for one case and strategy. |
-| `trace_duplicate_bookings` | Recompute the overstatement by order from the original seed files. |
-| `inspect_checkout` | Inspect an incident stage and retrieve the review patch at the holdout stage. |
+| `compare_strategies` | Compare outcomes, attempt counts and output tokens for the 12 NYC Taxi cases. |
+| `inspect_case` | Retrieve the SQL and month-by-month test feedback for one NYC Taxi case. |
+| `trace_duplicate_bookings` | Recompute the checkout overstatement by order from the original seed files. |
+| `inspect_checkout` | Inspect a guided checkout stage and retrieve the review patch at holdout. |
+| `suite_scorecard` | Compare baseline vs AST+cardinality scorecards, false edits and token use across 6 dbt scenarios. |
+| `inspect_scenario` | Inspect one recorded dbt scenario run, AST findings, holdout checks and telemetry. |
 
 ## Viewer development
 
@@ -138,4 +173,4 @@ Edit `viewer.html` and the files in `ui/`, then run `python render.py`. The outp
 
 ## Next milestone
 
-Freeze the prompts and evaluate on unseen dbt changes with late arrivals, incremental backfills and healthy changes that should be left untouched. Track false edits alongside verified repairs, token use and latency.
+Add a pluggable multi-model evaluation harness comparing local Qwen2.5-Coder checkpoints (1.5B vs 7B) and hosted API models on the same frozen dbt suite, tracking cost per verified repair alongside holdout pass rate and false-edit rate.
