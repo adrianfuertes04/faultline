@@ -21,6 +21,16 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         with:
           path: public
+  review-tools:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-mcp.txt
+      - run: python check_mcp.py
   checkout-incident:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -49,7 +59,7 @@ jobs:
           if-no-files-found: error
   publish:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [test, checkout-incident]
+    needs: [test, checkout-incident, review-tools]
     runs-on: ubuntu-latest
     permissions:
       pages: write

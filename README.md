@@ -92,6 +92,24 @@ python run.py --profile
 
 Each command writes the latest experiment to `runs/latest.json`. Save a copy before running the next experiment to keep both. Committed reports stay unchanged. Local caches, virtual environments and new runs are ignored by Git.
 
+## Inspect the evidence over MCP
+
+The optional [review server](review_server.py) exposes four read-only tools over standard input and output. It reads the bundled reports and synthetic CSVs. It does not execute user SQL, call a model or change files.
+
+```sh
+python -m pip install -r requirements-mcp.txt
+python check_mcp.py
+```
+
+The integration test starts a temporary server, calls every tool through an MCP client and closes the session. To use it with a local client, set the command to the virtual environment's Python executable and pass the absolute path of `review_server.py` as its sole argument.
+
+| Tool | Purpose |
+| --- | --- |
+| `compare_strategies` | Compare outcomes, attempt counts and output tokens for the 12 cases. |
+| `inspect_case` | Retrieve the SQL and month-by-month test feedback for one case and strategy. |
+| `trace_duplicate_bookings` | Recompute the overstatement by order from the original seed files. |
+| `inspect_checkout` | Inspect an incident stage and retrieve the review patch at the holdout stage. |
+
 ## Viewer development
 
 Edit `viewer.html` and the files in `ui/`, then run `python render.py`. The output is a single offline file with both recorded runs, the checkout example and the [Geist fonts](https://github.com/vercel/geist-font) with their licenses. Run `python -m pip install playwright`, `python -m playwright install chromium` and `python check_viewer.py` to test keyboard navigation, deep links, comparison views and screen widths from 320 to 1366 pixels.
