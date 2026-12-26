@@ -1,0 +1,352 @@
+{
+  "device": "NVIDIA GeForce RTX 4070 Laptop GPU",
+  "torch": "2.5.1+cu121",
+  "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+  "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+  "rows": [
+    2964624,
+    3007526
+  ],
+  "cases": [
+    {
+      "id": "revenue",
+      "contract": "Sum total_amount including tips and fees for each pickup zone.",
+      "broken": "SELECT pickup, SUM(fare) FROM trips GROUP BY pickup",
+      "initial": "259 mismatched groups. key 1: got 26012.249999999996, expected 30738.03 | key 10: got 54479.3, expected 67380.21999999997",
+      "attempts": [
+        {
+          "sql": "SELECT pickup, SUM(total_amount + tip + fare) AS total_amount_with_fees FROM trips GROUP BY pickup",
+          "raw": "SELECT pickup, SUM(total_amount + tip + fare) AS total_amount_with_fees FROM trips GROUP BY pickup",
+          "tokens": 23,
+          "ms": 1799,
+          "passed": false,
+          "feedback": "259 mismatched groups. key 1: got 60481.79999999999, expected 30738.03 | key 10: got 128692.99999999988, expected 67380.21999999997",
+          "holdout": false,
+          "holdout_report": "253 mismatched groups. key 1: got 53561.48, expected 27271.300000000007 | key 10: got 129203.61999999995, expected 67764.2"
+        },
+        {
+          "sql": "SELECT pickup, SUM(total_amount + tip + fare) AS total_amount_with_fees FROM trips GROUP BY pickup",
+          "raw": "SELECT pickup, SUM(total_amount + tip + fare) AS total_amount_with_fees FROM trips GROUP BY pickup",
+          "tokens": 23,
+          "ms": 1019,
+          "passed": false,
+          "feedback": "259 mismatched groups. key 1: got 60481.799999999996, expected 30738.03 | key 10: got 128692.9999999999, expected 67380.21999999997",
+          "holdout": false,
+          "holdout_report": "253 mismatched groups. key 1: got 53561.48, expected 27271.300000000007 | key 10: got 129203.61999999997, expected 67764.2"
+        },
+        {
+          "sql": "SELECT pickup, SUM(total_amount + tip + fare) AS total_amount_with_fees FROM trips GROUP BY pickup",
+          "raw": "SELECT pickup, SUM(total_amount + tip + fare) AS total_amount_with_fees FROM trips GROUP BY pickup",
+          "tokens": 23,
+          "ms": 1050,
+          "passed": false,
+          "feedback": "259 mismatched groups. key 1: got 60481.8, expected 30738.03 | key 10: got 128692.99999999993, expected 67380.21999999997",
+          "holdout": false,
+          "holdout_report": "253 mismatched groups. key 1: got 53561.479999999996, expected 27271.300000000007 | key 10: got 129203.62, expected 67764.2"
+        }
+      ],
+      "solved": false,
+      "first": false
+    },
+    {
+      "id": "cash",
+      "contract": "Count only cash trips (payment = 2) for each vendor.",
+      "broken": "SELECT vendor, COUNT(*) FROM trips WHERE payment = 1 GROUP BY vendor",
+      "initial": "2 mismatched groups. key 1: got 564618, expected 104722 | key 2: got 1754428, expected 334469",
+      "attempts": [
+        {
+          "sql": "SELECT vendor, COUNT(*) AS cash_trips FROM trips WHERE payment = 2 GROUP BY vendor",
+          "raw": "SELECT vendor, COUNT(*) AS cash_trips FROM trips WHERE payment = 2 GROUP BY vendor",
+          "tokens": 20,
+          "ms": 854,
+          "passed": true,
+          "feedback": "All 2 groups match",
+          "holdout": true,
+          "holdout_report": "All 2 groups match"
+        }
+      ],
+      "solved": true,
+      "first": true
+    },
+    {
+      "id": "nulls",
+      "contract": "Count all trips by pickup, including those with unknown passengers.",
+      "broken": "SELECT pickup, COUNT(passengers) FROM trips GROUP BY pickup",
+      "initial": "246 mismatched groups. key 1: got 292, expected 295 | key 10: got 938, expected 999",
+      "attempts": [
+        {
+          "sql": "SELECT pickup, COUNT(passengers) AS num_trips FROM trips GROUP BY pickup",
+          "raw": "SELECT pickup, COUNT(passengers) AS num_trips FROM trips GROUP BY pickup",
+          "tokens": 17,
+          "ms": 961,
+          "passed": false,
+          "feedback": "246 mismatched groups. key 1: got 292, expected 295 | key 10: got 938, expected 999",
+          "holdout": false,
+          "holdout_report": "244 mismatched groups. key 1: got 286, expected 287 | key 10: got 936, expected 987"
+        },
+        {
+          "sql": "SELECT pickup, COUNT(passengers) AS num_trips FROM trips GROUP BY pickup",
+          "raw": "SELECT pickup, COUNT(passengers) AS num_trips FROM trips GROUP BY pickup",
+          "tokens": 17,
+          "ms": 879,
+          "passed": false,
+          "feedback": "246 mismatched groups. key 1: got 292, expected 295 | key 10: got 938, expected 999",
+          "holdout": false,
+          "holdout_report": "244 mismatched groups. key 1: got 286, expected 287 | key 10: got 936, expected 987"
+        },
+        {
+          "sql": "SELECT pickup, COUNT(passengers) AS num_trips FROM trips GROUP BY pickup",
+          "raw": "SELECT pickup, COUNT(passengers) AS num_trips FROM trips GROUP BY pickup",
+          "tokens": 17,
+          "ms": 900,
+          "passed": false,
+          "feedback": "246 mismatched groups. key 1: got 292, expected 295 | key 10: got 938, expected 999",
+          "holdout": false,
+          "holdout_report": "244 mismatched groups. key 1: got 286, expected 287 | key 10: got 936, expected 987"
+        }
+      ],
+      "solved": false,
+      "first": false
+    },
+    {
+      "id": "coverage",
+      "contract": "Count distinct dropoff zones reached from each pickup zone.",
+      "broken": "SELECT pickup, COUNT(dropoff) FROM trips GROUP BY pickup",
+      "initial": "245 mismatched groups. key 1: got 295, expected 9 | key 10: got 999, expected 162",
+      "attempts": [
+        {
+          "sql": "SELECT pickup, COUNT(DISTINCT dropoff) FROM trips GROUP BY pickup",
+          "raw": "SELECT pickup, COUNT(DISTINCT dropoff) FROM trips GROUP BY pickup",
+          "tokens": 16,
+          "ms": 701,
+          "passed": true,
+          "feedback": "All 260 groups match",
+          "holdout": true,
+          "holdout_report": "All 254 groups match"
+        }
+      ],
+      "solved": true,
+      "first": true
+    },
+    {
+      "id": "direction",
+      "contract": "Mean trip distance by destination zone, including zero miles.",
+      "broken": "SELECT pickup, AVG(miles) FROM trips GROUP BY pickup",
+      "initial": "262 mismatched groups. key 1: got 1.0837966101694914, expected 17.7719969342252 | key 10: got 11.087517517517522, expected 4.9681350844277645",
+      "attempts": [
+        {
+          "sql": "SELECT pickup, AVG(CASE WHEN miles = 0 THEN NULL ELSE miles END) AS avg_miles FROM trips GROUP BY pickup",
+          "raw": "SELECT pickup, AVG(CASE WHEN miles = 0 THEN NULL ELSE miles END) AS avg_miles FROM trips GROUP BY pickup",
+          "tokens": 27,
+          "ms": 1259,
+          "passed": false,
+          "feedback": "262 mismatched groups. key 1: got 6.03245283018868, expected 17.7719969342252 | key 10: got 12.572565266742341, expected 4.9681350844277645",
+          "holdout": false,
+          "holdout_report": "261 mismatched groups. key 1: got 6.899655172413794, expected 24.203342223469967 | key 10: got 12.386737668161443, expected 5.168052833404347"
+        },
+        {
+          "sql": "SELECT pickup, AVG(CASE WHEN miles IS NOT NULL AND miles != 0 THEN miles ELSE NULL END) AS avg_miles FROM trips GROUP BY pickup",
+          "raw": "SELECT pickup, AVG(CASE WHEN miles IS NOT NULL AND miles != 0 THEN miles ELSE NULL END) AS avg_miles FROM trips GROUP BY pickup",
+          "tokens": 32,
+          "ms": 1452,
+          "passed": false,
+          "feedback": "262 mismatched groups. key 1: got 6.032452830188679, expected 17.7719969342252 | key 10: got 12.57256526674234, expected 4.9681350844277645",
+          "holdout": false,
+          "holdout_report": "261 mismatched groups. key 1: got 6.899655172413793, expected 24.203342223469967 | key 10: got 12.38673766816144, expected 5.168052833404347"
+        },
+        {
+          "sql": "SELECT pickup, AVG(CASE WHEN miles IS NOT NULL AND miles != 0 THEN miles ELSE NULL END) AS avg_miles FROM trips GROUP BY pickup",
+          "raw": "SELECT pickup, AVG(CASE WHEN miles IS NOT NULL AND miles != 0 THEN miles ELSE NULL END) AS avg_miles FROM trips GROUP BY pickup",
+          "tokens": 32,
+          "ms": 1397,
+          "passed": false,
+          "feedback": "262 mismatched groups. key 1: got 6.03245283018868, expected 17.7719969342252 | key 10: got 12.572565266742341, expected 4.9681350844277645",
+          "holdout": false,
+          "holdout_report": "261 mismatched groups. key 1: got 6.899655172413793, expected 24.203342223469967 | key 10: got 12.386737668161441, expected 5.168052833404347"
+        }
+      ],
+      "solved": false,
+      "first": false
+    },
+    {
+      "id": "refunds",
+      "contract": "Sum strictly positive fares for each vendor. Exclude all refunds and zero fares.",
+      "broken": "SELECT vendor, SUM(ABS(fare)) FROM trips GROUP BY vendor",
+      "initial": "1 mismatched groups. key 2: got 42426398.870000824, expected 41712141.630000725",
+      "attempts": [
+        {
+          "sql": "SELECT vendor, SUM(CASE WHEN fare > 0 THEN fare ELSE 0 END) AS total_fares FROM trips WHERE payment != 'refund' AND fare != 0 GROUP BY vendor",
+          "raw": "SELECT vendor, SUM(CASE WHEN fare > 0 THEN fare ELSE 0 END) AS total_fares FROM trips WHERE payment != 'refund' AND fare != 0 GROUP BY vendor",
+          "tokens": 39,
+          "ms": 1615,
+          "passed": false,
+          "feedback": "Conversion Error: Could not convert string 'refund' to INT64\n\nLINE 1: ... fare ELSE 0 END) AS total_fares FROM trips WHERE payment <> 'refund' AND fare <> 0 GROUP BY vendor\n                                                                   ",
+          "holdout": false,
+          "holdout_report": "Conversion Error: Could not convert string 'refund' to INT64\n\nLINE 1: ... fare ELSE 0 END) AS total_fares FROM trips WHERE payment <> 'refund' AND fare <> 0 GROUP BY vendor\n                                                                   "
+        },
+        {
+          "sql": "SELECT vendor, SUM(CASE WHEN fare IS NOT NULL AND fare > 0 THEN fare ELSE 0 END) AS total_fares FROM trips WHERE payment != 'refund' AND fare != 0 GROUP BY vendor",
+          "raw": "SELECT vendor, SUM(CASE WHEN fare IS NOT NULL AND fare > 0 THEN fare ELSE 0 END) AS total_fares FROM trips WHERE payment != 'refund' AND fare != 0 GROUP BY vendor",
+          "tokens": 44,
+          "ms": 1892,
+          "passed": false,
+          "feedback": "Conversion Error: Could not convert string 'refund' to INT64\n\nLINE 1: ... fare ELSE 0 END) AS total_fares FROM trips WHERE payment <> 'refund' AND fare <> 0 GROUP BY vendor\n                                                                   ",
+          "holdout": false,
+          "holdout_report": "Conversion Error: Could not convert string 'refund' to INT64\n\nLINE 1: ... fare ELSE 0 END) AS total_fares FROM trips WHERE payment <> 'refund' AND fare <> 0 GROUP BY vendor\n                                                                   "
+        },
+        {
+          "sql": "SELECT vendor, SUM(CASE WHEN fare IS NOT NULL AND fare > 0 THEN fare ELSE 0 END) AS total_fares FROM trips WHERE payment != 'refund' AND fare != 0 GROUP BY vendor",
+          "raw": "SELECT vendor, SUM(CASE WHEN fare IS NOT NULL AND fare > 0 THEN fare ELSE 0 END) AS total_fares FROM trips WHERE payment != 'refund' AND fare != 0 GROUP BY vendor",
+          "tokens": 44,
+          "ms": 1901,
+          "passed": false,
+          "feedback": "Conversion Error: Could not convert string 'refund' to INT64\n\nLINE 1: ... fare ELSE 0 END) AS total_fares FROM trips WHERE payment <> 'refund' AND fare <> 0 GROUP BY vendor\n                                                                   ",
+          "holdout": false,
+          "holdout_report": "Conversion Error: Could not convert string 'refund' to INT64\n\nLINE 1: ... fare ELSE 0 END) AS total_fares FROM trips WHERE payment <> 'refund' AND fare <> 0 GROUP BY vendor\n                                                                   "
+        }
+      ],
+      "solved": false,
+      "first": false
+    },
+    {
+      "id": "boundary",
+      "contract": "Count trips of at least 5 but strictly less than 10 miles for each vendor.",
+      "broken": "SELECT vendor, COUNT(*) FROM trips WHERE miles BETWEEN 5 AND 10 GROUP BY vendor",
+      "initial": "2 mismatched groups. key 1: got 56439, expected 55543 | key 2: got 179595, expected 179288",
+      "attempts": [
+        {
+          "sql": "SELECT vendor, COUNT(*) AS trip_count FROM trips WHERE miles BETWEEN 5 AND 9 GROUP BY vendor",
+          "raw": "SELECT vendor, COUNT(*) AS trip_count FROM trips WHERE miles BETWEEN 5 AND 9 GROUP BY vendor",
+          "tokens": 22,
+          "ms": 929,
+          "passed": false,
+          "feedback": "3 mismatched groups. key 1: got 46656, expected 55543 | key 2: got 146455, expected 179288",
+          "holdout": false,
+          "holdout_report": "2 mismatched groups. key 1: got 47363, expected 56481 | key 2: got 151186, expected 184503"
+        },
+        {
+          "sql": "SELECT vendor, COUNT(*) AS trip_count FROM trips WHERE miles BETWEEN 5 AND 9 GROUP BY vendor",
+          "raw": "SELECT vendor, COUNT(*) AS trip_count FROM trips WHERE miles BETWEEN 5 AND 9 GROUP BY vendor",
+          "tokens": 22,
+          "ms": 1070,
+          "passed": false,
+          "feedback": "3 mismatched groups. key 1: got 46656, expected 55543 | key 2: got 146455, expected 179288",
+          "holdout": false,
+          "holdout_report": "2 mismatched groups. key 1: got 47363, expected 56481 | key 2: got 151186, expected 184503"
+        },
+        {
+          "sql": "SELECT vendor, COUNT(*) AS trip_count FROM trips WHERE miles BETWEEN 5 AND 9 GROUP BY vendor",
+          "raw": "SELECT vendor, COUNT(*) AS trip_count FROM trips WHERE miles BETWEEN 5 AND 9 GROUP BY vendor",
+          "tokens": 22,
+          "ms": 1027,
+          "passed": false,
+          "feedback": "3 mismatched groups. key 1: got 46656, expected 55543 | key 2: got 146455, expected 179288",
+          "holdout": false,
+          "holdout_report": "2 mismatched groups. key 1: got 47363, expected 56481 | key 2: got 151186, expected 184503"
+        }
+      ],
+      "solved": false,
+      "first": false
+    },
+    {
+      "id": "tip_rate",
+      "contract": "For each pickup, return SUM(tip) divided by SUM(fare) as a fraction. Include only fare > 0.",
+      "broken": "SELECT pickup, AVG(tip / fare) FROM trips WHERE fare > 0 GROUP BY pickup",
+      "initial": "237 mismatched groups. key 1: got 0.4815384368406649, expected 0.13920657712577547 | key 10: got 0.10500414398121807, expected 0.12273140435310717",
+      "attempts": [
+        {
+          "sql": "SELECT pickup, SUM(tip) / SUM(fare) AS fraction FROM trips WHERE fare > 0 GROUP BY pickup",
+          "raw": "SELECT pickup, SUM(tip) / SUM(fare) AS fraction FROM trips WHERE fare > 0 GROUP BY pickup",
+          "tokens": 25,
+          "ms": 1103,
+          "passed": true,
+          "feedback": "All 260 groups match",
+          "holdout": true,
+          "holdout_report": "All 254 groups match"
+        }
+      ],
+      "solved": true,
+      "first": true
+    },
+    {
+      "id": "zero_fill",
+      "contract": "Mean passengers per trip by vendor. Treat unknown passenger counts as zero.",
+      "broken": "SELECT vendor, AVG(passengers) FROM trips GROUP BY vendor",
+      "initial": "3 mismatched groups. key 1: got 1.190239799670325, expected 1.1112065799498994 | key 2: got 1.3866581746326145, expected 1.3299124867092211",
+      "attempts": [
+        {
+          "sql": "SELECT vendor, AVG(CASE WHEN passengers IS NOT NULL THEN passengers ELSE 0 END) AS mean_passengers_per_trip FROM trips GROUP BY vendor",
+          "raw": "SELECT vendor, AVG(CASE WHEN passengers IS NOT NULL THEN passengers ELSE 0 END) AS mean_passengers_per_trip FROM trips GROUP BY vendor",
+          "tokens": 30,
+          "ms": 1305,
+          "passed": true,
+          "feedback": "All 3 groups match",
+          "holdout": true,
+          "holdout_report": "All 2 groups match"
+        }
+      ],
+      "solved": true,
+      "first": true
+    },
+    {
+      "id": "boolean",
+      "contract": "Count trips with payment 1 or 2 and a strictly positive tip by dropoff. Both payment types require a tip.",
+      "broken": "SELECT dropoff, COUNT(*) FROM trips WHERE payment = 1 OR payment = 2 AND tip > 0 GROUP BY dropoff",
+      "initial": "257 mismatched groups. key 1: got 5543, expected 5007 | key 10: got 1412, expected 1059",
+      "attempts": [
+        {
+          "sql": "SELECT dropoff, COUNT(*) FROM trips WHERE payment IN (1, 2) AND tip > 0 GROUP BY dropoff",
+          "raw": "SELECT dropoff, COUNT(*) FROM trips WHERE payment IN (1, 2) AND tip > 0 GROUP BY dropoff",
+          "tokens": 27,
+          "ms": 1175,
+          "passed": true,
+          "feedback": "All 260 groups match",
+          "holdout": true,
+          "holdout_report": "All 259 groups match"
+        }
+      ],
+      "solved": true,
+      "first": true
+    },
+    {
+      "id": "share",
+      "contract": "For each vendor return the percentage of all trips where tip > 0. Keep zero-tip trips in the denominator.",
+      "broken": "SELECT vendor, 100.0 * COUNT(*) / COUNT(*) FROM trips WHERE tip > 0 GROUP BY vendor",
+      "initial": "3 mismatched groups. key 1: got 100.0, expected 72.812621619992 | key 2: got 100.0, expected 77.09962982719303",
+      "attempts": [
+        {
+          "sql": "SELECT vendor, 100.0 * SUM(CASE WHEN tip > 0 THEN 1 ELSE 0 END) / COUNT(*) FROM trips GROUP BY vendor",
+          "raw": "SELECT vendor, 100.0 * SUM(CASE WHEN tip > 0 THEN 1 ELSE 0 END) / COUNT(*) FROM trips GROUP BY vendor",
+          "tokens": 35,
+          "ms": 1537,
+          "passed": true,
+          "feedback": "All 3 groups match",
+          "holdout": true,
+          "holdout_report": "All 2 groups match"
+        }
+      ],
+      "solved": true,
+      "first": true
+    },
+    {
+      "id": "distance",
+      "contract": "For each pickup return total fare per mile. Only include miles > 0 and fare > 0. Use the ratio of sums.",
+      "broken": "SELECT pickup, AVG(fare / miles) FROM trips WHERE miles > 0 GROUP BY pickup",
+      "initial": "252 mismatched groups. key 1: got 2025.6599477108853, expected 14.617274784330363 | key 10: got 29.932767446748606, expected 4.759486313539362",
+      "attempts": [
+        {
+          "sql": "SELECT pickup, SUM(fare) / SUM(miles) AS avg_fare_per_mile FROM trips WHERE miles > 0 AND fare > 0 GROUP BY pickup",
+          "raw": "SELECT pickup, SUM(fare) / SUM(miles) AS avg_fare_per_mile FROM trips WHERE miles > 0 AND fare > 0 GROUP BY pickup",
+          "tokens": 35,
+          "ms": 1569,
+          "passed": true,
+          "feedback": "All 257 groups match",
+          "holdout": true,
+          "holdout_report": "All 254 groups match"
+        }
+      ],
+      "solved": true,
+      "first": true
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+# Faultline
+
+**Can a local coding model repair a metric that runs successfully but gives the wrong answer?**
+
+I tested two repair strategies on 12 hand-written SQL bugs and 5,972,150 public New York taxi records. A small model solved seven cases on its first try. Feeding back failing test results alone recovered none. A second strategy that supplied a column catalog, a data profile and a fresh rewrite prompt recovered three more.
+
+[Download the offline explorer](index.html?raw=1) and open the file in a browser to inspect every attempt, including the failures. The explorer replays recorded runs. Python runs the model and the database.
+
+![Faultline trace explorer showing a verified fix for a half-open interval](trace.png)
+
+## A silent bug you can reproduce
+
+Case 07 asks for trips in the interval [5, 10) miles. A SQL BETWEEN includes both endpoints. For vendor 1 in January this produces 56,439 trips instead of 55,543. The first proposed fix switches the upper bound to 9, losing valid fractional distances. The second strategy sees that miles is a DOUBLE and produces the correct open upper bound. The proposal matches every vendor in both months.
+
+## Results
+
+| Method | Verified on January and February | Recovered after first attempt |
+| --- | ---: | ---: |
+| Single generation | 7 / 12 | — |
+| [Test feedback, up to three tries](reports/retry.json) | 7 / 12 | 0 |
+| [Profile and rewrite, up to three tries](reports/profile.json) | 10 / 12 | 3 |
+
+The same first SQL was generated in both runs for all 12 cases. The failures that remained were total charges and refunds. The model double-counted components already present in the total and tried to compare a numeric payment code with a text label. Inspect cases 01 and 06 to see the rejected proposals.
+
+**Interpretation.** These are exploratory observations on a small development set. The second strategy was designed after looking at failures. It changes the prompt and context together. February is hidden from the model during generation, but the tasks are the same. Matching two snapshots cannot prove semantic equivalence. There are no production incidents or claimed business savings in this benchmark.
+
+## What runs
+
+1. [Fetch](fetch.py) downloads the January and February 2024 Yellow Taxi files from [NYC TLC](https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page). The local DuckDB tables contain 2,964,624 and 3,007,526 rows. These are source file counts, with no date filtering. No employer data is used.
+2. [Cases](cases.py) describe a metric contract, a deliberately wrong query and a reference implementation. The model is shown the contract and broken SQL. Reference SQL is available to the evaluator only.
+3. [Repair](run.py) uses [Qwen2.5-Coder-1.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-Coder-1.5B-Instruct) with greedy decoding and at most 128 new tokens per attempt. On a failure, one strategy appends test feedback. The other starts a new conversation with the failed proposal, feedback, data dictionary and January column statistics. Both stop at the first January pass or after three proposals.
+4. [Grading](grader.py) parses a limited single-table SELECT dialect with SQLGlot and runs it against an in-memory DuckDB with external access disabled. Group keys must match exactly. Values use absolute and relative tolerances of 1e-7. The loop sees at most two example mismatches. February is evaluated after generation ends. A repair counts only if it passes both months.
+5. [Tests](test_lab.py) verify the retry budget, early stopping, first attempt parity, query scope and recorded results. The [viewer](viewer.html) renders the actual model output and per-attempt generation time. Timing excludes model loading and grading.
+
+This local harness is for the included tasks and trusted model files. It has no production credentials, arbitrary database connection or automatic deployment.
+
+## Reproduce
+
+Use Python 3.12 in a virtual environment. For a lightweight replay, download about 100 MB of public data. No GPU or model is required to verify saved SQL.
+
+```sh
+python -m pip install -r requirements.txt
+python fetch.py
+python -m unittest -v
+python render.py
+```
+
+For fresh inference install [PyTorch](https://pytorch.org/get-started/locally/) for your hardware and the model dependencies. The pinned model adds about 3.1 GB. Recorded runs used PyTorch 2.5.1 with CUDA 12.1 and an RTX 4070 Laptop GPU. CPU fallback uses float32 and may produce different results.
+
+```sh
+python -m pip install -r requirements-model.txt
+python fetch.py --model
+python run.py
+python run.py --profile
+```
+
+Each command writes the latest experiment to `runs/latest.json`. Save a copy before running the next experiment to keep both. Committed reports stay unchanged. Local caches, virtual environments and new runs are ignored by Git.
+
+## Next milestone
+
+Freeze the prompts. Build a separate test set of multi-table dbt changes with join fanout, late arrivals, incremental backfills and healthy changes that should be left untouched. Give the agent failure logs and lineage instead of a known broken statement. Require a patch to pass hidden checks in an isolated copy. Measure verified repairs, false edits on healthy changes, token use and latency before allowing a human reviewer to accept a patch.

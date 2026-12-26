@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Faultline / SQL repair benchmark</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f8f6;color:#192929;font:15px "Segoe UI",Arial,sans-serif}
+main{width:min(1120px,94%);margin:auto}header,.row,nav,.legend,.run,.steps,.toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{height:74px;border-bottom:1px solid #d5dcda;justify-content:space-between}
+.logo{font-size:23px;font-weight:720;letter-spacing:-1px;display:flex;align-items:center;gap:9px}
+small,.mono,code,pre,.eyebrow{font:13px Consolas,monospace}
+.eyebrow,small{color:#5d6e6c;font-size:12px}.eyebrow{letter-spacing:1px;text-transform:uppercase;font-weight:bold}
+h1{font-size:clamp(28px,3.8vw,42px);letter-spacing:-1.6px;margin:27px 0 8px}p{line-height:1.55;margin:6px 0;color:#516464}
+.box{background:white;border:1px solid #d9e0dc;border-radius:12px;padding:22px;margin-top:22px}
+.legend{margin-left:auto;font-size:13px;color:#516464}.pill{font-size:12px;padding:5px 9px;border-radius:6px;background:#eff2f1;display:inline-flex;gap:6px;align-items:center}
+.run{display:grid;grid-template-columns:145px 1fr 54px;margin-top:13px;gap:14px;font-weight:600;font-size:14px}
+.cells{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px}
+button{color:inherit;font:inherit;border:0;background:transparent;cursor:pointer;border-radius:6px;padding:8px 11px;font-weight:600;font-size:13px}
+button:hover{background:#e8eeed}button:focus-visible,select:focus-visible{outline:2px solid #2762b0;outline-offset:3px}
+.pass{background:#c9eee1;color:#075c48}.fail{background:#ffe5da;color:#a43b1d}
+.cells button{padding:10px 0;font:600 14px Consolas,monospace;border:1px solid #00000005}
+.cells button:hover,.cells .selected{outline:2px solid #233737;outline-offset:1px}
+.toolbar{justify-content:space-between;margin:26px 0 12px}
+select{max-width:100%;font-size:15px;color:inherit;font-weight:600;padding:9px;background:white;border:1px solid #cdd7d4;border-radius:7px}
+nav,.steps{background:#e7ecea;padding:3px;border-radius:8px;gap:2px}
+.active{background:white;box-shadow:0 1px 3px #16212220}
+#trace{margin:0}#contract{font-weight:600;font-size:19px;color:#182525;margin:9px 0 17px}
+pre{margin:9px 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
+.sql{color:#eafaf5;background:#132625;border-radius:8px;margin:10px 0 14px;padding:17px;font-size:14px;min-height:84px}
+.keyword{color:#77efd1}.number{color:#ffd789}
+.diff{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:16px 0}
+.diff>div{min-width:0}.meta{margin-left:auto}
+.check{padding:12px;border-radius:8px;font-size:13px;line-height:1.5;overflow-wrap:anywhere;white-space:pre-wrap}
+.check b{display:block;margin-bottom:3px}
+details{border-top:1px solid #dde4e2;padding-top:12px;color:#4b6060}summary{cursor:pointer;font-size:14px;font-weight:600}
+footer{padding:14px 0 34px;font-size:13px;color:#5a6c68;line-height:1.6}
+@media(max-width:740px){.diff{grid-template-columns:1fr}.legend{margin:0}.run{display:flex;gap:6px;justify-content:space-between}.cells{order:3;flex:0 0 100%;gap:3px}.cells button{font-size:12px;padding:8px 0}.box{padding:13px}.meta{margin-left:0}header{height:auto;padding:14px 0}.sql{font-size:13px}.steps button{padding:7px 8px}small{font-size:11px}}
+</style>
+<main>
+<header><div class="logo"><svg width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#103c34"/><path d="M5 18h6l4-11 3 18 4-11h5" stroke="#78f9c5" fill="none" stroke-width="2.4" stroke-linejoin="round"/></svg>Faultline</div><small>Qwen2.5-Coder 1.5B &nbsp; / &nbsp; Recorded runs</small></header>
+<h1>Can a local LLM repair broken SQL?</h1>
+<p>12 deliberately broken metrics · 5,972,150 NYC taxi trips · 3 attempts per case at most</p>
+<section class="box">
+<div class="row"><span class="eyebrow">Verified on both months</span><div class="legend"><span>Pick a case to inspect its trace</span><span class="pill pass">✓ Passed</span><span class="pill fail">× Failed</span></div></div>
+<div id="runs"></div>
+</section>
+<div class="toolbar"><select id="cases" aria-label="Case"></select><nav><button id="a">Retry only</button><button id="b">Profile + rewrite</button></nav></div>
+<section class="box" id="trace">
+<span class="eyebrow">Metric contract</span><p id="contract"></p>
+<div class="row"><div id="steps" class="steps"></div><small id="meta" class="meta"></small></div>
+<div class="diff">
+<div><span class="eyebrow">Original query</span><pre class="sql" id="before"></pre><div id="initial" class="check fail"></div></div>
+<div><span class="eyebrow">Model proposal</span><pre class="sql" id="after"></pre><div id="feedback" class="check"></div></div>
+</div>
+<details><summary>Inspect the model output and available context</summary><pre id="raw"></pre></details>
+</section>
+<footer>January feedback is available during repair. February is scored after generation. The second strategy was designed after observing the first run. This small, exploratory benchmark measures agreement on two datasets, not proof of SQL equivalence.</footer>
+</main>
+<script>
+const runs=/*RUNS*/;
+const $=id=>document.getElementById(id);
+let strategy=1,index=6,step=1;
+const names=['Total charges','Cash trips','Missing rider counts','Destination coverage','Origin vs destination','Refund handling','Distance interval','Tip fraction','Missing values','AND / OR precedence','Tipping share','Fare per mile'];
+function create(tag,txt='',cls=''){let e=document.createElement(tag);e.className=cls;e.textContent=txt;return e}
+function choose(s,i){strategy=s;index=i;step=runs[s].cases[i].attempts.length-1;render()}
+function sql(id,txt){
+ const el=$(id);el.replaceChildren();
+ const formatted=txt.replace(/\s+/g,' ').replace(/ (FROM|WHERE|GROUP BY) /gi,'\n$1 ');
+ for(const token of formatted.split(/\b(SELECT|AS|GROUP BY|WHERE|COUNT|AVG|FROM|SUM|CASE|WHEN|THEN|ELSE|END|DISTINCT|AND|OR|IS|BETWEEN|NOT|NULL|IN|\d+)\b/gi)){
+   el.append(create('span',token,/^\d+$/.test(token)?'number':/^[A-Z ]+$/.test(token)?'keyword':''))
+ }
+}
+function check(id,title,passed,text){
+ const e=$(id);e.className='check '+(passed?'pass':'fail');
+ e.replaceChildren(create('b',(passed?'✓ ':'× ')+title),document.createTextNode(text));
+}
+function render(){
+ $('runs').replaceChildren();
+ runs.forEach((run,s)=>{
+   const row=create('div','','run'), cells=create('div','','cells');
+   run.cases.forEach((c,i)=>{
+    const b=create('button',String(i+1).padStart(2,'0'),(c.solved?'pass':'fail')+(i===index && s===strategy?' selected':''));
+    b.title=names[i];b.setAttribute('aria-label',names[i]+(c.solved?' passed':' failed'));
+    b.onclick=()=>choose(s,i);cells.append(b)
+   });
+   row.append(create('span',s?'Profile + rewrite':'Retry only'),cells,create('b',run.cases.filter(c=>c.solved).length+' / 12'));
+   $('runs').append(row)
+ });
+ const run=runs[strategy], c=run.cases[index], a=c.attempts[step];
+ $('cases').value=index;$('a').classList.toggle('active',strategy===0);$('b').classList.toggle('active',strategy===1);
+ $('contract').textContent=c.contract;
+ $('steps').replaceChildren();
+ c.attempts.forEach((v,i)=>{
+   const b=create('button','Try '+(i+1)+(v.passed?' ✓':' ×'),i===step?'active':'');
+   b.onclick=()=>{step=i;render()};$('steps').append(b)
+ });
+ $('meta').textContent=a.tokens+' output tokens · '+(a.ms/1000).toFixed(2)+' s';
+ sql('before',c.broken);sql('after',a.sql);
+ check('initial','January · original',false,c.initial);
+ check('feedback','January + February',a.passed&&a.holdout,'Jan · '+a.feedback+'\nFeb · '+a.holdout_report);
+ $('raw').textContent=a.raw+'\n\n'+(step?'Previous feedback\n'+c.attempts[step-1].feedback+'\n\n':'')+(step && run.context?run.context:'No data profile provided.');
+}
+names.forEach((n,i)=>{let o=create('option',String(i+1).padStart(2,'0')+'  /  '+n);o.value=i;$('cases').append(o)});
+$('cases').onchange=e=>choose(strategy,+e.target.value);
+$('a').onclick=()=>choose(0,index);$('b').onclick=()=>choose(1,index);render();
+</script></html>
