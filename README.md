@@ -1,6 +1,6 @@
 # Faultline
 
-[SQL benchmark](https://adrianfuertes04.github.io/faultline/) · [Interactive dbt incident](https://adrianfuertes04.github.io/faultline/#checkout) · [Test workflow](https://github.com/adrianfuertes04/faultline/actions/workflows/test.yml)
+[SQL benchmark](https://adrianfuertes04.github.io/faultline/) · [Interactive dbt incident](https://adrianfuertes04.github.io/faultline/#checkout) · [Agent execution trace](https://adrianfuertes04.github.io/faultline/#runner) · [Test workflow](https://github.com/adrianfuertes04/faultline/actions/workflows/test.yml)
 
 **Can a local coding model repair a metric that runs successfully but gives the wrong answer?**
 
@@ -20,6 +20,8 @@ python server.py
 ```
 
 Open [the local runner](http://127.0.0.1:8731/#runner). **Replay** uses the stored SQL proposals and runs dbt again in a temporary project. For **live inference**, install the [model dependencies](requirements-model.txt) and run `python fetch.py --model` before starting the server. No hosted model or API key is required.
+
+The **Agent runs** tab shows the execution timeline. Select a step to inspect generated SQL, dbt checks or the patch. During a local run the viewer refreshes once per second. The [public sample](examples/live-trace.json) captures one complete 99.6-second local inference run on an RTX 4070 Laptop GPU. Timestamps are offsets from launch. Step duration includes setup such as loading weights, while decoding time measures generation only. GitHub Pages serves the recording and never contacts a local backend.
 
 The API binds to loopback. Keep it local, with a single process per database. It accepts only the bundled checkout fixture and one job at a time. Restarting marks unfinished jobs as interrupted. The default history file is `runs/history.sqlite3`. To persist in PostgreSQL, set `FAULTLINE_DATABASE_URL` to a SQLAlchemy `postgresql+psycopg` URL for a dedicated database before startup. The server creates the `faultline_runs` table.
 

@@ -13,7 +13,7 @@
   <a class="brand" href="#benchmark" aria-label="Faultline home">
     <svg viewBox="0 0 34 32" width="32" height="32" fill="currentColor" aria-hidden="true"><path d="M0 29 10 3h7L7 29zm11 0 6-16h7l-6 16zm8-20 2-6h13l-2 6z"/></svg>Faultline
   </a>
-  <nav><a href="#benchmark" id="benchLink">SQL benchmark</a><a href="#checkout" id="dbtLink">dbt incident</a></nav>
+  <nav><a href="#benchmark" id="benchLink">SQL benchmark</a><a href="#checkout" id="dbtLink">dbt incident</a><a href="#runner" id="runLink">Agent runs</a></nav>
   <div class="tools">
     <button id="info" aria-label="Methodology"><i data-icon="book"></i><span>Methodology</span></button>
     <a class="github" href="https://github.com/adrianfuertes04/faultline" aria-label="View on GitHub"><i data-icon="github"></i> GitHub <i data-icon="external"></i></a>
@@ -34,7 +34,7 @@
     <article id="detail"></article>
   </main>
 </div>
-<footer><span><i data-icon="chip"></i>Qwen2.5-Coder 1.5B</span><span id="dataset"></span><span class="right"><i data-icon="clock"></i>Recorded runs</span></footer>
+<footer><span><i data-icon="chip"></i>Qwen2.5-Coder 1.5B</span><span id="dataset"></span><span class="right"><i data-icon="clock"></i><span id="runStatus">Recorded runs</span></span></footer>
 <dialog id="method">
   <div class="heading"><h2>Methodology</h2><button aria-label="Close" id="close"><i data-icon="x"></i></button></div>
   <h3>SQL benchmark</h3>
@@ -42,12 +42,14 @@
   <p>Retry sends back failed tests. Profile also supplies a column catalog, January statistics and a fresh prompt. This strategy was developed after inspecting the first run. Results describe these cases only.</p>
   <h3>dbt incident</h3>
   <p>A separate synthetic checkout project tests a one-to-many join. A rule guides the second generation after dbt rejects the first. Both proposals were recorded separately. A verified patch still needs human review.</p>
-  <p>All results are recorded. The Python project runs the model and the database. SQL is formatted for comparison. The raw output preserves the original response.</p>
+  <h3>Agent runs</h3>
+  <p>The published trace records a full local run, including model loading and dbt builds. The local server can replay saved proposals or generate new SQL. Both modes rebuild the checkout project and test a second dataset before offering a patch.</p>
   <h3>Keyboard</h3>
   <p><kbd>J</kbd> Next case &nbsp; <kbd>K</kbd> Previous case &nbsp; <kbd>/</kbd> Search cases</p>
   <a href="https://github.com/adrianfuertes04/faultline#reproduce">Reproduce the benchmark ↗</a>
 </dialog>
 <div id="notice" role="status"></div>
-<script>const runs=/*RUNS*/;const checkout=/*CHECKOUT*/;</script>
+<script>const runs=/*RUNS*/;const checkout=/*CHECKOUT*/;const sample=/*SAMPLE*/;</script>
+<script>/*RUNNER*/</script>
 <script>/*JS*/</script>
 </body></html>

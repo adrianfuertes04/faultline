@@ -47,6 +47,15 @@ def verify(page):
                 assert page.locator("#output").inner_text().strip()
                 assert page.evaluate("document.body.scrollWidth <= innerWidth"), (width, hash_, tab)
         assert page.locator(".sideStage.selected .id").text_content() == "04"
+        page.locator("#runLink").click()
+        page.locator("#spans button").first.wait_for()
+        assert page.locator("#spans button").count() == 9
+        assert not page.locator("#infer").count()
+        assert page.locator(".lane div").nth(1).bounding_box()["height"] > 0
+        for i in [1, 3, 7, 8]:
+            page.locator("#spans button").nth(i).click()
+            assert page.locator("#runEvidence").inner_text().strip()
+            assert page.evaluate("document.body.scrollWidth <= innerWidth")
     assert not errors, errors
 
 

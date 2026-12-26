@@ -124,6 +124,50 @@ p{color:#b4b6bf;line-height:1.58;margin:10px 0}
 .sideStage small{display:block;margin-top:3px;font-size:11px}
 .download{display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid #4b4d54;padding:10px;border-radius:6px;font-size:13px}
 .download:hover{background:#2c2d31}
+.runnerPage #prev,.runnerPage #next{display:none}
+.runnerPage .sideStage{grid-template-columns:20px auto 20px;gap:8px}
+.runnerPage .sideStage>svg{color:var(--dim)}
+#history{overflow:auto;max-height:calc(100dvh - 270px)}
+.runnerIntro,.runMeta,.runMeta .right,#launch .row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.runnerIntro{justify-content:space-between;margin:20px 0 24px}
+.runnerIntro p{font-size:13px;margin:6px 0 0}
+#launch .row{gap:8px}
+#launch p{font-size:11px;color:var(--dim)}
+#launch .download{padding:9px 14px;font-weight:550}
+#infer{background:var(--brand);color:#171717;border-color:transparent}
+#infer:hover:not(:disabled){background:#ffa57c}
+.runMeta{border-top:1px solid var(--line);padding:16px 0;color:var(--muted);font:12px var(--mono)}
+.runMeta .verdict,.runMeta .right>span{font:500 13px Geist,sans-serif}
+.runMeta .right strong{font-weight:500;color:var(--text);font-size:14px}
+.waterfall{border:1px solid var(--light);border-radius:7px;overflow:hidden;background:var(--well)}
+.spanRow{display:grid;grid-template-columns:180px 1fr 95px;width:100%;text-align:left;color:#c7c9cf;font:13px Geist,sans-serif}
+.spanRow>span{display:flex;align-items:center;gap:10px;padding:10px 14px}
+.spanRow>span:last-child{justify-content:end;font:12px var(--mono);color:var(--muted)}
+.spanRow.ruler{background:#202125;border-bottom:1px solid var(--line);color:#c7c9cf;font-weight:550}
+.ruler div{display:flex;justify-content:space-between;align-items:center;font:11px var(--mono);color:var(--muted)}
+button.spanRow:hover{background:#1b1c20}
+button.spanRow[aria-pressed=true]{background:#27292d;box-shadow:inset 2px 0 var(--brand);color:white}
+.lane{position:relative;align-self:stretch;overflow:hidden;border-inline:1px solid var(--line);background:linear-gradient(to right,transparent calc(50% - .5px),var(--line) 50%,transparent calc(50% + .5px))}
+.lane div{position:absolute;height:11px;top:calc(50% - 5px);min-width:3px;border-radius:2px;background:#95a7ce}
+.inference .lane div{background:var(--brand)}
+.rejected .lane div{background:var(--bad)}
+.busy{width:14px;height:14px;border:2px solid #676970;border-right-color:var(--brand);border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.busy{animation:none}}
+#runEvidence{margin-top:24px}
+#runEvidence .heading{margin-bottom:10px}
+#runEvidence .editor pre{padding:16px;font-size:13px}
+@media(max-width:720px){
+ .spanRow{grid-template-columns:140px 1fr 72px;font-size:12px}
+ .spanRow>span{padding:10px 7px;gap:6px}
+ .spanRow>span:last-child,.ruler div{font-size:10px}
+ .ruler div span:nth-child(2){display:none}
+ .runMeta .right{margin:0}
+}
+@media(max-width:400px){
+ .spanRow{grid-template-columns:127px 1fr 68px;font-size:11px}
+ .ruler div{font-size:9px}
+}
 .values{display:flex;gap:32px;margin:22px 0;flex-wrap:wrap}
 .values div{display:grid;gap:3px}
 .values strong{font:500 19px var(--mono)}
@@ -151,7 +195,8 @@ dialog a{color:var(--brand)}
 }
 @media(max-width:600px){
  header{height:auto;display:grid;grid-template-columns:1fr auto;gap:0;padding:0 16px}
- nav{order:3;grid-column:span 2;height:38px}
+ nav{order:3;grid-column:span 2;height:38px;gap:clamp(10px,4vw,25px)}
+ nav a{font-size:12px}
  .brand{height:46px;font-size:19px}
  .brand svg{width:26px}
  .tools{gap:18px}

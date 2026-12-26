@@ -40,7 +40,19 @@ const passed = a=>a.passed && a.holdout;
 const testCount = r=>Object.values(r.tests).filter(v=>v===0).length;
 function route(){
   const [page,id,s,a]=location.hash.slice(1).split('/');
+  const runnerPage=page==='runner'||(!page && localServer);
+  stopTracking();
+  document.body.classList.toggle('runnerPage',runnerPage);
+  $('rail').classList.remove('open');
+  $('runLink').setAttribute('aria-current',runnerPage?'page':'false');
+  $('runStatus').textContent='Recorded runs';
   dbt=page==='checkout';
+  if(runnerPage){
+    $('benchLink').setAttribute('aria-current','false');
+    $('dbtLink').setAttribute('aria-current','false');
+    openRunner(id);
+    return;
+  }
   if(dbt){
     stage=['incident','first','repair','holdout'].indexOf(id);
     if(stage<0)stage=0;
@@ -65,6 +77,7 @@ function choose(i,s=strategy,a){
   if(location.hash===hash)route();else location.hash=hash;
 }
 function move(delta){
+  if(document.body.classList.contains('runnerPage'))return;
   const i=(dbt?stage:index)+delta;
   if(i>=0&&i<(dbt?stages:names).length)choose(i);
 }
@@ -228,7 +241,7 @@ document.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey||$('method').open||e.target.matches('input'))return;
   if(e.key==='Escape')$('rail').classList.remove('open');
   if(e.key==='j'||e.key==='k')move(e.key==='j'?1:-1);
-  if(e.key==='/'&&!dbt){
+  if(e.key==='/'&&$('filter')){
     e.preventDefault();
     if(innerWidth<=880)$('rail').classList.add('open');
     $('filter').focus();
