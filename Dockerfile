@@ -11,7 +11,7 @@ WORKDIR /app
 COPY requirements.txt requirements-dbt.txt requirements-api.txt ./
 RUN pip install --no-cache-dir -r requirements-api.txt
 
-COPY cases.py fetch.py grader.py incident.py render.py review_server.py run.py scenarios.py server.py ./
+COPY cases.py fetch.py grader.py incident.py models.py render.py review_server.py run.py scenarios.py server.py ./
 COPY index.html viewer.html ./
 COPY examples ./examples
 COPY fonts ./fonts

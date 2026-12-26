@@ -5,6 +5,7 @@ import tempfile
 from threading import Event
 import time
 import unittest
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
@@ -72,7 +73,7 @@ class ApiTests(unittest.TestCase):
         with self.client(run) as web:
             listing = web.get("/api/runs").json()
             self.assertEqual(listing["runs"][0]["id"], key)
-            self.assertGreaterEqual(len(listing["scenarios"]), 7)
+            self.assertIn("checkout", {s["id"] for s in listing["scenarios"]})
             self.assertGreaterEqual(listing["telemetry"]["verified"], 1)
             self.assertEqual(web.get(url + "/patch").text, "verified diff")
             self.assertEqual(len(web.get(url).json()["events"]), 2)
@@ -112,6 +113,45 @@ class ApiTests(unittest.TestCase):
             self.assertGreaterEqual(listing["telemetry"]["safe_controls"], 1)
         self.assertEqual(seen, [(False, "late_arrivals"), (False, "broken_source")])
 
+    def test_model_catalog_and_scenario_dispatch(self):
+        models = ("qwen-0.5b", "qwen-1.5b", "qwen-3b")
+        scenarios = ("scd2_current_flag", "soft_deletes", "ratio_of_sums", "latest_snapshot")
+
+        def run(live, notify, scenario, model_key):
+            return {"status": "review", "live": live, "scenario": scenario, "model": model_key}
+
+        with self.client(run) as web:
+            listing = web.get("/api/runs").json()
+            self.assertIsInstance(listing["models"], list)
+            self.assertCountEqual([m["id"] for m in listing["models"]], models)
+            for entry in listing["models"]:
+                self.assertIsInstance(entry["cached"], bool)
+                self.assertGreater(entry["params_b"], 0)
+                self.assertTrue(entry["label"])
+            self.assertTrue(set(scenarios).issubset({s["id"] for s in listing["scenarios"]}))
+            for scenario in scenarios:
+                for model in models:
+                    with self.subTest(scenario=scenario, model=model):
+                        data = {"mode": "replay", "scenario": scenario, "model": model}
+                        response = web.post("/api/runs", headers=HEADERS, json=data)
+                        self.assertEqual(response.status_code, 202)
+                        started = response.json()
+                        self.assertEqual(started["scenario"], scenario)
+                        self.assertEqual(started["model"], model)
+                        row = finish(web, started["id"])
+                        self.assertEqual(row["report"], {
+                            "status": "review", "live": False, "scenario": scenario, "model": model,
+                        })
+
+    def test_cloud_run_host_and_https_origin(self):
+        host = "faultline-123.europe-west1.run.app"
+        with patch.dict(os.environ, FAULTLINE_HTTPS_HOST=host), self.client(None) as web:
+            for origin, status in [(f"https://{host}", 200), (f"http://{host}", 403),
+                                   ("https://other.run.app", 403)]:
+                response = web.get("/api/runs", headers={"host": host, "origin": origin})
+                self.assertEqual(response.status_code, status)
+            self.assertEqual(web.get("/api/runs", headers={"host": "other.run.app"}).status_code, 400)
+
     def test_refuse_unknown_requests(self):
         with self.client(None, lambda: {**ready(), "weights": False}) as web:
             self.assertEqual(web.get("/api/runs/missing").status_code, 404)
@@ -121,6 +161,7 @@ class ApiTests(unittest.TestCase):
             self.assertEqual(web.post("/api/runs", json={"mode": "replay"},
                                       headers={**HEADERS, "origin": "https://other.invalid"}).status_code, 403)
             for data in [{"mode": "bad"}, {"mode": "replay", "sql": "SELECT 1"},
+                         {"mode": "replay", "model": "unknown_model"},
                          {"mode": "replay", "scenario": "unknown_scenario"}]:
                 self.assertEqual(web.post("/api/runs", headers=HEADERS, json=data).status_code, 422)
             self.assertEqual(web.post("/api/runs", headers=HEADERS,

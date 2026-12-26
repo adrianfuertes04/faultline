@@ -2,6 +2,7 @@
 .github
 .venv
 .cache
+infra/terraform
 runs
 __pycache__
 *.pyc

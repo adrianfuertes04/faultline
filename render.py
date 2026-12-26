@@ -17,6 +17,13 @@ if __name__ == "__main__":
     suites = [json.loads((ROOT / "examples" / name).read_text(encoding="utf-8"))
               for name in ("suite-baseline.json", "suite.json")]
     source = source.replace("/*SUITES*/", json.dumps(suites, separators=(",", ":")).replace("<", "\\u003c"))
+    scaling_path = ROOT / "examples/scaling.json"
+    if scaling_path.is_file():
+        scaling = json.loads(scaling_path.read_text(encoding="utf-8"))
+    else:
+        prompt_ver = (suites[0].get("scorecard") or {}).get("prompt_version", "v1")
+        scaling = {"prompt_version": prompt_ver, "runs": suites}
+    source = source.replace("/*SCALING*/", json.dumps(scaling, separators=(",", ":")).replace("<", "\\u003c"))
     for font in ["geist", "geist-mono"]:
         data = (ROOT / "fonts" / f"{font}.woff2").read_bytes()
         license_text = (ROOT / "fonts" / f"{font}-OFL.txt").read_text(encoding="utf-8")

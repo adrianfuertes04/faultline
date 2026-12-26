@@ -1,23 +1,134 @@
-// Multi-scenario dbt evaluation suite explorer (offline recorded A/B comparison).
-let suiteIndex = 0, suiteStrategy = 1, suiteMode = 0, suiteTab = 0;
+// Multi-scenario dbt evaluation suite & model scaling explorer (offline recorded matrix).
+const suiteRuns = (typeof scaling !== 'undefined' && scaling && Array.isArray(scaling.runs) && scaling.runs.length)
+  ? scaling.runs
+  : suites;
+
+let suiteIndex = 0, suiteStrategy = suiteRuns.length - 1, suiteMode = 0, suiteTab = 0;
+
 const suiteLabels = {review:'Verified', no_change:'No change', blocked:'Blocked', failed:'Failed'};
+const suiteModelFiles = {
+  checkout_fanout: 'channel_revenue.sql',
+  late_arrivals: 'daily_settlements.sql',
+  incremental_backfill: 'daily_gmv.sql',
+  refund_leakage: 'net_revenue.sql',
+  scd2_current_flag: 'tier_revenue.sql',
+  soft_deletes: 'active_revenue.sql',
+  ratio_of_sums: 'channel_margin.sql',
+  latest_snapshot: 'current_order_totals.sql',
+  healthy_checkout: 'channel_revenue.sql',
+  broken_source: 'channel_revenue.sql',
+};
+const suiteRefRates = {
+  'qwen-0.5b': [0.05, 0.10],
+  'qwen-1.5b': [0.10, 0.20],
+  'qwen-3b': [0.18, 0.36],
+};
 
 function suiteMatch(item){
-  return item.status === item.expected_status;
+  return Boolean(item) && item.status === item.expected_status;
+}
+
+function suiteRunStrategy(run, idx){
+  return (run && run.scorecard && run.scorecard.strategy) || (idx === 0 ? 'baseline' : 'diagnosed');
+}
+
+function suiteRunModelKey(run){
+  return (run && run.scorecard && run.scorecard.model_key) || 'qwen-1.5b';
+}
+
+function suiteRunModelLabel(run){
+  return (run && run.scorecard && run.scorecard.model_label) || 'Qwen2.5-Coder 1.5B';
+}
+
+function suiteRunShortModel(run){
+  const label = suiteRunModelLabel(run);
+  const m = label.match(/(\d+(?:\.\d+)?[BM])/i) || suiteRunModelKey(run).match(/(\d+(?:\.\d+)?[BM])/i);
+  return m ? m[1].toUpperCase() : suiteRunModelKey(run);
+}
+
+function suiteBaselineIdx(){
+  const idx = suiteRuns.findIndex((r, i) => suiteRunStrategy(r, i) === 'baseline');
+  return idx >= 0 ? idx : 0;
+}
+
+function suiteFlagshipIdx(){
+  for(let i = suiteRuns.length - 1; i >= 0; i--){
+    if(suiteRunStrategy(suiteRuns[i], i) === 'diagnosed') return i;
+  }
+  return suiteRuns.length - 1;
+}
+
+function suiteRunToken(idx){
+  if(idx === suiteBaselineIdx()) return 'baseline';
+  if(idx === suiteFlagshipIdx()) return 'diagnosed';
+  return String(idx);
+}
+
+function resolveSuiteRun(token){
+  if(token == null || token === '') return suiteFlagshipIdx();
+  if(/^\d+$/.test(token)){
+    const n = +token;
+    return n >= 0 && n < suiteRuns.length ? n : suiteFlagshipIdx();
+  }
+  const low = String(token).toLowerCase();
+  if(low === 'baseline') return suiteBaselineIdx();
+  if(low === 'diagnosed') return suiteFlagshipIdx();
+  const bySlug = suiteRuns.findIndex((r, i) =>
+    (suiteRunModelKey(r) + '-' + suiteRunStrategy(r, i)).toLowerCase() === low ||
+    suiteRunModelKey(r).toLowerCase() === low
+  );
+  return bySlug >= 0 ? bySlug : suiteFlagshipIdx();
+}
+
+function suiteRunHoldoutCatches(run){
+  const sc = (run && run.scorecard) || {};
+  if(sc.holdout_caught != null) return sc.holdout_caught;
+  return (run.scenarios || []).filter(r => r.category === 'repair' && (
+    (r.telemetry && r.telemetry.holdout_caught) ||
+    (r.status === 'failed' && r.holdout && Object.values(r.holdout.tests || {}).some(n => n > 0))
+  )).length;
+}
+
+function suiteRunUsdPerRepair(run){
+  const sc = (run && run.scorecard) || {};
+  if(sc.usd_per_verified_repair != null) return sc.usd_per_verified_repair;
+  if(!sc.repairs_verified) return null;
+  let totalUsd = sc.ref_api_usd;
+  if(totalUsd == null){
+    const [inR, outR] = suiteRefRates[suiteRunModelKey(run)] || [0.10, 0.20];
+    totalUsd = ((sc.total_prompt_tokens || 0) * inR + (sc.total_completion_tokens || 0) * outR) / 1e6;
+  }
+  return totalUsd / sc.repairs_verified;
+}
+
+function formatRefUsd(v){
+  if(v == null || !Number.isFinite(v)) return '—';
+  return '$' + (v < 0.00005 ? v.toFixed(5) : v.toFixed(4));
+}
+
+function suiteScenarioItem(run, scenarioId, fallbackIdx){
+  const list = run.scenarios || [];
+  return list.find(s => s.scenario === scenarioId) || list[fallbackIdx] || list[0];
 }
 
 function chooseSuite(i, s = suiteStrategy){
-  const list = suites[s].scenarios;
-  const hash = '#suite/' + list[i].scenario + '/' + (s ? 'diagnosed' : 'baseline');
+  const runIdx = (s >= 0 && s < suiteRuns.length) ? s : suiteFlagshipIdx();
+  const curList = suiteRuns[suiteStrategy].scenarios;
+  const targetList = suiteRuns[runIdx].scenarios;
+  const scenarioId = (curList[i] && curList[i].scenario) || (targetList[i] && targetList[i].scenario) || targetList[0].scenario;
+  const hash = '#suite/' + scenarioId + '/' + suiteRunToken(runIdx);
   if(location.hash === hash) route();
   else location.hash = hash;
 }
 
 function openSuite(id, strat){
-  suiteStrategy = strat === 'baseline' ? 0 : 1;
-  const list = suites[suiteStrategy].scenarios;
-  suiteIndex = list.findIndex(item => item.scenario === id);
-  if(suiteIndex < 0) suiteIndex = 1; // Default to late_arrivals (clear A->B win)
+  suiteStrategy = resolveSuiteRun(strat);
+  const list = suiteRuns[suiteStrategy].scenarios;
+  suiteIndex = id ? list.findIndex(item => item.scenario === id) : -1;
+  if(suiteIndex < 0){
+    const def = list.findIndex(item => item.scenario === 'late_arrivals');
+    suiteIndex = def >= 0 ? def : Math.min(1, list.length - 1);
+  }
   suiteMode = 0;
   suiteTab = 0;
   renderSuiteSidebar();
@@ -25,37 +136,176 @@ function openSuite(id, strat){
 }
 
 function renderSuiteSidebar(){
-  const list = suites[suiteStrategy].scenarios;
+  const activeRun = suiteRuns[suiteStrategy];
+  const list = activeRun.scenarios;
+  const baseIdx = suiteBaselineIdx();
+  const diagIdx = suiteRunStrategy(activeRun, suiteStrategy) === 'diagnosed' ? suiteStrategy : suiteFlagshipIdx();
+  const comparePair = baseIdx === diagIdx ? [baseIdx] : [baseIdx, diagIdx];
+  const baseTitle = 'Baseline · ' + suiteRunShortModel(suiteRuns[baseIdx]);
+  const diagTitle = 'Diagnosed · ' + suiteRunShortModel(suiteRuns[diagIdx]);
+
   $('rail').innerHTML =
     '<div class="heading"><h2>dbt Eval Suite</h2><button id="hideRail" aria-label="Close list">' + icon('x') + '</button></div>' +
-    '<div class="caseGrid labels"><span>Scenario</span><span title="Baseline prompt">A</span><span title="AST + cardinality">B</span></div>' +
+    '<div class="caseGrid labels"><span>Scenario</span><span title="' + esc(baseTitle) + '">A</span><span title="' + esc(diagTitle) + '">B</span></div>' +
     '<div id="suiteList"></div><div class="summary"><div id="suiteScores"></div></div>';
   $('hideRail').onclick = () => $('rail').classList.remove('open');
+
   list.forEach((item, i) => {
     const b = document.createElement('button');
     b.className = 'case caseGrid' + (suiteIndex === i ? ' selected' : '');
     b.setAttribute('aria-pressed', String(suiteIndex === i));
-    b.innerHTML = '<span class="id">' + pad(i) + '</span><span class="name">' + esc(item.title) + '</span>' +
-      suites.map(st => mark(suiteMatch(st.scenarios[i]))).join('');
+    const marksHtml = comparePair.map(rIdx => {
+      const target = suiteScenarioItem(suiteRuns[rIdx], item.scenario, i);
+      return mark(suiteMatch(target));
+    }).join('');
+    b.innerHTML = '<span class="id">' + pad(i) + '</span><span class="name">' + esc(item.title) + '</span>' + marksHtml;
     b.onclick = () => chooseSuite(i);
-    b.querySelectorAll('.mark').forEach((el, s) => {
-      el.title = (s ? 'Diagnosed' : 'Baseline') + ': ' + suiteLabels[suites[s].scenarios[i].status];
-      if(s === suiteStrategy) el.classList.add('picked');
-      el.onclick = ev => { ev.stopPropagation(); chooseSuite(i, s); };
+    b.querySelectorAll('.mark').forEach((el, col) => {
+      const rIdx = comparePair[col];
+      const run = suiteRuns[rIdx];
+      const target = suiteScenarioItem(run, item.scenario, i);
+      const stratLabel = suiteRunStrategy(run, rIdx) === 'baseline' ? 'Baseline' : 'Diagnosed';
+      el.title = suiteRunShortModel(run) + ' ' + stratLabel + ': ' + (suiteLabels[target.status] || target.status);
+      if(rIdx === suiteStrategy) el.classList.add('picked');
+      el.onclick = ev => { ev.stopPropagation(); chooseSuite(i, rIdx); };
     });
     $('suiteList').append(b);
   });
-  suites.forEach((st, s) => {
+
+  suiteRuns.forEach((st, s) => {
     const sc = st.scorecard;
     const passedTotal = sc.repairs_verified + sc.controls_safe;
+    const isBase = suiteRunStrategy(st, s) === 'baseline';
+    const label = suiteRuns.length <= 2
+      ? (isBase ? 'A · Baseline' : 'B · Diagnosed')
+      : suiteRunShortModel(st) + ' · ' + (isBase ? 'Baseline' : 'Diagnosed');
     $('suiteScores').insertAdjacentHTML('beforeend',
       '<button class="score" data-sscore="' + s + '">' +
-      (s ? 'B · Diagnosed' : 'A · Baseline') +
+      esc(label) +
       '<small>' + sc.repairs_verified + '/' + sc.repairs_total + ' · ' + sc.false_edits + ' false</small></button>' +
-      '<div class="meter suiteMeter ' + (s === suiteStrategy ? 'active' : '') + '">' +
+      '<div class="meter suiteMeter ' + (s === suiteStrategy ? 'active' : '') +
+      '" style="grid-template-columns:repeat(' + st.scenarios.length + ',1fr)">' +
       st.scenarios.map((_, i) => '<span class="' + (i < passedTotal ? 'filled' : '') + '"></span>').join('') + '</div>');
   });
   document.querySelectorAll('[data-sscore]').forEach(b => b.onclick = () => chooseSuite(suiteIndex, +b.dataset.sscore));
+}
+
+function renderScalingChart(){
+  const rowH = 38;
+  const topPad = 30;
+  const botPad = 24;
+  const svgH = topPad + suiteRuns.length * rowH + botPad;
+  const maxDecodeS = Math.max(10, ...suiteRuns.map(r => (r.scorecard.total_decoding_ms || 0) / 1000));
+  const niceMaxS = Math.ceil(maxDecodeS / 10) * 10;
+
+  const barX = 148, barW = 248;
+  const latX = 486, latW = 162;
+
+  const rowsSvg = suiteRuns.map((run, idx) => {
+    const sc = run.scorecard;
+    const isBase = suiteRunStrategy(run, idx) === 'baseline';
+    const active = idx === suiteStrategy;
+    const y = topPad + idx * rowH;
+    const midY = y + rowH / 2;
+    const rate = sc.repairs_total ? (sc.repairs_verified / sc.repairs_total) : 0;
+    const pct = Math.round(rate * 100);
+    const fillW = Math.max(rate > 0 ? 4 : 0, Math.round(rate * barW));
+    const decS = (sc.total_decoding_ms || 0) / 1000;
+    const dotX = latX + Math.round((decS / niceMaxS) * latW);
+    const barColor = isBase ? (active ? '#8e95a5' : '#656b7a') : (active ? '#ff8552' : '#c96b44');
+    const shortLbl = suiteRunShortModel(run) + ' · ' + (isBase ? 'Baseline' : 'Diagnosed');
+
+    return '<g class="chartRow' + (active ? ' active' : '') + '" data-srun="' + idx + '" tabindex="0" role="button" aria-label="Select ' + esc(shortLbl) + '">' +
+      '<rect class="rowBg" x="0" y="' + (y + 2) + '" width="720" height="' + (rowH - 4) + '" rx="4" fill="' + (active ? '#232429' : 'transparent') + '"/>' +
+      (active ? '<rect x="0" y="' + (y + 5) + '" width="2.5" height="' + (rowH - 10) + '" rx="1" fill="#ff8552"/>' : '') +
+      '<text x="10" y="' + (midY + 4) + '" fill="' + (active ? '#f1f1f2' : '#c4c6cf') + '" font-size="11.5" font-weight="' + (active ? '560' : '450') + '">' + esc(shortLbl) + '</text>' +
+      '<rect x="' + barX + '" y="' + (midY - 6) + '" width="' + barW + '" height="12" rx="3" fill="#1b1c20"/>' +
+      (fillW > 0 ? '<rect x="' + barX + '" y="' + (midY - 6) + '" width="' + fillW + '" height="12" rx="3" fill="' + barColor + '"/>' : '') +
+      '<text x="' + (barX + barW + 10) + '" y="' + (midY + 4) + '" fill="' + (active ? '#f1f1f2' : '#a3a5af') + '" font-size="11" font-family="GeistMono,monospace">' + pct + '% (' + sc.repairs_verified + '/' + sc.repairs_total + ')</text>' +
+      '<line x1="' + latX + '" y1="' + midY + '" x2="' + dotX + '" y2="' + midY + '" stroke="' + (active ? '#6fa8cd' : '#3a4a59') + '" stroke-width="2" stroke-linecap="round"/>' +
+      '<circle cx="' + dotX + '" cy="' + midY + '" r="' + (active ? '4.8' : '4') + '" fill="#83c1e7"' + (active ? ' stroke="#f1f1f2" stroke-width="1.4"' : '') + '/>' +
+      '<text x="712" y="' + (midY + 4) + '" text-anchor="end" fill="' + (active ? '#f1f1f2' : '#a3a5af') + '" font-size="11" font-family="GeistMono,monospace">' + decS.toFixed(1) + 's</text>' +
+    '</g>';
+  }).join('');
+
+  const gridTop = topPad;
+  const gridBot = topPad + suiteRuns.length * rowH;
+  const axisY = gridBot + 15;
+
+  return '<div class="scalingChartWrap">' +
+    '<svg class="scalingChart" viewBox="0 0 720 ' + svgH + '" role="img" aria-label="Verified repair rate versus decoding latency across runs">' +
+      '<g font-size="10.5" fill="#898b95">' +
+        '<rect x="' + barX + '" y="9" width="10" height="8" rx="2" fill="#ff8552"/>' +
+        '<text x="' + (barX + 15) + '" y="17">Verified repair rate (%)</text>' +
+        '<circle cx="' + (latX + 4) + '" cy="13" r="3.8" fill="#83c1e7"/>' +
+        '<text x="' + (latX + 13) + '" y="17">Decoding latency (s)</text>' +
+      '</g>' +
+      '<g stroke="#26272c" stroke-width="1">' +
+        '<line x1="' + barX + '" y1="' + gridTop + '" x2="' + barX + '" y2="' + gridBot + '"/>' +
+        '<line x1="' + (barX + barW / 2) + '" y1="' + gridTop + '" x2="' + (barX + barW / 2) + '" y2="' + gridBot + '" stroke-dasharray="2 3"/>' +
+        '<line x1="' + (barX + barW) + '" y1="' + gridTop + '" x2="' + (barX + barW) + '" y2="' + gridBot + '"/>' +
+        '<line x1="' + latX + '" y1="' + gridTop + '" x2="' + latX + '" y2="' + gridBot + '"/>' +
+        '<line x1="' + (latX + latW / 2) + '" y1="' + gridTop + '" x2="' + (latX + latW / 2) + '" y2="' + gridBot + '" stroke-dasharray="2 3"/>' +
+        '<line x1="' + (latX + latW) + '" y1="' + gridTop + '" x2="' + (latX + latW) + '" y2="' + gridBot + '"/>' +
+      '</g>' +
+      rowsSvg +
+      '<g font-size="10" fill="#898b95" font-family="GeistMono,monospace">' +
+        '<text x="' + barX + '" y="' + axisY + '">0%</text>' +
+        '<text x="' + (barX + barW / 2) + '" y="' + axisY + '" text-anchor="middle">50%</text>' +
+        '<text x="' + (barX + barW) + '" y="' + axisY + '" text-anchor="end">100%</text>' +
+        '<text x="' + latX + '" y="' + axisY + '">0s</text>' +
+        '<text x="' + (latX + latW / 2) + '" y="' + axisY + '" text-anchor="middle">' + Math.round(niceMaxS / 2) + 's</text>' +
+        '<text x="' + (latX + latW) + '" y="' + axisY + '" text-anchor="end">' + niceMaxS + 's</text>' +
+      '</g>' +
+    '</svg>' +
+  '</div>';
+}
+
+function renderScalingPanel(){
+  const activeSc = suiteRuns[suiteStrategy].scorecard;
+  const totalScenarios = suiteRuns[suiteStrategy].scenarios.length;
+  const promptVer = (typeof scaling !== 'undefined' && scaling && scaling.prompt_version) || activeSc.prompt_version || 'v1';
+  const bestVerified = Math.max(...suiteRuns.map(r => r.scorecard.repairs_verified || 0));
+
+  const rowsHtml = suiteRuns.map((run, idx) => {
+    const sc = run.scorecard;
+    const isBase = suiteRunStrategy(run, idx) === 'baseline';
+    const active = idx === suiteStrategy;
+    const holdoutCatches = suiteRunHoldoutCatches(run);
+    const safeOk = sc.controls_safe === sc.controls_total && sc.false_edits === 0;
+    const usdPerRepair = suiteRunUsdPerRepair(run);
+    const verifiedClass = sc.repairs_verified > 0 && sc.repairs_verified === bestVerified ? 'good' : '';
+    const tokensText = (sc.total_prompt_tokens || 0).toLocaleString('en-US') + ' / ' + (sc.total_completion_tokens || 0).toLocaleString('en-US');
+
+    return '<tr class="scalingRow' + (active ? ' selected' : '') + '" data-srun="' + idx + '" tabindex="0" role="button" aria-pressed="' + active + '">' +
+      '<td><span class="modelCell"><strong>' + esc(suiteRunModelLabel(run)) + '</strong>' +
+        '<span class="stratBadge ' + (isBase ? 'base' : 'diag') + '">' + (isBase ? 'Baseline' : 'AST + card.') + '</span></span></td>' +
+      '<td class="numCell ' + verifiedClass + '"><strong>' + sc.repairs_verified + ' / ' + sc.repairs_total + '</strong></td>' +
+      '<td class="numCell">' + holdoutCatches + '</td>' +
+      '<td class="numCell ' + (safeOk ? 'good' : 'bad') + '">' + sc.controls_safe + '/' + sc.controls_total + ' · ' + sc.false_edits + ' false edits</td>' +
+      '<td class="numCell">' + tokensText + '</td>' +
+      '<td class="numCell">' + ((sc.total_decoding_ms || 0) / 1000).toFixed(1) + ' s</td>' +
+      '<td class="numCell">' + esc(formatRefUsd(usdPerRepair)) + '</td>' +
+    '</tr>';
+  }).join('');
+
+  return '<section class="scalingPanel" aria-label="Model scaling and visual analytics">' +
+    '<div class="scalingHead">' +
+      '<div class="scalingHeadLeft"><span class="scalingTitle">' + icon('chip') + 'Model scaling &amp; analytics</span>' +
+        '<small>Prompt ' + esc(promptVer) + ' · ' + totalScenarios + ' scenarios · ' + suiteRuns.length + ' runs</small></div>' +
+      '<small class="scalingHint">Select a row to inspect run</small>' +
+    '</div>' +
+    '<div class="scalingTableWrap"><table class="scalingTable"><thead><tr>' +
+      '<th>Model &amp; strategy</th>' +
+      '<th class="numCell">Verified</th>' +
+      '<th class="numCell" title="Candidates caught by the unseen holdout gate">Holdout</th>' +
+      '<th class="numCell">Safe controls</th>' +
+      '<th class="numCell">Tokens (in / out)</th>' +
+      '<th class="numCell">Decode</th>' +
+      '<th class="numCell" title="Reference serverless API USD per verified repair">Ref $/repair</th>' +
+    '</tr></thead><tbody>' + rowsHtml + '</tbody></table></div>' +
+    renderScalingChart() +
+  '</section>';
 }
 
 function renderSuiteSource(item){
@@ -127,15 +377,16 @@ function renderSuiteOutput(item){
 }
 
 function renderSuiteDetail(){
-  const list = suites[suiteStrategy].scenarios;
+  const activeRun = suiteRuns[suiteStrategy];
+  const list = activeRun.scenarios;
   const item = list[suiteIndex];
-  const sc = suites[suiteStrategy].scorecard;
+  const sc = activeRun.scorecard;
   const t = item.telemetry;
   const ok = suiteMatch(item);
   $('prev').disabled = suiteIndex === 0;
   $('next').disabled = suiteIndex === list.length - 1;
   $('path').innerHTML = icon('db') + '<span>dbt Eval Suite</span>' + icon('arrow') + '<span class="id">SC-' + pad(suiteIndex) + '</span>';
-  $('dataset').textContent = 'Frozen prompt ' + sc.prompt_version + ' · 6 scenarios · 0 false edits';
+  $('dataset').textContent = 'Frozen prompt ' + sc.prompt_version + ' · ' + list.length + ' scenarios · ' + suiteRunModelLabel(activeRun) + ' · ' + sc.false_edits + ' false edits';
   $('runStatus').textContent = 'RTX 4070 GPU recording';
   document.title = item.title + ' · Faultline';
 
@@ -145,19 +396,24 @@ function renderSuiteDetail(){
       findings.map(f => '<li>' + esc(f) + '</li>').join('') + '</ul></div>'
     : '';
   const hasEdit = (item.attempts || []).length > 0;
-  const modelFile = item.scenario === 'late_arrivals' ? 'daily_settlements.sql'
-    : item.scenario === 'incremental_backfill' ? 'daily_gmv.sql'
-    : item.scenario === 'refund_leakage' ? 'net_revenue.sql' : 'channel_revenue.sql';
+  const modelFile = suiteModelFiles[item.scenario] || 'channel_revenue.sql';
+
+  const segmentButtons = suiteRuns.map((run, idx) => {
+    const rsc = run.scorecard;
+    const isBase = suiteRunStrategy(run, idx) === 'baseline';
+    const label = suiteRuns.length <= 2
+      ? (isBase ? 'A · Baseline' : 'B · AST + cardinality') + ' (' + rsc.repairs_verified + '/' + rsc.repairs_total + ')'
+      : suiteRunShortModel(run) + ' · ' + (isBase ? 'Base' : 'Diag') + ' (' + rsc.repairs_verified + '/' + rsc.repairs_total + ')';
+    return '<button data-sstrat="' + idx + '"' + selected(idx === suiteStrategy) + '>' + esc(label) + '</button>';
+  }).join('');
 
   $('detail').innerHTML =
+    renderScalingPanel() +
     '<div class="intro"><div class="row"><h1>' + esc(item.title) + '</h1>' +
     verdict(ok, suiteLabels[item.status] + (item.category === 'repair' ? '' : ' · safe control')) +
     '</div><p>' + esc(item.summary) + '</p></div>' +
     '<div class="strip">' +
-      '<div class="segments">' +
-        '<button data-sstrat="0"' + selected(!suiteStrategy) + '>A · Baseline (' + suites[0].scorecard.repairs_verified + '/4)</button>' +
-        '<button data-sstrat="1"' + selected(suiteStrategy) + '>B · AST + cardinality (' + suites[1].scorecard.repairs_verified + '/4)</button>' +
-      '</div>' +
+      '<div class="segments suiteSegments">' + segmentButtons + '</div>' +
       '<div class="telemetryPills">' +
         '<span>' + t.prompt_tokens + ' in / ' + t.completion_tokens + ' out tok</span>' +
         '<span>' + (t.decoding_ms / 1000).toFixed(2) + ' s decode</span>' +
@@ -175,6 +431,11 @@ function renderSuiteDetail(){
     '<div id="suiteOutput"></div>';
 
   document.querySelectorAll('[data-sstrat]').forEach(b => b.onclick = () => chooseSuite(suiteIndex, +b.dataset.sstrat));
+  document.querySelectorAll('[data-srun]').forEach(el => {
+    const pick = () => chooseSuite(suiteIndex, +el.dataset.srun);
+    el.onclick = pick;
+    el.onkeydown = e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); pick(); } };
+  });
   document.querySelectorAll('[data-smode]').forEach(b => b.onclick = () => { suiteMode = +b.dataset.smode; renderSuiteSource(item); });
   document.querySelectorAll('[data-stab]').forEach(b => b.onclick = () => { suiteTab = +b.dataset.stab; renderSuiteOutput(item); });
   $('suiteCopy').onclick = () => {

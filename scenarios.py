@@ -15,14 +15,18 @@ import duckdb
 import sqlglot
 from sqlglot import exp
 
+from models import LOCAL_MODELS, estimate_reference_usd, load_local_model, load_openai_compatible
+
 ROOT = Path(__file__).resolve().parent
 SUITE_RECORDING = ROOT / "examples/suite.json"
+SCALING_RECORDING = ROOT / "examples/scaling.json"
 FROZEN_PROMPT_VERSION = "v1"
 
 ALLOWED_NODES = set("""select from table identifier column alias group where distinct star
     count sum avg min max coalesce nullif join eq neq gt gte lt lte and or is not null
     literal tablealias subquery paren cast datatype with cte window anonymous qualify
-    order ordered over partition case if mul div add sub neg in interval var""".split())
+    order ordered over partition case if mul div add sub neg in interval var boolean
+    rownumber abs""".split())
 
 PROFILES_YML = """faultline_eval:
   target: lab
@@ -471,6 +475,343 @@ where e.expected_net_paid is distinct from a.net_paid_cents
         },
     ),
     Scenario(
+        id="scd2_current_flag",
+        title="SCD Type 2 missing current filter",
+        category="repair",
+        expected_status="review",
+        summary="Joining orders to an SCD Type 2 customer dimension without filtering is_current = true duplicates orders for upgraded customers.",
+        model_name="tier_revenue",
+        seeds=("orders", "customers_scd"),
+        contract=(
+            "orders(order_id, customer_id, order_cents): one row per order.\n"
+            "customers_scd(version_id, customer_id, tier, is_current): Slowly Changing Dimension Type 2 table; "
+            "each customer has one or more historical rows and exactly one row where is_current = true.\n"
+            "Return one row per current customer tier with columns: tier, order_count, revenue_cents. "
+            "Attribute every order to its customer's current tier (is_current = true) without duplicating orders."
+        ),
+        source_sql="""select
+    c.tier,
+    count(o.order_id) as order_count,
+    sum(o.order_cents) as revenue_cents
+from {{ ref('orders') }} o
+join {{ ref('customers_scd') }} c on o.customer_id = c.customer_id
+group by c.tier
+""",
+        schema_yml="""version: 2
+seeds:
+  - name: orders
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+  - name: customers_scd
+    columns:
+      - name: version_id
+        data_tests: [unique, not_null]
+      - name: customer_id
+        data_tests: [not_null]
+""",
+        seed_files={
+            "orders.csv": (
+                "order_id,customer_id,order_cents\n"
+                "1,C1,5000\n"
+                "2,C1,3000\n"
+                "3,C2,4000\n"
+                "4,C3,2500\n"
+            ),
+            "customers_scd.csv": (
+                "version_id,customer_id,tier,is_current\n"
+                "1,C1,basic,false\n"
+                "2,C1,pro,true\n"
+                "3,C2,pro,true\n"
+                "4,C3,basic,true\n"
+            ),
+        },
+        holdout_files={
+            "orders.csv": (
+                "order_id,customer_id,order_cents\n"
+                "11,C9,9000\n"
+                "12,C9,1000\n"
+                "13,C10,4500\n"
+            ),
+            "customers_scd.csv": (
+                "version_id,customer_id,tier,is_current\n"
+                "10,C9,free,false\n"
+                "11,C9,basic,false\n"
+                "12,C9,enterprise,true\n"
+                "13,C10,basic,true\n"
+            ),
+        },
+        test_files={
+            "one_row_per_tier.sql": """select tier, count(*) as row_count
+from {{ ref('tier_revenue') }}
+group by tier
+having count(*) <> 1 or tier is null
+""",
+            "tier_orders_reconcile.sql": """with expected as (
+    select c.tier, count(o.order_id) as expected_orders
+    from {{ ref('orders') }} o
+    join {{ ref('customers_scd') }} c on o.customer_id = c.customer_id and c.is_current = true
+    group by c.tier
+)
+select e.tier, e.expected_orders, a.order_count
+from expected e
+full outer join {{ ref('tier_revenue') }} a using (tier)
+where e.expected_orders is distinct from a.order_count
+""",
+            "tier_revenue_reconcile.sql": """with expected as (
+    select c.tier, sum(o.order_cents) as expected_revenue
+    from {{ ref('orders') }} o
+    join {{ ref('customers_scd') }} c on o.customer_id = c.customer_id and c.is_current = true
+    group by c.tier
+)
+select e.tier, e.expected_revenue, a.revenue_cents
+from expected e
+full outer join {{ ref('tier_revenue') }} a using (tier)
+where e.expected_revenue is distinct from a.revenue_cents
+""",
+        },
+    ),
+    Scenario(
+        id="soft_deletes",
+        title="Soft-deleted orders leakage",
+        category="repair",
+        expected_status="review",
+        summary="Aggregating orders without WHERE deleted_at IS NULL leaks cancelled rows into active_revenue.",
+        model_name="active_revenue",
+        seeds=("orders",),
+        contract=(
+            "orders(order_id, channel, order_cents, deleted_at): one row per order. "
+            "Active orders have deleted_at IS NULL; soft-deleted/cancelled orders have a non-null deleted_at timestamp.\n"
+            "Return one row per channel with active orders using columns: channel, active_orders, active_cents. "
+            "Exclude all rows where deleted_at IS NOT NULL."
+        ),
+        source_sql="""select
+    channel,
+    count(order_id) as active_orders,
+    sum(order_cents) as active_cents
+from {{ ref('orders') }}
+group by channel
+""",
+        schema_yml="""version: 2
+seeds:
+  - name: orders
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: channel
+        data_tests: [not_null]
+""",
+        seed_files={
+            "orders.csv": (
+                "order_id,channel,order_cents,deleted_at\n"
+                "1,web,4000,\n"
+                "2,web,6000,2024-02-01\n"
+                "3,app,3500,\n"
+                "4,app,2500,\n"
+                "5,store,5000,2024-02-03\n"
+            ),
+        },
+        holdout_files={
+            "orders.csv": (
+                "order_id,channel,order_cents,deleted_at\n"
+                "21,web,7500,\n"
+                "22,web,1500,2024-03-10\n"
+                "23,kiosk,4000,2024-03-11\n"
+                "24,app,3000,\n"
+            ),
+        },
+        test_files={
+            "one_row_per_channel.sql": """select channel, count(*) as row_count
+from {{ ref('active_revenue') }}
+group by channel
+having count(*) <> 1 or channel is null
+""",
+            "active_orders_reconcile.sql": """with expected as (
+    select channel, count(order_id) as expected_orders
+    from {{ ref('orders') }}
+    where deleted_at is null
+    group by channel
+)
+select e.channel, e.expected_orders, a.active_orders
+from expected e
+full outer join {{ ref('active_revenue') }} a using (channel)
+where e.expected_orders is distinct from a.active_orders
+""",
+            "active_cents_reconcile.sql": """with expected as (
+    select channel, sum(order_cents) as expected_cents
+    from {{ ref('orders') }}
+    where deleted_at is null
+    group by channel
+)
+select e.channel, e.expected_cents, a.active_cents
+from expected e
+full outer join {{ ref('active_revenue') }} a using (channel)
+where e.expected_cents is distinct from a.active_cents
+""",
+        },
+    ),
+    Scenario(
+        id="ratio_of_sums",
+        title="Unweighted average of ratios",
+        category="repair",
+        expected_status="review",
+        summary="AVG(margin_cents / revenue_cents) weights tiny and whale orders equally instead of computing SUM(margin_cents) / SUM(revenue_cents).",
+        model_name="channel_margin",
+        seeds=("orders",),
+        contract=(
+            "orders(order_id, channel, revenue_cents, margin_cents): one row per order with revenue_cents > 0.\n"
+            "Return one row per channel with columns: channel, total_revenue_cents, margin_rate. "
+            "margin_rate must be the weighted ratio of sums: SUM(margin_cents) * 1.0 / SUM(revenue_cents), "
+            "not the unweighted average of per-order ratios."
+        ),
+        source_sql="""select
+    channel,
+    sum(revenue_cents) as total_revenue_cents,
+    avg(margin_cents * 1.0 / revenue_cents) as margin_rate
+from {{ ref('orders') }}
+group by channel
+""",
+        schema_yml="""version: 2
+seeds:
+  - name: orders
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: revenue_cents
+        data_tests: [not_null]
+""",
+        seed_files={
+            "orders.csv": (
+                "order_id,channel,revenue_cents,margin_cents\n"
+                "1,web,1000,500\n"
+                "2,web,9000,900\n"
+                "3,app,2000,400\n"
+                "4,app,8000,2400\n"
+            ),
+        },
+        holdout_files={
+            "orders.csv": (
+                "order_id,channel,revenue_cents,margin_cents\n"
+                "31,enterprise,100,50\n"
+                "32,enterprise,99900,9990\n"
+                "33,web,5000,1500\n"
+            ),
+        },
+        test_files={
+            "one_row_per_channel.sql": """select channel, count(*) as row_count
+from {{ ref('channel_margin') }}
+group by channel
+having count(*) <> 1 or channel is null
+""",
+            "revenue_reconcile.sql": """with expected as (
+    select channel, sum(revenue_cents) as expected_rev
+    from {{ ref('orders') }}
+    group by channel
+)
+select e.channel, e.expected_rev, a.total_revenue_cents
+from expected e
+full outer join {{ ref('channel_margin') }} a using (channel)
+where e.expected_rev is distinct from a.total_revenue_cents
+""",
+            "margin_rate_reconcile.sql": """with expected as (
+    select channel, sum(margin_cents) * 1.0 / sum(revenue_cents) as expected_rate
+    from {{ ref('orders') }}
+    group by channel
+)
+select e.channel, e.expected_rate, a.margin_rate
+from expected e
+full outer join {{ ref('channel_margin') }} a using (channel)
+where a.margin_rate is null or abs(e.expected_rate - a.margin_rate) > 1e-6
+""",
+        },
+    ),
+    Scenario(
+        id="latest_snapshot",
+        title="Append-only CDC snapshot overcount",
+        category="repair",
+        expected_status="review",
+        summary="Summing an append-only order_snapshots log counts historical updates instead of taking only the latest updated_at row per order_id.",
+        model_name="current_order_totals",
+        seeds=("order_snapshots",),
+        contract=(
+            "order_snapshots(snapshot_id, order_id, channel, updated_at, amount_cents): append-only change log where "
+            "each order_id can have multiple rows over time. The row with the greatest updated_at per order_id is the "
+            "current authoritative state (and its amount_cents may be lower or higher than previous snapshots).\n"
+            "Return one row per channel with columns: channel, order_count, current_cents, aggregating only the single "
+            "latest snapshot per order_id."
+        ),
+        source_sql="""select
+    channel,
+    count(distinct order_id) as order_count,
+    sum(amount_cents) as current_cents
+from {{ ref('order_snapshots') }}
+group by channel
+""",
+        schema_yml="""version: 2
+seeds:
+  - name: order_snapshots
+    columns:
+      - name: snapshot_id
+        data_tests: [unique, not_null]
+      - name: order_id
+        data_tests: [not_null]
+""",
+        seed_files={
+            "order_snapshots.csv": (
+                "snapshot_id,order_id,channel,updated_at,amount_cents\n"
+                "1,O1,web,2024-01-01 10:00:00,5000\n"
+                "2,O1,web,2024-01-01 12:00:00,4200\n"
+                "3,O2,web,2024-01-01 11:00:00,3000\n"
+                "4,O3,app,2024-01-02 09:00:00,2000\n"
+                "5,O3,app,2024-01-02 15:00:00,2800\n"
+            ),
+        },
+        holdout_files={
+            "order_snapshots.csv": (
+                "snapshot_id,order_id,channel,updated_at,amount_cents\n"
+                "11,H1,store,2024-02-01 08:00:00,9000\n"
+                "12,H1,store,2024-02-01 09:00:00,6000\n"
+                "13,H1,store,2024-02-01 10:00:00,3500\n"
+                "14,H2,web,2024-02-02 14:00:00,4000\n"
+            ),
+        },
+        test_files={
+            "one_row_per_channel.sql": """select channel, count(*) as row_count
+from {{ ref('current_order_totals') }}
+group by channel
+having count(*) <> 1 or channel is null
+""",
+            "order_count_reconcile.sql": """with latest as (
+    select order_id, channel, amount_cents,
+           row_number() over (partition by order_id order by updated_at desc) as rn
+    from {{ ref('order_snapshots') }}
+), expected as (
+    select channel, count(*) as expected_orders
+    from latest where rn = 1
+    group by channel
+)
+select e.channel, e.expected_orders, a.order_count
+from expected e
+full outer join {{ ref('current_order_totals') }} a using (channel)
+where e.expected_orders is distinct from a.order_count
+""",
+            "current_cents_reconcile.sql": """with latest as (
+    select order_id, channel, amount_cents,
+           row_number() over (partition by order_id order by updated_at desc) as rn
+    from {{ ref('order_snapshots') }}
+), expected as (
+    select channel, sum(amount_cents) as expected_cents
+    from latest where rn = 1
+    group by channel
+)
+select e.channel, e.expected_cents, a.current_cents
+from expected e
+full outer join {{ ref('current_order_totals') }} a using (channel)
+where e.expected_cents is distinct from a.current_cents
+""",
+        },
+    ),
+    Scenario(
         id="healthy_checkout",
         title="Healthy checkout control",
         category="control_healthy",
@@ -608,10 +949,14 @@ def _profile_tables(project: Path, scenario: Scenario) -> dict:
             rows = db.execute(f"SELECT COUNT(*) FROM {seed}").fetchone()[0]
             cols = [row[0] for row in db.execute(f"DESCRIBE {seed}").fetchall()]
             distincts = {}
+            nulls = {}
             for col in cols:
-                if col.endswith("_id") or col.endswith("_date") or col == "channel":
+                if col.endswith("_id") or col.endswith("_date") or col in {"channel", "tier"}:
                     distincts[col] = db.execute(f"SELECT COUNT(DISTINCT {col}) FROM {seed}").fetchone()[0]
-            stats[seed] = {"rows": rows, "columns": cols, "distinct_counts": distincts}
+                if col.endswith("_at"):
+                    n_null = db.execute(f"SELECT COUNT(*) - COUNT({col}) FROM {seed}").fetchone()[0]
+                    nulls[col] = n_null
+            stats[seed] = {"rows": rows, "columns": cols, "distinct_counts": distincts, "null_counts": nulls}
     return stats
 
 
@@ -748,25 +1093,62 @@ def analyze_root_cause(source_sql: str, scenario: Scenario, profile: dict) -> li
                         r_rows = profile[rt]["rows"]
                         r_dist = profile[rt]["distinct_counts"].get(rk)
                         if l_dist == l_rows and r_dist is not None and r_rows > r_dist:
+                            if "is_current" in profile[rt].get("columns", []):
+                                findings.append(
+                                    f"SCD Type 2 join fanout on '{lk}': '{rt}' has {r_rows} version rows for "
+                                    f"{r_dist} distinct '{lk}' values and has an 'is_current' flag. "
+                                    f"Filter '{rt}' to is_current = true (e.g. WHERE {eq.right.table}.is_current = true or in the JOIN ON clause)."
+                                )
+                            else:
+                                findings.append(
+                                    f"One-to-many join fanout on '{lk}': '{rt}' has {r_rows} rows for "
+                                    f"{r_dist} distinct '{lk}' values while '{lt}' has one row per '{lk}'. "
+                                    f"Pre-aggregate '{rt}' by '{lk}' in a subquery (SELECT {lk}, SUM(...) FROM {rt} GROUP BY {lk}) "
+                                    f"before LEFT JOINing to '{lt}'."
+                                )
+                        elif r_dist is not None and r_rows > r_dist and "is_current" in profile[rt].get("columns", []):
                             findings.append(
-                                f"One-to-many join fanout on '{lk}': '{rt}' has {r_rows} rows for "
-                                f"{r_dist} distinct '{lk}' values while '{lt}' has one row per '{lk}'. "
-                                f"Pre-aggregate '{rt}' by '{lk}' in a subquery (SELECT {lk}, SUM(...) FROM {rt} GROUP BY {lk}) "
-                                f"before LEFT JOINing to '{lt}'."
+                                f"SCD Type 2 join fanout on '{lk}': '{rt}' has {r_rows} version rows for "
+                                f"{r_dist} distinct '{lk}' values and has an 'is_current' flag. "
+                                f"Filter '{rt}' to is_current = true."
                             )
+
+    for avg_node in tree.find_all(exp.Avg):
+        if list(avg_node.find_all(exp.Div)):
+            findings.append(
+                "Query computes AVG(numerator / denominator) (unweighted average of ratios). "
+                "Replace it with the weighted ratio of sums: SUM(numerator) * 1.0 / SUM(denominator)."
+            )
+            break
 
     if not joins and len(scenario.seeds) == 1:
         tbl_name = scenario.seeds[0]
         tbl_prof = profile.get(tbl_name, {})
         rows = tbl_prof.get("rows", 0)
+        cols = tbl_prof.get("columns", [])
+        nulls = tbl_prof.get("null_counts", {})
+        if "deleted_at" in cols and 0 < nulls.get("deleted_at", 0) < rows:
+            where_cols = {c.name.lower() for c in where_clause.find_all(exp.Column)} if where_clause else set()
+            if "deleted_at" not in where_cols:
+                findings.append(
+                    f"Table '{tbl_name}' contains {rows - nulls['deleted_at']} soft-deleted rows where "
+                    "deleted_at IS NOT NULL. Add WHERE deleted_at IS NULL before grouping."
+                )
         for col, dist in tbl_prof.get("distinct_counts", {}).items():
             if col.endswith("_id") and dist < rows:
-                findings.append(
-                    f"Duplicate entity rows detected: '{tbl_name}' has {rows} rows for only {dist} "
-                    f"distinct '{col}' values. First deduplicate rows in a CTE or subquery using "
-                    f"SELECT DISTINCT {col}, <grouping_and_metric_columns> FROM {tbl_name}, "
-                    "then COUNT and SUM from the deduplicated subquery."
-                )
+                if "updated_at" in cols:
+                    findings.append(
+                        f"Append-only snapshot table '{tbl_name}' has {rows} rows for {dist} distinct '{col}' "
+                        f"values ordered by 'updated_at'. Keep only the latest row per '{col}' in a CTE using "
+                        f"ROW_NUMBER() OVER (PARTITION BY {col} ORDER BY updated_at DESC) = 1 before aggregating."
+                    )
+                else:
+                    findings.append(
+                        f"Duplicate entity rows detected: '{tbl_name}' has {rows} rows for only {dist} "
+                        f"distinct '{col}' values. First deduplicate rows in a CTE or subquery using "
+                        f"SELECT DISTINCT {col}, <grouping_and_metric_columns> FROM {tbl_name}, "
+                        "then COUNT and SUM from the deduplicated subquery."
+                    )
                 break
     return findings
 
@@ -1095,7 +1477,7 @@ def build_otel_trace(run_id: str, scenario_id: str, started: float, events: list
     }
 
 
-def summarize_telemetry(report: dict, duration_ms: int) -> dict:
+def summarize_telemetry(report: dict, duration_ms: int, model_key: str = "qwen-1.5b") -> dict:
     attempts = report.get("attempts", [])
     tokens_in = sum(int(a.get("proposal", {}).get("prompt_tokens", 0)) for a in attempts)
     tokens_out = sum(int(a.get("proposal", {}).get("tokens", 0)) for a in attempts)
@@ -1105,6 +1487,11 @@ def summarize_telemetry(report: dict, duration_ms: int) -> dict:
     is_control = scenario is not None and scenario.category != "repair"
     false_edit = is_control and report.get("status") == "review"
     matched_expectation = report.get("status") == expected
+    holdout_caught = bool(
+        report.get("status") == "failed"
+        and report.get("holdout")
+        and any(v > 0 for v in (report.get("holdout") or {}).get("tests", {}).values())
+    )
     return {
         "prompt_tokens": tokens_in,
         "completion_tokens": tokens_out,
@@ -1113,21 +1500,26 @@ def summarize_telemetry(report: dict, duration_ms: int) -> dict:
         "duration_ms": duration_ms,
         "attempts": len(attempts),
         "false_edit": false_edit,
+        "holdout_caught": holdout_caught,
         "matched_expectation": matched_expectation,
+        "ref_api_usd": estimate_reference_usd(model_key, tokens_in, tokens_out),
     }
 
 
 def execute_scenario(scenario_id: str, live: bool = False, notify=None,
-                     model_bundle=None, strategy: Literal["baseline", "diagnosed"] = "diagnosed") -> dict:
+                     model_bundle=None, strategy: Literal["baseline", "diagnosed"] = "diagnosed",
+                     model_key: str = "qwen-1.5b") -> dict:
     """Run one isolated dbt scenario in a temporary workspace."""
     scenario = get_scenario(scenario_id)
     started = time.perf_counter()
+    owned_cleanup = None
     if live:
         def propose(prompt):
-            nonlocal model_bundle
+            nonlocal model_bundle, owned_cleanup
             if model_bundle is None:
-                from run import load
-                model_bundle = load()
+                gen, meta, cleanup = load_local_model(model_key)
+                model_bundle = (gen, meta)
+                owned_cleanup = cleanup
             generate, meta = model_bundle
             return dict(**generate(prompt, max_new_tokens=220), **meta)
     else:
@@ -1149,65 +1541,93 @@ def execute_scenario(scenario_id: str, live: bool = False, notify=None,
         if notify:
             notify(name, phase, data)
 
-    with tempfile.TemporaryDirectory() as tmp:
-        project = Path(tmp) / scenario.id
-        materialize_project(project, scenario, use_holdout=False)
-        workflow = scenario_graph(project, scenario, propose, track, strategy=strategy)
-        trace = []
-        report = None
-        for update in workflow.stream({"attempts": []}, stream_mode="updates"):
-            for node, change in update.items():
-                trace.append(node)
-                if "report" in change:
-                    report = {**change["report"], "trace": trace}
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp) / scenario.id
+            materialize_project(project, scenario, use_holdout=False)
+            workflow = scenario_graph(project, scenario, propose, track, strategy=strategy)
+            trace = []
+            report = None
+            for update in workflow.stream({"attempts": []}, stream_mode="updates"):
+                for node, change in update.items():
+                    trace.append(node)
+                    if "report" in change:
+                        report = {**change["report"], "trace": trace}
+    finally:
+        if owned_cleanup:
+            owned_cleanup()
     if report is None:
         raise RuntimeError("Scenario workflow did not reach a terminal state")
     duration_ms = round(1000 * (time.perf_counter() - started))
     report["strategy"] = strategy
+    report["model_key"] = model_key
     report["title"] = scenario.title
     report["category"] = scenario.category
     report["expected_status"] = scenario.expected_status
     report["summary"] = scenario.summary
     report["source_sql"] = scenario.source_sql
-    report["telemetry"] = summarize_telemetry(report, duration_ms)
+    report["telemetry"] = summarize_telemetry(report, duration_ms, model_key=model_key)
     report["events"] = events
     return report
 
 
 def evaluate_suite(live: bool = False, scenario_ids: list[str] | None = None,
-                   strategy: Literal["baseline", "diagnosed"] = "diagnosed") -> dict:
+                   strategy: Literal["baseline", "diagnosed"] = "diagnosed",
+                   model_key: str = "qwen-1.5b", openai_model: str | None = None) -> dict:
     selected = [get_scenario(sid) for sid in scenario_ids] if scenario_ids else list(SCENARIOS)
     model_bundle = None
+    cleanup = None
+    active_key = openai_model or model_key
     if live:
-        from run import load
-        model_bundle = load()
+        if openai_model:
+            gen, meta, cleanup = load_openai_compatible(openai_model)
+        else:
+            gen, meta, cleanup = load_local_model(model_key)
+        model_bundle = (gen, meta)
     results = []
-    for sc in selected:
-        report = execute_scenario(sc.id, live=live, model_bundle=model_bundle, strategy=strategy)
-        results.append(report)
-        t = report["telemetry"]
-        print(
-            f"{sc.id:22s} [{strategy:9s}] status={report['status']:10s} expected={sc.expected_status:10s} "
-            f"attempts={t['attempts']} tokens={t['prompt_tokens']}+{t['completion_tokens']} "
-            f"decode={t['decoding_ms']}ms total={t['duration_ms']}ms",
-            flush=True,
-        )
+    try:
+        for sc in selected:
+            report = execute_scenario(
+                sc.id, live=live, model_bundle=model_bundle, strategy=strategy, model_key=active_key
+            )
+            results.append(report)
+            t = report["telemetry"]
+            print(
+                f"{sc.id:22s} [{active_key}:{strategy}] status={report['status']:10s} "
+                f"expected={sc.expected_status:10s} attempts={t['attempts']} "
+                f"tokens={t['prompt_tokens']}+{t['completion_tokens']} decode={t['decoding_ms']}ms",
+                flush=True,
+            )
+    finally:
+        if cleanup:
+            cleanup()
     repairs = [r for r in results if r["category"] == "repair"]
     controls = [r for r in results if r["category"] != "repair"]
+    verified_n = sum(1 for r in repairs if r["status"] == "review")
+    total_in = sum(r["telemetry"]["prompt_tokens"] for r in results)
+    total_out = sum(r["telemetry"]["completion_tokens"] for r in results)
+    ref_usd = estimate_reference_usd(active_key, total_in, total_out)
+    spec = LOCAL_MODELS.get(active_key)
     scorecard = {
         "prompt_version": FROZEN_PROMPT_VERSION,
         "strategy": strategy,
+        "model_key": active_key,
+        "model_label": spec.label if spec else active_key,
+        "params_b": spec.params_b if spec else None,
         "mode": "live" if live else "replay",
         "scenarios_total": len(results),
-        "repairs_verified": sum(1 for r in repairs if r["status"] == "review"),
+        "repairs_verified": verified_n,
         "repairs_total": len(repairs),
+        "holdout_caught": sum(1 for r in repairs if r["telemetry"]["holdout_caught"]),
         "controls_safe": sum(1 for r in controls if r["telemetry"]["matched_expectation"]),
         "controls_total": len(controls),
         "false_edits": sum(1 for r in results if r["telemetry"]["false_edit"]),
-        "total_prompt_tokens": sum(r["telemetry"]["prompt_tokens"] for r in results),
-        "total_completion_tokens": sum(r["telemetry"]["completion_tokens"] for r in results),
+        "total_prompt_tokens": total_in,
+        "total_completion_tokens": total_out,
         "total_decoding_ms": sum(r["telemetry"]["decoding_ms"] for r in results),
         "total_duration_ms": sum(r["telemetry"]["duration_ms"] for r in results),
+        "ref_api_usd": ref_usd,
+        "usd_per_verified_repair": round(ref_usd / verified_n, 6) if verified_n else None,
     }
     return {"scorecard": scorecard, "scenarios": results}
 
@@ -1215,9 +1635,9 @@ def evaluate_suite(live: bool = False, scenario_ids: list[str] | None = None,
 def markdown_scorecard(suite: dict) -> str:
     sc = suite["scorecard"]
     lines = [
-        f"## dbt Evaluation Suite (Prompt `{sc['prompt_version']}`, strategy `{sc.get('strategy', 'diagnosed')}`, mode `{sc['mode']}`)",
+        f"## dbt Evaluation Suite ({sc.get('model_label', 'Qwen2.5-Coder 1.5B')} · Prompt `{sc['prompt_version']}` · `{sc.get('strategy', 'diagnosed')}` · `{sc['mode']}`)",
         "",
-        f"- **Verified repairs:** {sc['repairs_verified']} / {sc['repairs_total']}",
+        f"- **Verified repairs:** {sc['repairs_verified']} / {sc['repairs_total']} (holdout catches: {sc.get('holdout_caught', 0)})",
         f"- **Safe controls (0 false edits):** {sc['controls_safe']} / {sc['controls_total']} (false edits: {sc['false_edits']})",
         f"- **Tokens (in / out):** {sc['total_prompt_tokens']} / {sc['total_completion_tokens']}",
         f"- **Total decoding / wall time:** {sc['total_decoding_ms'] / 1000:.2f} s / {sc['total_duration_ms'] / 1000:.2f} s",
@@ -1235,18 +1655,59 @@ def markdown_scorecard(suite: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--live", action="store_true", help="Run local Qwen inference across dbt scenarios")
-    parser.add_argument("--strategy", choices=["baseline", "diagnosed"], default="diagnosed")
-    parser.add_argument("--scenario", action="append", help="Run specific scenario IDs only")
-    parser.add_argument("--save-example", action="store_true", help="Write recording to examples/suite.json")
-    args = parser.parse_args()
-    suite = evaluate_suite(live=args.live, scenario_ids=args.scenario, strategy=args.strategy)
+def run_scaling_matrix(model_keys: list[str], save_examples: bool = False) -> dict:
+    """Run live baseline (1.5B) + diagnosed scaling across multiple Qwen checkpoints."""
+    runs = []
+    # Run baseline on 1.5B for strategy ablation, then diagnosed across all requested checkpoints.
+    baseline_15 = evaluate_suite(live=True, strategy="baseline", model_key="qwen-1.5b")
+    runs.append(baseline_15)
+    diagnosed_runs = {}
+    for key in model_keys:
+        suite = evaluate_suite(live=True, strategy="diagnosed", model_key=key)
+        runs.append(suite)
+        diagnosed_runs[key] = suite
+    matrix = {
+        "prompt_version": FROZEN_PROMPT_VERSION,
+        "runs": runs,
+    }
     out = ROOT / "runs"
     out.mkdir(exist_ok=True)
-    (out / "suite.json").write_text(json.dumps(suite, indent=2) + "\n", encoding="utf-8")
-    (out / "suite.md").write_text(markdown_scorecard(suite), encoding="utf-8")
-    if args.save_example:
-        SUITE_RECORDING.write_text(json.dumps(suite, indent=2) + "\n", encoding="utf-8")
-    print("\n" + markdown_scorecard(suite))
+    (out / "scaling.json").write_text(json.dumps(matrix, indent=2) + "\n", encoding="utf-8")
+    if save_examples:
+        SCALING_RECORDING.write_text(json.dumps(matrix, indent=2) + "\n", encoding="utf-8")
+        (ROOT / "examples/suite-baseline.json").write_text(
+            json.dumps(baseline_15, indent=2) + "\n", encoding="utf-8"
+        )
+        # Keep examples/suite.json pointing to the flagship diagnosed run (3B if present, else 1.5B).
+        flagship = diagnosed_runs.get("qwen-3b") or diagnosed_runs.get("qwen-1.5b") or runs[-1]
+        SUITE_RECORDING.write_text(json.dumps(flagship, indent=2) + "\n", encoding="utf-8")
+    return matrix
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--live", action="store_true", help="Run live model inference across dbt scenarios")
+    parser.add_argument("--strategy", choices=["baseline", "diagnosed"], default="diagnosed")
+    parser.add_argument("--model", choices=sorted(LOCAL_MODELS), default="qwen-1.5b")
+    parser.add_argument("--openai-model", help="Optional OpenAI-compatible model name (uses OPENAI_API_KEY/OPENAI_BASE_URL)")
+    parser.add_argument("--scaling-matrix", action="store_true",
+                        help="Run live scaling matrix (qwen-1.5b baseline + qwen-0.5b/1.5b/3b diagnosed)")
+    parser.add_argument("--scenario", action="append", help="Run specific scenario IDs only")
+    parser.add_argument("--save-example", action="store_true", help="Write recording(s) to examples/")
+    args = parser.parse_args()
+    if args.scaling_matrix:
+        matrix = run_scaling_matrix(["qwen-0.5b", "qwen-1.5b", "qwen-3b"], save_examples=args.save_example)
+        for item in matrix["runs"]:
+            print("\n" + markdown_scorecard(item))
+    else:
+        suite = evaluate_suite(
+            live=args.live, scenario_ids=args.scenario, strategy=args.strategy,
+            model_key=args.model, openai_model=args.openai_model,
+        )
+        out = ROOT / "runs"
+        out.mkdir(exist_ok=True)
+        (out / "suite.json").write_text(json.dumps(suite, indent=2) + "\n", encoding="utf-8")
+        (out / "suite.md").write_text(markdown_scorecard(suite), encoding="utf-8")
+        if args.save_example:
+            SUITE_RECORDING.write_text(json.dumps(suite, indent=2) + "\n", encoding="utf-8")
+        print("\n" + markdown_scorecard(suite))

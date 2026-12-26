@@ -58,13 +58,29 @@ def verify(page):
             assert page.evaluate("document.body.scrollWidth <= innerWidth")
         page.locator("#suiteLink").click()
         page.locator("#path .id", has_text="SC-02").wait_for()
+        assert page.locator(".scalingPanel").is_visible(), (width, "scalingPanel")
+        row_count = page.locator(".scalingTable tbody tr").count()
+        assert row_count >= 2, (width, row_count)
+        chart_box = page.locator(".scalingChart").bounding_box()
+        assert chart_box and chart_box["width"] > 0 and chart_box["height"] > 0, (width, chart_box)
+        assert chart_box["width"] <= width, (width, chart_box)
+        n_scenarios = page.locator("#suiteList .case").count()
+        assert n_scenarios in (6, 10), (width, n_scenarios)
+        assert page.locator(".suiteMeter").first.locator("span").count() == n_scenarios
         assert page.locator(".diagBox").count() == 1
         assert page.evaluate("document.body.scrollWidth <= innerWidth"), (width, "suite")
+        # Clicking a scaling row switches active run cleanly.
+        page.locator(".scalingTable tbody tr").first.locator("td").first.click()
+        page.locator(".scalingTable tbody tr[data-srun='0'][aria-pressed='true']").wait_for()
+        assert page.evaluate("document.body.scrollWidth <= innerWidth"), (width, "suite-row-click")
+        broken_sid = f"SC-{n_scenarios:02d}"
         for s_hash, sid in [("suite/checkout_fanout/diagnosed", "SC-01"),
                             ("suite/late_arrivals/baseline", "SC-02"),
-                            ("suite/broken_source/diagnosed", "SC-06")]:
+                            ("suite/late_arrivals/0", "SC-02"),
+                            ("suite/broken_source/diagnosed", broken_sid)]:
             page.goto(url + "#" + s_hash)
             page.locator("#path .id", has_text=sid).wait_for()
+            assert page.locator(".scalingPanel").is_visible(), (width, s_hash)
             for tab in range(3):
                 page.locator("[data-stab]").nth(tab).click()
                 assert page.locator("#suiteOutput").inner_text().strip()

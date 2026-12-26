@@ -7,7 +7,7 @@ const nodeLabels = {
   blocked:'Blocked (source)', failed:'Failed'
 };
 const outcomes = {review:'Verified', no_change:'No change', blocked:'Blocked', failed:'Failed', interrupted:'Interrupted', running:'Running'};
-let generation=0, refreshTimer, chosenStep=null, lastRun, selectedScenario='checkout';
+let generation=0, refreshTimer, chosenStep=null, lastRun, selectedScenario='checkout', selectedModel='qwen-1.5b';
 function stopTracking(){
   generation++;
   clearTimeout(refreshTimer);
@@ -36,20 +36,35 @@ function historyList(rows, active){
       ${icon(row.mode==='live'?'chip':'clock')}<span>${esc(runTitle(row))}<small>${esc(time)}</small></span>${status}</a>`;
   }).join('');
 }
-function controls(caps,busy,scenariosList){
+function controls(caps,busy,scenariosList,modelsList){
   if(!localServer){
     $('launch').innerHTML='<a class="download" href="https://github.com/adrianfuertes04/faultline#run-locally">'+icon('external')+' Run locally</a>';
     return;
   }
-  const live=caps.dbt&&caps.libraries&&caps.weights;
+  const models=(modelsList&&modelsList.length)
+    ? modelsList
+    : [{id:'qwen-1.5b',label:'Qwen2.5-Coder 1.5B',cached:Boolean(caps&&caps.weights)}];
+  if(!models.some(m=>m.id===selectedModel))selectedModel=models.find(m=>m.id==='qwen-1.5b')?.id||models[0].id;
+  const activeModel=models.find(m=>m.id===selectedModel);
+  const modelReady=selectedModel==='qwen-1.5b'
+    ? Boolean(caps.weights||(activeModel&&activeModel.cached))
+    : Boolean(activeModel&&activeModel.cached);
+  const live=caps.dbt&&caps.libraries&&modelReady;
   const opts=(scenariosList||[{id:'checkout',title:'Checkout fanout (guided)'}]).map(s=>
     `<option value="${esc(s.id)}" ${s.id===selectedScenario?'selected':''}>${esc(s.title)}</option>`).join('');
+  const modelOpts=models.map(m=>{
+    const uncached=m.cached===false;
+    const label=m.label+(uncached?' (not fetched)':'');
+    return `<option value="${esc(m.id)}" ${m.id===selectedModel?'selected':''} ${uncached?'disabled':''}>${esc(label)}</option>`;
+  }).join('');
   $('launch').innerHTML=`<div class="row">
     <select id="scenarioPick" class="pick" aria-label="Select scenario" ${busy?'disabled':''}>${opts}</select>
+    <select id="modelPick" class="pick" aria-label="Select model" ${busy?'disabled':''}>${modelOpts}</select>
     <button id="replay" class="download" ${busy||!caps.dbt?'disabled':''}>${icon('clock')}Replay SQL</button>
     <button id="infer" class="download" ${busy||!live?'disabled':''}>${icon('bolt')}Run Qwen</button>
     </div><p>${busy?'One run is active.':!caps.dbt?'dbt is missing.':!live?'Install Qwen dependencies and weights for live inference.':'Runs dbt on an isolated temporary project and exports OTLP traces.'}</p>`;
   $('scenarioPick').onchange=e=>{selectedScenario=e.target.value;};
+  $('modelPick').onchange=e=>{selectedModel=e.target.value;controls(caps,busy,scenariosList,modelsList);};
   $('infer').onclick=()=>startRun('live');
   $('replay').onclick=()=>startRun('replay');
 }
@@ -57,7 +72,7 @@ async function startRun(mode){
   const token=generation;
   $('infer').disabled=$('replay').disabled=true;
   try{
-    const row=await request('',{method:'POST',headers:{'Content-Type':'application/json','X-Faultline':'local'},body:JSON.stringify({mode,scenario:selectedScenario})});
+    const row=await request('',{method:'POST',headers:{'Content-Type':'application/json','X-Faultline':'local'},body:JSON.stringify({mode,scenario:selectedScenario,model:selectedModel})});
     if(token===generation)location.hash='runner/'+row.id;
   }catch(error){
     if(token===generation)showError(error);
@@ -98,7 +113,7 @@ async function openRunner(id){
       const state=JSON.stringify(data);
       if(state!==previousState){
         historyList([...data.runs,sample],key);
-        controls(data.capabilities,busy,data.scenarios);
+        controls(data.capabilities,busy,data.scenarios,data.models);
         previousState=state;
       }
       if(!lastRun||row.status==='running'||lastRun.status!==row.status||lastRun.events.length!==row.events.length){

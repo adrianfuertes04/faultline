@@ -79,6 +79,43 @@ class ScenarioValidatorTests(unittest.TestCase):
         self.assertEqual(predict_attrs["gen_ai.usage.output_tokens"]["intValue"], 55)
         self.assertEqual(predict_attrs["faultline.llm.decoding_ms"]["intValue"], 2400)
 
+    def test_ast_and_profile_analyzer_detects_new_bug_classes(self):
+        sc_scd = scenarios.get_scenario("scd2_current_flag")
+        f_scd = scenarios.analyze_root_cause(sc_scd.source_sql, sc_scd, {
+            "orders": {"rows": 4, "columns": ["order_id", "customer_id", "order_cents"],
+                       "distinct_counts": {"order_id": 4, "customer_id": 3}, "null_counts": {}},
+            "customers_scd": {"rows": 4, "columns": ["version_id", "customer_id", "tier", "is_current"],
+                              "distinct_counts": {"version_id": 4, "customer_id": 3}, "null_counts": {}},
+        })
+        self.assertTrue(any("is_current" in item for item in f_scd))
+
+        sc_del = scenarios.get_scenario("soft_deletes")
+        f_del = scenarios.analyze_root_cause(sc_del.source_sql, sc_del, {
+            "orders": {"rows": 5, "columns": ["order_id", "channel", "order_cents", "deleted_at"],
+                       "distinct_counts": {"order_id": 5}, "null_counts": {"deleted_at": 3}},
+        })
+        self.assertTrue(any("deleted_at IS NULL" in item for item in f_del))
+
+        sc_rat = scenarios.get_scenario("ratio_of_sums")
+        f_rat = scenarios.analyze_root_cause(sc_rat.source_sql, sc_rat, {
+            "orders": {"rows": 4, "columns": ["order_id", "channel", "revenue_cents", "margin_cents"],
+                       "distinct_counts": {"order_id": 4}, "null_counts": {}},
+        })
+        self.assertTrue(any("ratio of sums" in item for item in f_rat))
+
+        sc_snap = scenarios.get_scenario("latest_snapshot")
+        f_snap = scenarios.analyze_root_cause(sc_snap.source_sql, sc_snap, {
+            "order_snapshots": {"rows": 5, "columns": ["snapshot_id", "order_id", "channel", "updated_at", "amount_cents"],
+                                "distinct_counts": {"snapshot_id": 5, "order_id": 3}, "null_counts": {}},
+        })
+        self.assertTrue(any("ROW_NUMBER()" in item for item in f_snap))
+
+    def test_model_cost_estimation(self):
+        import models
+        self.assertEqual(len(models.LOCAL_MODELS), 3)
+        self.assertGreater(models.estimate_reference_usd("qwen-3b", 2000, 400),
+                           models.estimate_reference_usd("qwen-0.5b", 2000, 400))
+
 
 @unittest.skipUnless(has_dbt, "install requirements-dbt.txt")
 class ScenarioGraphTests(unittest.TestCase):

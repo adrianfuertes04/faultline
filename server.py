@@ -19,6 +19,7 @@ from sqlalchemy import JSON, Column, Float, MetaData, String, Table, create_engi
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from incident import ROOT, execute
+from models import available_local_models, is_model_cached
 from scenarios import SCENARIOS, build_otel_trace, execute_scenario
 
 schema = MetaData()
@@ -41,6 +42,10 @@ ScenarioId = Literal[
     "late_arrivals",
     "incremental_backfill",
     "refund_leakage",
+    "scd2_current_flag",
+    "soft_deletes",
+    "ratio_of_sums",
+    "latest_snapshot",
     "healthy_checkout",
     "broken_source",
 ]
@@ -50,6 +55,7 @@ class RunRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     mode: Literal["replay", "live"]
     scenario: ScenarioId = "checkout"
+    model: Literal["qwen-0.5b", "qwen-1.5b", "qwen-3b"] = "qwen-1.5b"
 
 
 def scenario_catalog():
@@ -79,10 +85,10 @@ def capabilities():
     return {"dbt": bool(shutil.which("dbt")), "weights": weights, "libraries": libraries}
 
 
-def _default_runner(live, notify, scenario="checkout"):
+def _default_runner(live, notify, scenario="checkout", model_key="qwen-1.5b"):
     if scenario == "checkout":
         return execute(live, notify)
-    return execute_scenario(scenario, live=live, notify=notify, strategy="diagnosed")
+    return execute_scenario(scenario, live=live, notify=notify, strategy="diagnosed", model_key=model_key)
 
 
 def _summarize_runs(rows):
@@ -143,12 +149,22 @@ def make_app(url=None, runner=None, probe=capabilities):
             engine.dispose()
 
     app = FastAPI(title="Faultline", version="2", lifespan=lifespan, docs_url=None, redoc_url=None)
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
+    https_host = os.getenv("FAULTLINE_HTTPS_HOST")
+    hosts = ["localhost", "127.0.0.1"]
+    if https_host:
+        if "*" in https_host:
+            raise ValueError("FAULTLINE_HTTPS_HOST must be an exact hostname")
+        hosts.append(https_host)
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=hosts)
 
     @app.middleware("http")
     async def local_only(request: Request, call_next):
         origin = request.headers.get("origin")
-        if origin and origin != str(request.base_url).rstrip("/"):
+        # Cloud Run terminates TLS before forwarding to the container.
+        expected = str(request.base_url).rstrip("/")
+        if https_host and request.url.hostname == https_host:
+            expected = f"https://{https_host}"
+        if origin and origin != expected:
             return Response(status_code=403)
         if request.method == "POST" and request.headers.get("x-faultline") != "local":
             return Response(status_code=403)
@@ -162,7 +178,7 @@ def make_app(url=None, runner=None, probe=capabilities):
         with engine.begin() as conn:
             conn.execute(runs.update().where(runs.c.id == key).values(**data))
 
-    def work(key, mode, scenario):
+    def work(key, mode, scenario, model_key):
         events = []
 
         def notify(name, phase, data):
@@ -170,7 +186,9 @@ def make_app(url=None, runner=None, probe=capabilities):
             save(key, events=events)
 
         try:
-            if runner_arity >= 3:
+            if runner_arity >= 4:
+                report = active_runner(mode == "live", notify, scenario, model_key)
+            elif runner_arity == 3:
                 report = active_runner(mode == "live", notify, scenario)
             else:
                 report = active_runner(mode == "live", notify)
@@ -208,6 +226,7 @@ def make_app(url=None, runner=None, probe=capabilities):
         return {
             "runs": summary,
             "capabilities": probe(),
+            "models": available_local_models(),
             "scenarios": scenario_catalog(),
             "telemetry": _summarize_runs(rows),
         }
@@ -217,8 +236,9 @@ def make_app(url=None, runner=None, probe=capabilities):
         ready = probe()
         if not ready["dbt"]:
             raise HTTPException(503, "Activate the environment containing dbt.")
-        if body.mode == "live" and not (ready["libraries"] and ready["weights"]):
-            raise HTTPException(409, "Install the model dependencies and fetch the model first.")
+        model_ready = ready["weights"] if body.model == "qwen-1.5b" else is_model_cached(body.model)
+        if body.mode == "live" and not (ready["libraries"] and model_ready):
+            raise HTTPException(409, f"Install model dependencies and fetch {body.model} first.")
         if not lock.acquire(blocking=False):
             raise HTTPException(409, "Another run is active.")
         key = uuid4().hex
@@ -228,11 +248,11 @@ def make_app(url=None, runner=None, probe=capabilities):
                     id=key, scenario=body.scenario, mode=body.mode,
                     started=time.time(), events=[], status="running",
                 ))
-            pool.submit(work, key, body.mode, body.scenario)
+            pool.submit(work, key, body.mode, body.scenario, body.model)
         except Exception:
             lock.release()
             raise
-        return {"id": key, "scenario": body.scenario}
+        return {"id": key, "scenario": body.scenario, "model": body.model}
 
     @app.get("/api/runs/{key}")
     def detail(key: str):

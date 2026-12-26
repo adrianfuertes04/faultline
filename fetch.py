@@ -27,15 +27,24 @@ def fetch(item):
 
 
 if __name__ == "__main__":
+    from models import LOCAL_MODELS
+
     parser = argparse.ArgumentParser()
-    parser.add_argument("--model", action="store_true", help="Also download the 3.1 GB model")
+    parser.add_argument("--model", action="store_true", help="Also download the default 1.5B model")
+    parser.add_argument("--models", nargs="+", choices=sorted(LOCAL_MODELS),
+                        help="Download specific pinned Qwen checkpoints (e.g. qwen-0.5b qwen-3b)")
+    parser.add_argument("--skip-taxi", action="store_true", help="Skip NYC taxi parquet files")
     args = parser.parse_args()
-    items = [(f"https://d37ci6vzurychx.cloudfront.net/trip-data/yellow_tripdata_2024-0{m}.parquet",
-              CACHE / f"{m}.parquet") for m in (1, 2)]
-    if args.model:
-        files = ["model.safetensors", "config.json", "tokenizer_config.json", "tokenizer.json",
-                 "generation_config.json", "vocab.json", "merges.txt"]
-        items += [(f"https://huggingface.co/{NAME}/resolve/{REVISION}/{f}", CACHE / "model" / f)
-                  for f in files]
+    items = []
+    if not args.skip_taxi:
+        items += [(f"https://d37ci6vzurychx.cloudfront.net/trip-data/yellow_tripdata_2024-0{m}.parquet",
+                   CACHE / f"{m}.parquet") for m in (1, 2)]
+    requested = list(args.models or [])
+    if args.model and "qwen-1.5b" not in requested:
+        requested.append("qwen-1.5b")
+    for key in requested:
+        spec = LOCAL_MODELS[key]
+        items += [(f"https://huggingface.co/{spec.repo}/resolve/{spec.revision}/{f}",
+                   CACHE / spec.cache_dir / f) for f in spec.files]
     with ThreadPoolExecutor(5) as pool:
         list(pool.map(fetch, items))

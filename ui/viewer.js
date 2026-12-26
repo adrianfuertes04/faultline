@@ -87,8 +87,9 @@ function choose(i,s=strategy,a){
 function move(delta){
   if(document.body.classList.contains('runnerPage'))return;
   if(suiteView){
+    const active = typeof suiteRuns !== 'undefined' ? suiteRuns[suiteStrategy] : suites[suiteStrategy];
     const next=suiteIndex+delta;
-    if(next>=0&&next<suites[suiteStrategy].scenarios.length)chooseSuite(next);
+    if(active&&next>=0&&next<active.scenarios.length)chooseSuite(next);
     return;
   }
   const i=(dbt?stage:index)+delta;
