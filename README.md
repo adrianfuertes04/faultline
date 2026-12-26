@@ -1,6 +1,6 @@
 # Faultline
 
-[Explore the recorded runs](https://adrianfuertes04.github.io/faultline/) · [Evaluation code](grader.py) · [Test workflow](https://github.com/adrianfuertes04/faultline/actions/workflows/test.yml)
+[SQL benchmark](https://adrianfuertes04.github.io/faultline/) · [Interactive dbt incident](https://adrianfuertes04.github.io/faultline/#checkout) · [Test workflow](https://github.com/adrianfuertes04/faultline/actions/workflows/test.yml)
 
 **Can a local coding model repair a metric that runs successfully but gives the wrong answer?**
 

@@ -8,5 +8,8 @@ if __name__ == "__main__":
             for name in ("retry", "profile")]
     source = (ROOT / "viewer.html").read_text(encoding="utf-8")
     payload = json.dumps(runs, separators=(",", ":")).replace("<", "\\u003c")
-    (ROOT / "index.html").write_text(source.replace("/*RUNS*/", payload),
+    checkout = json.loads((ROOT / "examples/checkout.json").read_text(encoding="utf-8"))
+    checkout["source"] = (ROOT / "warehouse/models/channel_revenue.sql").read_text(encoding="utf-8")
+    incident = json.dumps(checkout, separators=(",", ":")).replace("<", "\\u003c")
+    (ROOT / "index.html").write_text(source.replace("/*RUNS*/", payload).replace("/*CHECKOUT*/", incident),
                                     encoding="utf-8", newline="\n")
