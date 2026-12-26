@@ -1,0 +1,6 @@
+name: checkout
+version: '1.0.0'
+profile: checkout
+models:
+  checkout:
+    +materialized: table

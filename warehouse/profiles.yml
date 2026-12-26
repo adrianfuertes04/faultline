@@ -1,0 +1,7 @@
+checkout:
+  target: lab
+  outputs:
+    lab:
+      type: duckdb
+      path: lab.duckdb
+      threads: 2

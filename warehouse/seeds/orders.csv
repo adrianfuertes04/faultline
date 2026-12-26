@@ -1,0 +1,7 @@
+order_id,channel,order_cents
+1,web,12000
+2,web,12000
+3,store,7000
+4,store,5000
+5,mobile,8000
+6,mobile,3500
