@@ -28,6 +28,22 @@ The first proposal groups by order as well as channel. dbt rejects it. A checkou
 
 This is a guided repair for one known failure pattern. The retry strategy was refined during development, and the two recorded generations were collected separately. This fixture is excluded from the 12-case benchmark.
 
+### How the agent decides
+
+The LangGraph workflow uses the same verification steps for recorded and live proposals. A healthy model exits before loading the LLM. A SQL validation error, exhausted retry budget or failed holdout stops the run without writing a patch. Successful runs record the executed nodes in `runs/checkout.json`.
+
+```mermaid
+flowchart LR
+    D[Run dbt] -->|healthy| N[No change]
+    D -->|failed checks| P[Propose SQL]
+    P --> V[Validate SQL]
+    V --> T[Rebuild and test]
+    T -->|fanout evidence · once| R[Retry payments only]
+    R --> V
+    T -->|pass| H[Test unseen inputs]
+    H -->|pass| A[Patch for review]
+```
+
 ## A silent bug you can reproduce
 
 Case 07 asks for trips in the interval [5, 10) miles. A SQL BETWEEN includes both endpoints. For vendor 1 in January this produces 56,439 trips instead of 55,543. The first proposed fix switches the upper bound to 9, losing valid fractional distances. The second strategy sees that miles is a DOUBLE and produces the correct open upper bound. The proposal matches every vendor in both months.

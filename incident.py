@@ -7,6 +7,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+from typing import TypedDict
 
 import duckdb
 import sqlglot
@@ -134,40 +135,95 @@ Keep negative values. No filters. No joins."""}
     ]
 
 
-def investigate(project, propose):
+class RepairState(TypedDict, total=False):
+    source: str
+    before: dict
+    attempts: list
+    proposal: dict
+    candidate: str
+    after: dict
+    holdout: dict
+    report: dict
+
+
+def repair_graph(project, propose):
+    """Compile the dbt repair policy. The caller supplies a disposable checkout."""
+    from langgraph.graph import END, START, StateGraph
+
     path = project / MODEL
-    source = path.read_text(encoding="utf-8")
-    before = build(project)
-    if not before["affected"]:
-        return {"status": "no_change", "before": before}
-    attempts = []
-    prompt = messages(source, before)
-    for attempt in range(2):
-        proposal = propose(prompt)
-        sql = proposal["sql"]
-        if attempt:
-            sql = source.replace("{{ ref('orders') }}", "orders").replace(
+    graph = StateGraph(RepairState)
+
+    def diagnose(state):
+        return {"source": path.read_text(encoding="utf-8"), "before": build(project)}
+
+    def predict(state):
+        prompt = (retry_messages(state["after"]) if state["attempts"]
+                  else messages(state["source"], state["before"]))
+        return {"proposal": propose(prompt)}
+
+    def validate(state):
+        sql = state["proposal"]["sql"]
+        if state["attempts"]:
+            sql = state["source"].replace("{{ ref('orders') }}", "orders").replace(
                 "{{ ref('payments') }}", f"({sql})")
-        candidate = as_model(sql)
-        path.write_text(candidate, encoding="utf-8", newline="\n")
+        return {"candidate": as_model(sql)}
+
+    def verify(state):
+        path.write_text(state["candidate"], encoding="utf-8", newline="\n")
         after = build(project)
-        attempts.append(dict(scope="payments" if attempt else "full_model", proposal=proposal, result=after))
-        if not after["affected"]:
-            break
-        if not supports_rollup(before):
-            break
-        prompt = retry_messages(after)
-    if after["affected"]:
-        raise RuntimeError(f"Repair failed initial checks: {after}")
-    holdout(project)
-    unseen = build(project)
-    if unseen["affected"]:
-        raise RuntimeError(f"Repair failed holdout: {unseen}")
-    patch = "".join(difflib.unified_diff(
-        source.splitlines(True), candidate.splitlines(True),
-        "a/warehouse/" + MODEL.as_posix(), "b/warehouse/" + MODEL.as_posix()))
-    return dict(status="review", before=before, attempts=attempts, after=after,
-                holdout=unseen, patch=patch)
+        attempt = dict(scope="payments" if state["attempts"] else "full_model",
+                       proposal=state["proposal"], result=after)
+        return {"after": after, "attempts": [*state["attempts"], attempt]}
+
+    def route_result(state):
+        if not state["after"]["affected"]:
+            return "holdout_check"
+        if len(state["attempts"]) == 1 and supports_rollup(state["before"]):
+            return "guided_retry"
+        raise RuntimeError(f"Repair failed initial checks: {state['after']}")
+
+    def holdout_check(state):
+        holdout(project)
+        unseen = build(project)
+        if unseen["affected"]:
+            raise RuntimeError(f"Repair failed holdout: {unseen}")
+        return {"holdout": unseen}
+
+    def review(state):
+        patch = "".join(difflib.unified_diff(
+            state["source"].splitlines(True), state["candidate"].splitlines(True),
+            "a/warehouse/" + MODEL.as_posix(), "b/warehouse/" + MODEL.as_posix()))
+        return {"report": dict(status="review", before=state["before"], attempts=state["attempts"],
+                               after=state["after"], holdout=state["holdout"], patch=patch)}
+
+    def no_change(state):
+        return {"report": {"status": "no_change", "before": state["before"]}}
+
+    for node in (diagnose, predict, validate, verify, holdout_check, review, no_change):
+        graph.add_node(node.__name__, node)
+    graph.add_node("guided_retry", predict)
+    graph.add_edge(START, "diagnose")
+    graph.add_conditional_edges("diagnose", lambda s: "predict" if s["before"]["affected"] else "no_change",
+                                ["predict", "no_change"])
+    graph.add_edge("predict", "validate")
+    graph.add_edge("guided_retry", "validate")
+    graph.add_edge("validate", "verify")
+    graph.add_conditional_edges("verify", route_result, ["holdout_check", "guided_retry"])
+    graph.add_edge("holdout_check", "review")
+    graph.add_edge("review", END)
+    graph.add_edge("no_change", END)
+    return graph.compile()
+
+
+def investigate(project, propose):
+    workflow = repair_graph(project, propose)
+    trace = []
+    for update in workflow.stream({"attempts": []}, stream_mode="updates"):
+        for node, change in update.items():
+            trace.append(node)
+            if "report" in change:
+                return {**change["report"], "trace": trace}
+    raise RuntimeError("Repair workflow did not reach a decision")
 
 
 def summary(report):
@@ -198,8 +254,12 @@ def run(live):
     (out / "checkout.md").unlink(missing_ok=True)
     if live:
         from run import load
-        generate, meta = load()
+        model = None
         def propose(prompt):
+            nonlocal model
+            if model is None:
+                model = load()
+            generate, meta = model
             answer = dict(**generate(prompt), **meta)
             print(answer["sql"], flush=True)
             return answer

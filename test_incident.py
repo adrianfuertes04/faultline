@@ -1,10 +1,13 @@
 import json
+import importlib.util
 from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
 import incident
+
+graph_test = unittest.skipUnless(importlib.util.find_spec("langgraph"), "install requirements-dbt.txt")
 
 
 class IncidentTests(unittest.TestCase):
@@ -27,12 +30,36 @@ class IncidentTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 incident.as_model(sql)
 
+    @graph_test
     def test_healthy_model_skips_inference(self):
         generate = Mock()
         with patch("incident.build", return_value={"affected": []}):
             report = incident.investigate(incident.PROJECT, generate)
         generate.assert_not_called()
         self.assertEqual(report["status"], "no_change")
+        self.assertEqual(report["trace"], ["diagnose", "no_change"])
+
+    @graph_test
+    def test_invalid_sql_stops_before_execution(self):
+        stub = Mock(return_value={"sql": "SELECT * FROM orders"})
+        with patch("incident.build", return_value={"affected": ["model"]}) as build:
+            with self.assertRaises(ValueError):
+                incident.investigate(incident.PROJECT, stub)
+        build.assert_called_once()
+
+    @graph_test
+    def test_exhausted_budget_stops_before_holdout(self):
+        replay = json.loads(incident.RECORDING.read_text())
+        proposals = Mock(side_effect=[a["proposal"] for a in replay["attempts"]])
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            (project / incident.MODEL).parent.mkdir()
+            (project / incident.MODEL).write_text((incident.PROJECT / incident.MODEL).read_text())
+            with patch("incident.build", return_value=replay["before"]), patch("incident.holdout") as gate:
+                with self.assertRaisesRegex(RuntimeError, "initial checks"):
+                    incident.investigate(project, proposals)
+                gate.assert_not_called()
+        self.assertEqual(proposals.call_count, 2)
 
     def test_model_refs(self):
         proposal = "SELECT o.channel FROM orders o LEFT JOIN payments p ON o.order_id=p.order_id"
@@ -40,6 +67,7 @@ class IncidentTests(unittest.TestCase):
         self.assertIn("{{ ref('orders') }}", model)
         self.assertIn("{{ ref('payments') }}", model)
 
+    @graph_test
     def test_failed_holdout_cannot_produce_a_patch(self):
         before = {"affected": ["model.checkout.channel_revenue"]}
         after = {"affected": []}

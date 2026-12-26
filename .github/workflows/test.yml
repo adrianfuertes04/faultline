@@ -32,6 +32,7 @@ jobs:
           cache: pip
           cache-dependency-path: requirements*.txt
       - run: python -m pip install -r requirements-dbt.txt
+      - run: python -m unittest test_incident -v
       - name: Replay Qwen proposals against both dbt fixtures
         run: |
           python incident.py
