@@ -146,7 +146,7 @@ class RepairState(TypedDict, total=False):
     report: dict
 
 
-def repair_graph(project, propose):
+def repair_graph(project, propose, notify=None):
     """Compile the dbt repair policy. The caller supplies a disposable checkout."""
     from langgraph.graph import END, START, StateGraph
 
@@ -199,9 +199,22 @@ def repair_graph(project, propose):
     def no_change(state):
         return {"report": {"status": "no_change", "before": state["before"]}}
 
+    def observed(name, fn):
+        def step(state):
+            if notify:
+                notify(name, "started", {})
+            update = fn(state)
+            if notify:
+                # Export evidence only. A patch is released after the graph finishes.
+                data = {k: v for k, v in update.items()
+                        if k in {"before", "proposal", "candidate", "after", "holdout"}}
+                notify(name, "finished", data)
+            return update
+        return step
+
     for node in (diagnose, predict, validate, verify, holdout_check, review, no_change):
-        graph.add_node(node.__name__, node)
-    graph.add_node("guided_retry", predict)
+        graph.add_node(node.__name__, observed(node.__name__, node))
+    graph.add_node("guided_retry", observed("guided_retry", predict))
     graph.add_edge(START, "diagnose")
     graph.add_conditional_edges("diagnose", lambda s: "predict" if s["before"]["affected"] else "no_change",
                                 ["predict", "no_change"])
@@ -215,8 +228,8 @@ def repair_graph(project, propose):
     return graph.compile()
 
 
-def investigate(project, propose):
-    workflow = repair_graph(project, propose)
+def investigate(project, propose, notify=None):
+    workflow = repair_graph(project, propose, notify)
     trace = []
     for update in workflow.stream({"attempts": []}, stream_mode="updates"):
         for node, change in update.items():
@@ -245,13 +258,8 @@ def summary(report):
     return "\n".join(rows) + "\n"
 
 
-def run(live):
-    out = ROOT / "runs"
-    out.mkdir(exist_ok=True)
-    patch_file = out / "checkout.patch"
-    patch_file.unlink(missing_ok=True)
-    (out / "checkout.json").unlink(missing_ok=True)
-    (out / "checkout.md").unlink(missing_ok=True)
+def execute(live, notify=None):
+    """Run one isolated checkout without sharing output files with other clients."""
     if live:
         from run import load
         model = None
@@ -261,7 +269,6 @@ def run(live):
                 model = load()
             generate, meta = model
             answer = dict(**generate(prompt), **meta)
-            print(answer["sql"], flush=True)
             return answer
     else:
         saved = iter(json.loads(RECORDING.read_text(encoding="utf-8"))["attempts"])
@@ -272,7 +279,17 @@ def run(live):
         project = Path(tmp) / "checkout"
         shutil.copytree(PROJECT, project, ignore=shutil.ignore_patterns(
             "target", "logs", "*.duckdb*", ".user.yml", "dbt_packages"))
-        report = investigate(project, propose)
+        return investigate(project, propose, notify)
+
+
+def run(live):
+    out = ROOT / "runs"
+    out.mkdir(exist_ok=True)
+    patch_file = out / "checkout.patch"
+    patch_file.unlink(missing_ok=True)
+    (out / "checkout.json").unlink(missing_ok=True)
+    (out / "checkout.md").unlink(missing_ok=True)
+    report = execute(live)
     (out / "checkout.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     (out / "checkout.md").write_text(summary(report), encoding="utf-8")
     if report["status"] == "review":

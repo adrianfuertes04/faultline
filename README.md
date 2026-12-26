@@ -10,6 +10,26 @@ I tested two repair strategies on 12 hand-written SQL bugs and 5,972,150 public 
 
 ![Faultline trace explorer showing a verified fix for a half-open interval](trace.png)
 
+## Run locally
+
+Use Python 3.12 and an activated virtual environment. From the repository root, run
+
+```sh
+python -m pip install -r requirements-api.txt
+python server.py
+```
+
+Open [the local runner](http://127.0.0.1:8731/#runner). **Replay** uses the stored SQL proposals and runs dbt again in a temporary project. For **live inference**, install the [model dependencies](requirements-model.txt) and run `python fetch.py --model` before starting the server. No hosted model or API key is required.
+
+The API binds to loopback. Keep it local, with a single process per database. It accepts only the bundled checkout fixture and one job at a time. Restarting marks unfinished jobs as interrupted. The default history file is `runs/history.sqlite3`. To persist in PostgreSQL, set `FAULTLINE_DATABASE_URL` to a SQLAlchemy `postgresql+psycopg` URL for a dedicated database before startup. The server creates the `faultline_runs` table.
+
+- `POST /api/runs` starts a run with JSON `{"mode":"replay"}` or `{"mode":"live"}` and the header `X-Faultline: local`.
+- `GET /api/runs` returns the last 50 runs and local capabilities.
+- `GET /api/runs/{id}` returns the execution events and final report.
+- `GET /api/runs/{id}/patch` serves only a verified review patch.
+
+Run `python check_api.py` for the SQLite integration tests. CI also runs them on an ephemeral PostgreSQL database.
+
 ## Try a dbt incident locally
 
 The [checkout warehouse](warehouse/) is a separate, synthetic example. Split payments inflate bookings by 40% while paid totals remain correct. [Faultline](incident.py) reads dbt test results and model dependencies, tries a repair in a temporary project and produces a Git patch for review only after two sets of checks.
