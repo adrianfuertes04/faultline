@@ -97,7 +97,7 @@ jobs:
           cache-dependency-path: requirements*.txt
       - run: python -m pip install -r requirements-dbt.txt
       - run: python -m unittest test_scenarios -v
-      - name: Replay 6-scenario dbt evaluation suite
+      - name: Replay 10-scenario dbt evaluation suite
         run: |
           python scenarios.py
           cat runs/suite.md >> "$GITHUB_STEP_SUMMARY"
@@ -108,6 +108,21 @@ jobs:
             runs/suite.json
             runs/suite.md
           if-no-files-found: error
+  benchmark-and-rca:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: python -m pip install -r requirements-dbt.txt -r requirements-mcp.txt
+      - name: Verify 64-scenario train/test benchmark oracles
+        run: python benchmark_suite.py --summary --verify-oracles
+      - name: Run benchmark and multi-layer DAG RCA tests
+        run: python -m unittest test_benchmark_suite test_rca -v
   docker:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -117,7 +132,7 @@ jobs:
       - run: docker build -t faultline:ci .
   publish:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [test, checkout-incident, dbt-eval-suite, review-tools, api, docker]
+    needs: [test, checkout-incident, dbt-eval-suite, benchmark-and-rca, review-tools, api, docker]
     runs-on: ubuntu-latest
     permissions:
       pages: write

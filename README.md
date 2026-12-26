@@ -119,37 +119,61 @@ python run.py --profile
 
 Each command writes the latest experiment to `runs/latest.json`. Save a copy before running the next experiment to keep both. Committed reports stay unchanged. Local caches, virtual environments and new runs are ignored by Git.
 
-## Multi-scenario dbt evaluation (frozen prompt `v1`)
+## Multi-scenario dbt evaluation & model scaling (frozen prompt `v1`)
 
-To evaluate beyond a single guided fixture, [scenarios.py](scenarios.py) freezes one general prompt (`v1`) across six isolated dbt projects: four distinct pipeline bug classes (`checkout_fanout`, `late_arrivals`, `incremental_backfill`, `refund_leakage`) and two negative controls (`healthy_checkout` and `broken_source`, where an upstream seed violates primary-key uniqueness).
+To evaluate beyond a single guided fixture, [scenarios.py](scenarios.py) freezes one general prompt (`v1`) across ten isolated dbt projects: eight distinct pipeline bug classes (`checkout_fanout`, `late_arrivals`, `incremental_backfill`, `refund_leakage`, `scd2_current_flag`, `soft_deletes`, `ratio_of_sums`, `latest_snapshot`) and two negative controls (`healthy_checkout` and `broken_source`, where an upstream seed violates primary-key uniqueness).
 
-The LangGraph workflow compares **raw dbt diagnostics (`baseline`)** against a generic **SQLGlot AST + DuckDB cardinality analyzer (`diagnosed`)** with zero scenario-specific branches.
+The LangGraph workflow compares **raw dbt diagnostics (`baseline`)** against a generic **SQLGlot AST + DuckDB cardinality analyzer (`diagnosed`)** across three pinned local Qwen2.5-Coder checkpoints (`0.5B`, `1.5B`, `3B`) via [models.py](models.py):
 
-| Strategy | Verified repairs | Safe controls (false edits) | Tokens (in / out) | Decoding time |
-| --- | ---: | ---: | ---: | ---: |
-| [Baseline prompt (`v1`)](examples/suite-baseline.json) | 1 / 4 | 2 / 2 (0 false edits) | 3,407 / 761 | 52.75 s |
-| [AST + cardinality diagnosis (`v1`)](examples/suite.json) | 2 / 4 | 2 / 2 (0 false edits) | 2,566 / 428 | 30.77 s |
+| Model & strategy | Verified repairs | Holdout catches | Safe controls (false edits) | Tokens (in / out) | Decode time | Ref API $/repair |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `Qwen2.5-Coder 1.5B` · [baseline](examples/suite-baseline.json) | 5 / 8 | 0 | 2 / 2 (0 false edits) | 5,019 / 1,236 | 78.46 s | $0.000150 |
+| `Qwen2.5-Coder 0.5B` · diagnosed | 3 / 8 | 0 | 2 / 2 (0 false edits) | 6,551 / 1,050 | 55.01 s | $0.000144 |
+| **`Qwen2.5-Coder 1.5B` · diagnosed** | **7 / 8** | **1** | **2 / 2 (0 false edits)** | **4,332 / 769** | **41.85 s** | **$0.000084** |
+| `Qwen2.5-Coder 3B` · [diagnosed](examples/suite.json) | 7 / 8 | 0 | 2 / 2 (0 false edits) | 4,842 / 1,027 | 86.58 s | $0.000177 |
 
-Two failure modes from the live RTX 4070 run highlight why deterministic verification matters:
+Key findings from the full live RTX 4070 scaling matrix ([examples/scaling.json](examples/scaling.json)):
 
-1. **Holdout gate caught a NULL regression (`checkout_fanout`)**: Qwen2.5-Coder-1.5B fixed the join fanout on Attempt 1 and passed 9 / 9 initial dbt tests, but dropped `COALESCE(..., 0)`. On the unseen holdout dataset, a channel with zero payments (`kiosk`) evaluated to `NULL` instead of `0`. The holdout gate caught the mismatch and withheld the patch.
-2. **Upstream corruption & healthy controls (0 false edits)**: When `orders.csv` contained a duplicate primary key (`broken_source`), dbt failed the source test and skipped downstream models; the graph routed directly to `blocked` with 0 LLM calls. On `healthy_checkout`, it exited at `no_change` with 0 LLM calls.
+1. **Deterministic diagnosis beats brute-force scaling**: adding generic SQLGlot AST + DuckDB cardinality diagnostics lifted `Qwen2.5-Coder 1.5B` from **5/8 to 7/8**, tying `3B` at **< 50% decoding latency** (41.85 s vs 86.58 s) and lower reference API cost per verified repair ($0.000084 vs $0.000177).
+2. **Holdout gate caught a NULL regression (`checkout_fanout`)**: `1.5B` fixed the join fanout and passed 9 / 9 initial dbt tests, but dropped `COALESCE(..., 0)`. On the unseen holdout dataset, a channel with zero payments (`kiosk`) evaluated to `NULL` instead of `0`; the holdout gate caught the mismatch and withheld the patch.
+3. **Upstream corruption & healthy controls (0 false edits)**: across all four runs (`8 / 8` negative controls), `broken_source` routed directly to `blocked` and `healthy_checkout` exited at `no_change`, each with `0` LLM calls.
 
-Replay all six scenarios against real dbt without a GPU:
+Replay all ten scenarios against real dbt without a GPU:
 
 ```sh
 python scenarios.py
 ```
 
-Run live local inference on GPU:
+Run the full live multi-model scaling matrix on GPU (after `python fetch.py --skip-taxi --models qwen-0.5b qwen-3b`):
 
 ```sh
-python scenarios.py --live --strategy diagnosed
+python scenarios.py --scaling-matrix --save-example
 ```
+
+## Paper-scale benchmark with disjoint train/test split (`benchmark_suite.py`)
+
+[benchmark_suite.py](benchmark_suite.py) provides **64 runnable SQL/dbt scenarios** (`44 train` / `20 test`) with **strictly disjoint domains, model names and base tables** across ten silent bug families (`46` repairs) and three hard negative control classes (`18` controls: `control_healthy`, `control_source`, `control_ambiguous`):
+
+- **Fast DuckDB RLVR verifier** (`verify_candidate_duckdb` & `score_trajectory`): enforces a SQLGlot SELECT allowlist in read-only in-memory DuckDB (`enable_external_access = false`) and assigns scalar rewards (`+1.0` verified repair or correct abstention, `+0.2` initial-only repair caught by holdout, `-0.5` broken/failing repair, `-1.0` false edit on any control).
+- **Real dbt parity**: `materialize_dbt_project()` exports any scenario to a real dbt project; all 64/64 oracles pass in [test_benchmark_suite.py](test_benchmark_suite.py).
+
+```sh
+python benchmark_suite.py --summary --verify-oracles
+```
+
+## ML anomaly detection, multi-layer DAG RCA & active MCP tools
+
+- **[anomaly.py](anomaly.py)**: multi-signal ensemble combining a leakage-free rolling EWMA control chart, Modified Z-Score (MAD) and `IsolationForest` (with a deterministic pure-Python fallback), plus `scan_duckdb_metrics()` for warehouse tables.
+- **[rca.py](rca.py)**: parses dbt `manifest.json`/`run_results.json`, traces upstream column lineage with SQLGlot, probes read-only DuckDB layer invariants topologically, and inspects recent git changes. Achieves **5 / 5 (100%) RCA Localization Accuracy** across `int_fanout`, `mart_refund_filter`, `stg_soft_delete`, `raw_source_duplicate` (`block_upstream`) and `healthy` (`no_change`).
+- **[agent_tools.py](agent_tools.py)**: exposes 5 active MCP tools over stdio (`get_dag_lineage`, `query_duckdb_sample`, `inspect_git_history`, `profile_join_cardinality`, `run_dbt_sandbox`) and a LangGraph `run_rca_agent()` workflow that localizes and repairs the earliest culpable layer in an isolated copy.
+
+## Cloud deployment (optional Terraform IaC)
+
+[infra/terraform/](infra/terraform/) provides optional Terraform >= 1.6 modules for GCP Cloud Run v2, Cloud SQL PostgreSQL 16, Secret Manager and Artifact Registry (see [infra/terraform/README.md](infra/terraform/README.md)).
 
 ## Inspect the evidence over MCP
 
-The optional [review server](review_server.py) exposes six read-only tools over standard input and output. It reads the bundled reports, suite recordings and synthetic CSVs. It does not execute user SQL, call a model or change files.
+The optional [review server](review_server.py) exposes seven read-only tools over standard input and output. It reads the bundled reports, suite/scaling recordings and synthetic CSVs. It does not execute user SQL, call a model or change files.
 
 ```sh
 python -m pip install -r requirements-mcp.txt
@@ -164,8 +188,9 @@ The integration test starts a temporary server, calls every tool through an MCP 
 | `inspect_case` | Retrieve the SQL and month-by-month test feedback for one NYC Taxi case. |
 | `trace_duplicate_bookings` | Recompute the checkout overstatement by order from the original seed files. |
 | `inspect_checkout` | Inspect a guided checkout stage and retrieve the review patch at holdout. |
-| `suite_scorecard` | Compare baseline vs AST+cardinality scorecards, false edits and token use across 6 dbt scenarios. |
+| `suite_scorecard` | Compare baseline vs AST+cardinality scorecards, false edits and token use across dbt scenarios. |
 | `inspect_scenario` | Inspect one recorded dbt scenario run, AST findings, holdout checks and telemetry. |
+| `scaling_benchmark` | Compare verified repairs, holdout catches, decoding time and ref API $/repair across models. |
 
 ## Viewer development
 
@@ -173,4 +198,4 @@ Edit `viewer.html` and the files in `ui/`, then run `python render.py`. The outp
 
 ## Next milestone
 
-Add a pluggable multi-model evaluation harness comparing local Qwen2.5-Coder checkpoints (1.5B vs 7B) and hosted API models on the same frozen dbt suite, tracking cost per verified repair alongside holdout pass rate and false-edit rate.
+Train a QLoRA adapter (`Faultline-Coder`) on the 44-scenario `train` split using SFT + DPO over verifiable DuckDB/holdout rewards, evaluate it on the frozen 20-scenario `test` split against base Qwen2.5-Coder models, and ship the OTel + Prometheus + Grafana observability stack, GitHub PR bot and interactive DAG/Pareto/SSE UI.
