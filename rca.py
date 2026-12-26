@@ -492,7 +492,7 @@ def parse_dbt_dag(project_dir: str | Path) -> dict[str, Any]:
             "name": name,
             "resource_type": rtype,
             "layer": _infer_layer(name, rtype),
-            "path": meta.get("original_file_path", ""),
+            "path": meta.get("original_file_path", "").replace("\\", "/"),
             "status": status,
             "exec_status": exec_status,
             "depends_on": deps,
@@ -1150,6 +1150,7 @@ def evaluate_rca_localization() -> dict[str, Any]:
                 "evidence": rca["evidence"],
                 "column_lineage": rca["column_lineage"],
                 "dag_graph": rca["dag_graph"],
+                "invariants": rca["invariants"],
             })
 
     total = len(FAULT_MODES)
@@ -1159,3 +1160,25 @@ def evaluate_rca_localization() -> dict[str, Any]:
         "accuracy": round(correct / total, 4) if total else 0.0,
         "cases": cases,
     }
+
+
+def main(argv: list[str] | None = None) -> int:
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Run multi-layer dbt DAG root cause localization.")
+    parser.add_argument("--output", help="Write JSON evaluation report to this path.")
+    args = parser.parse_args(argv)
+
+    summary = evaluate_rca_localization()
+    rendered = json.dumps(summary, indent=2) + "\n"
+    if args.output:
+        out = Path(args.output)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(rendered, encoding="utf-8", newline="\n")
+    else:
+        print(rendered, end="")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

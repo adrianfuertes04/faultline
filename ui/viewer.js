@@ -34,7 +34,7 @@ const stages = [
  ['Guided repair',checkout.after,fixed,'Aggregate payments before joining','A rule narrows the retry to the payments subquery. Each order now joins to a single total, including refunds. Unpaid orders stay in the report.'],
  ['Holdout',checkout.holdout,fixed,'Verified on a second dataset','The same SQL passes on four new orders, including equal amounts, a refund, three installments and a channel without payments.']
 ];
-let dbt=false, suiteView=false, index=6, strategy=1, attempt=1, stage=0, tab=0, mode=0, toast;
+let dbt=false, suiteView=false, rcaView=false, index=6, strategy=1, attempt=1, stage=0, tab=0, mode=0, toast;
 const current = ()=>runs[strategy].cases[index];
 const passed = a=>a.passed && a.holdout;
 const testCount = r=>Object.values(r.tests).filter(v=>v===0).length;
@@ -42,11 +42,13 @@ function route(){
   const [page,id,s,a]=location.hash.slice(1).split('/');
   const runnerPage=page==='runner'||(!page && localServer);
   suiteView=page==='suite';
+  rcaView=page==='rca';
   stopTracking();
   document.body.classList.toggle('runnerPage',runnerPage);
   $('rail').classList.remove('open');
   $('runLink').setAttribute('aria-current',runnerPage?'page':'false');
   $('suiteLink').setAttribute('aria-current',suiteView?'page':'false');
+  if($('rcaLink'))$('rcaLink').setAttribute('aria-current',rcaView?'page':'false');
   $('runStatus').textContent='Recorded runs';
   dbt=page==='checkout';
   if(runnerPage){
@@ -59,6 +61,12 @@ function route(){
     $('benchLink').setAttribute('aria-current','false');
     $('dbtLink').setAttribute('aria-current','false');
     openSuite(id,s);
+    return;
+  }
+  if(rcaView){
+    $('benchLink').setAttribute('aria-current','false');
+    $('dbtLink').setAttribute('aria-current','false');
+    openRca(id,s);
     return;
   }
   if(dbt){
@@ -90,6 +98,11 @@ function move(delta){
     const active = typeof suiteRuns !== 'undefined' ? suiteRuns[suiteStrategy] : suites[suiteStrategy];
     const next=suiteIndex+delta;
     if(active&&next>=0&&next<active.scenarios.length)chooseSuite(next);
+    return;
+  }
+  if(rcaView){
+    const next=rcaIndex+delta;
+    if(typeof rcaCases !== 'undefined' && next>=0 && next<rcaCases.length)chooseRca(next);
     return;
   }
   const i=(dbt?stage:index)+delta;

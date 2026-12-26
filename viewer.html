@@ -13,7 +13,7 @@
   <a class="brand" href="#benchmark" aria-label="Faultline home">
     <svg viewBox="0 0 34 32" width="32" height="32" fill="currentColor" aria-hidden="true"><path d="M0 29 10 3h7L7 29zm11 0 6-16h7l-6 16zm8-20 2-6h13l-2 6z"/></svg>Faultline
   </a>
-  <nav><a href="#benchmark" id="benchLink">SQL benchmark</a><a href="#checkout" id="dbtLink">dbt incident</a><a href="#suite" id="suiteLink">Eval suite</a><a href="#runner" id="runLink">Agent runs</a></nav>
+  <nav><a href="#benchmark" id="benchLink">SQL benchmark</a><a href="#checkout" id="dbtLink">dbt incident</a><a href="#suite" id="suiteLink">Eval suite</a><a href="#rca" id="rcaLink">DAG &amp; RCA</a><a href="#runner" id="runLink">Agent runs</a></nav>
   <div class="tools">
     <button id="info" aria-label="Methodology"><i data-icon="book"></i><span>Methodology</span></button>
     <a class="github" href="https://github.com/adrianfuertes04/faultline" aria-label="View on GitHub"><i data-icon="github"></i> GitHub <i data-icon="external"></i></a>
@@ -44,6 +44,8 @@
   <p>A separate synthetic checkout project tests a one-to-many join. A rule guides the second generation after dbt rejects the first. Both proposals were recorded separately. A verified patch still needs human review.</p>
   <h3>dbt Eval Suite</h3>
   <p>Frozen prompt v1 evaluated across up to 10 dbt scenarios (8 distinct SQL failure classes + 2 negative controls: healthy model and upstream source corruption) and multiple local Qwen2.5-Coder checkpoints (0.5B, 1.5B, 3B), comparing raw dbt feedback against generic SQLGlot AST &amp; DuckDB cardinality diagnosis. Tracks verified repairs, unseen holdout catches, 0 false edits, tokens, decoding latency and reference serverless API cost per repair.</p>
+  <h3>DAG &amp; RCA</h3>
+  <p>Multi-layer dbt DAG root cause analysis across 6 nodes (raw → staging → intermediate → mart). Combines dbt manifest/test topology, SQLGlot column lineage, DuckDB layer invariant probes, and AST anti-pattern checks to pinpoint the earliest diverging model or block upstream source corruption with 0 false edits.</p>
   <h3>Agent runs</h3>
   <p>The published trace records a full local run, including model loading and dbt builds. The local server can replay saved proposals or generate new SQL for any bundled scenario, and exports OpenTelemetry OTLP traces.</p>
   <h3>Keyboard</h3>
@@ -51,8 +53,9 @@
   <a href="https://github.com/adrianfuertes04/faultline#reproduce">Reproduce the benchmark ↗</a>
 </dialog>
 <div id="notice" role="status"></div>
-<script>const runs=/*RUNS*/;const checkout=/*CHECKOUT*/;const sample=/*SAMPLE*/;const suites=/*SUITES*/;const scaling=/*SCALING*/;</script>
+<script>const runs=/*RUNS*/;const checkout=/*CHECKOUT*/;const sample=/*SAMPLE*/;const suites=/*SUITES*/;const scaling=/*SCALING*/;const rcaDemo=/*RCA_DEMO*/;</script>
 <script>/*SUITE*/</script>
+<script>/*RCA*/</script>
 <script>/*RUNNER*/</script>
 <script>/*JS*/</script>
 </body></html>

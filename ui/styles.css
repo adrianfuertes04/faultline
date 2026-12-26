@@ -156,6 +156,43 @@ p{color:#b4b6bf;line-height:1.58;margin:10px 0}
 .chartRow{cursor:pointer}
 .chartRow:hover .rowBg{fill:#1b1c21}
 .chartRow:focus-visible{outline:none}
+.paretoWrap{border-top:1px solid var(--line);padding:12px 14px 10px;background:var(--well)}
+.paretoHead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.paretoTitle{font-size:12px;font-weight:560;color:var(--text);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.paretoTitle small{font-weight:400}
+.paretoToggle button{padding:4px 9px;font-size:11px}
+.paretoChart{display:block;width:100%;height:auto}
+.paretoDot{cursor:pointer}
+.paretoDot:focus-visible{outline:none}
+.rcaDagPanel{border:1px solid var(--light);border-radius:8px;background:var(--well);overflow:hidden;margin:10px 0 4px}
+.rcaLegend{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font:11px var(--mono);color:var(--muted)}
+.rcaLegend span{display:inline-flex;align-items:center;gap:5px}
+.rcaLegend i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.rcaDagWrap{padding:12px 14px 10px;background:var(--well)}
+.rcaDag{display:block;width:100%;height:auto}
+.rcaNode{cursor:pointer}
+.rcaNode:focus-visible{outline:none}
+.rcaNodeCard{margin-top:14px;border:1px solid var(--light);border-radius:8px;background:var(--well);overflow:hidden}
+.rcaBadge{font:11px var(--mono);padding:3px 8px;border-radius:4px;border:1px solid var(--line);background:var(--bar)}
+.rcaStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:14px 15px;border-bottom:1px solid var(--line)}
+.rcaStats div{display:grid;gap:4px}
+.rcaStats span{font-size:11px;color:var(--dim)}
+.rcaStats strong{font:500 13px var(--mono);color:var(--text)}
+.rcaStats strong.bad{color:var(--bad)}
+.rcaMetaRow{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;padding:9px 15px;border-bottom:1px solid #222328;font-size:12px;color:var(--muted)}
+.rcaMetaRow:last-child{border-bottom:none}
+.rcaMetaRow code{font:11.5px var(--mono);color:#d7d9e0;overflow-wrap:anywhere}
+.rcaMetaRow code.good{color:var(--good)}
+.rcaMetaRow code.bad{color:var(--bad)}
+.rcaLineageChain{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:12px 2px 4px}
+.rcaLineageArrow{color:var(--dim);font:12px var(--mono)}
+.rcaLineageChip{padding:5px 9px;border:1px solid var(--line);border-radius:5px;background:var(--well);font:12px var(--mono);color:var(--text)}
+.rcaLineageChip small{color:var(--dim)}
+.rcaLineageChip:hover{border-color:#575962;background:#1d1e23}
+.rcaLineageChip.active{border-color:var(--brand);background:#251a15;color:white}
+.rcaEvidenceList{margin:10px 0 4px;padding-left:18px;color:#c7c9d2;line-height:1.6;font-size:13px}
+.rcaEvidenceList li{margin-bottom:4px;overflow-wrap:anywhere}
+.rcaMeter{gap:4px}
 .telemetryPills{display:flex;gap:8px;flex-wrap:wrap;font:11.5px var(--mono);color:var(--muted)}
 .telemetryPills span{padding:6px 9px;border:1px solid var(--line);border-radius:5px;background:var(--well)}
 .diagBox{border:1px solid #4d3528;background:#1d1714;border-radius:7px;padding:12px 15px;margin:0 0 14px;font-size:12.5px;color:#e5d3c8}
@@ -252,6 +289,11 @@ dialog a{color:var(--brand)}
  .scalingTable th,.scalingTable td{padding:8px 9px;font-size:11.5px}
  .scalingTable .numCell{font-size:11px}
  .scalingChartWrap{padding:10px 8px 8px}
+ .paretoWrap{padding:10px 8px 8px}
+ .paretoToggle{width:auto}
+ .rcaDagWrap{padding:8px 6px}
+ .rcaStats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:11px 12px}
+ .rcaLegend{gap:8px;font-size:10px}
  .pick{max-width:100%;width:100%}
  .tries{gap:6px}
  .tries button{font-size:11px;padding:7px 9px}

@@ -64,6 +64,13 @@ def verify(page):
         chart_box = page.locator(".scalingChart").bounding_box()
         assert chart_box and chart_box["width"] > 0 and chart_box["height"] > 0, (width, chart_box)
         assert chart_box["width"] <= width, (width, chart_box)
+        pareto_box = page.locator(".paretoChart").bounding_box()
+        assert pareto_box and pareto_box["width"] > 0 and pareto_box["height"] > 0, (width, pareto_box)
+        assert pareto_box["width"] <= width, (width, pareto_box)
+        page.locator("[data-paxis='usd']").click()
+        assert page.locator("[data-paxis='usd'][aria-pressed='true']").count() == 1
+        assert page.evaluate("document.body.scrollWidth <= innerWidth"), (width, "pareto-usd")
+        page.locator("[data-paxis='decode']").click()
         n_scenarios = page.locator("#suiteList .case").count()
         assert n_scenarios in (6, 10), (width, n_scenarios)
         assert page.locator(".suiteMeter").first.locator("span").count() == n_scenarios
@@ -85,6 +92,32 @@ def verify(page):
                 page.locator("[data-stab]").nth(tab).click()
                 assert page.locator("#suiteOutput").inner_text().strip()
                 assert page.evaluate("document.body.scrollWidth <= innerWidth"), (width, s_hash, tab)
+        # Interactive DAG & RCA explorer (#rca)
+        page.locator("#rcaLink").click()
+        page.locator("#path .id", has_text="RCA-01").wait_for()
+        dag_box = page.locator(".rcaDag").bounding_box()
+        assert dag_box and dag_box["width"] > 0 and dag_box["height"] > 0, (width, dag_box)
+        assert dag_box["width"] <= width, (width, dag_box)
+        assert page.locator("#rcaDagHost [data-node]").count() == 6, (width, "rca-nodes")
+        assert page.evaluate("document.body.scrollWidth <= innerWidth"), (width, "rca-initial")
+        # Click an SVG node and verify inspector updates cleanly.
+        page.locator("#rcaDagHost [data-node='mart_daily_revenue']").click()
+        assert page.locator("#rcaDagHost [data-node='mart_daily_revenue'][aria-pressed='true']").count() == 1
+        assert "mart_daily_revenue" in page.locator("#rcaOutput").inner_text()
+        assert page.evaluate("document.body.scrollWidth <= innerWidth"), (width, "rca-node-click")
+        # Switch tabs (PR Bot preview + SQL diff & checks)
+        for rtab in [1, 2, 0]:
+            page.locator(f"[data-rtab='{rtab}']").click()
+            assert page.locator("#rcaOutput").inner_text().strip()
+            assert page.evaluate("document.body.scrollWidth <= innerWidth"), (width, "rca-tab", rtab)
+        # Switch RCA fault cases (upstream blocked + healthy)
+        for fault, expected_id in [("raw_source_duplicate", "RCA-04"), ("healthy", "RCA-05")]:
+            page.goto(url + "#rca/" + fault)
+            page.locator("#path .id", has_text=expected_id).wait_for()
+            assert page.locator("#rcaDagHost [data-node]").count() == 6
+            page.locator("[data-rtab='1']").click()
+            assert "```mermaid" in page.locator("#rcaOutput").inner_text()
+            assert page.evaluate("document.body.scrollWidth <= innerWidth"), (width, "rca-case", fault)
     assert not errors, errors
 
 

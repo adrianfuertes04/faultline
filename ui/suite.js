@@ -3,7 +3,7 @@ const suiteRuns = (typeof scaling !== 'undefined' && scaling && Array.isArray(sc
   ? scaling.runs
   : suites;
 
-let suiteIndex = 0, suiteStrategy = suiteRuns.length - 1, suiteMode = 0, suiteTab = 0;
+let suiteIndex = 0, suiteStrategy = suiteRuns.length - 1, suiteMode = 0, suiteTab = 0, paretoAxis = 'decode';
 
 const suiteLabels = {review:'Verified', no_change:'No change', blocked:'Blocked', failed:'Failed'};
 const suiteModelFiles = {
@@ -261,6 +261,106 @@ function renderScalingChart(){
   '</div>';
 }
 
+function suiteRunTotalUsd(run){
+  const sc = (run && run.scorecard) || {};
+  if(sc.ref_api_usd != null) return Number(sc.ref_api_usd);
+  const [inR, outR] = suiteRefRates[suiteRunModelKey(run)] || [0.10, 0.20];
+  return ((sc.total_prompt_tokens || 0) * inR + (sc.total_completion_tokens || 0) * outR) / 1e6;
+}
+
+function suiteRunIsRlvr(run, idx){
+  const s = (suiteRunStrategy(run, idx) + ' ' + suiteRunModelKey(run) + ' ' + suiteRunModelLabel(run)).toLowerCase();
+  return /rlvr|grpo|lora|sft|finetune|fine-tune/.test(s);
+}
+
+function renderParetoChart(){
+  const W = 720, H = 228;
+  const padL = 56, padR = 28, padT = 28, padB = 38;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+  const useUsd = paretoAxis === 'usd';
+
+  const maxY = Math.max(1, ...suiteRuns.map(r => r.scorecard.repairs_total || 8));
+  const points = suiteRuns.map((run, idx) => {
+    const sc = run.scorecard;
+    const isBase = suiteRunStrategy(run, idx) === 'baseline';
+    const isRlvr = suiteRunIsRlvr(run, idx);
+    const xVal = useUsd ? suiteRunTotalUsd(run) : ((sc.total_decoding_ms || 0) / 1000);
+    const yVal = sc.repairs_verified || 0;
+    const shortLbl = suiteRunShortModel(run) + (isRlvr ? ' RLVR' : isBase ? ' Base' : ' Diag');
+    return { idx, run, sc, isBase, isRlvr, xVal, yVal, shortLbl };
+  });
+
+  const rawMaxX = Math.max(useUsd ? 0.0005 : 10, ...points.map(p => p.xVal));
+  const niceMaxX = useUsd
+    ? Math.ceil((rawMaxX * 1.15) * 2000) / 2000
+    : Math.ceil((rawMaxX * 1.12) / 10) * 10;
+
+  const toX = v => padL + Math.max(0, Math.min(1, v / niceMaxX)) * plotW;
+  const toY = v => padT + plotH - Math.max(0, Math.min(1, v / maxY)) * plotH;
+
+  // Compute Pareto-optimal frontier: maximize verified repairs (y), minimize latency/cost (x).
+  const frontier = points
+    .filter(p => !points.some(q => q.yVal >= p.yVal && q.xVal <= p.xVal && (q.yVal > p.yVal || q.xVal < p.xVal)))
+    .sort((a, b) => a.xVal - b.xVal || a.yVal - b.yVal);
+
+  const frontierIds = new Set(frontier.map(p => p.idx));
+  const frontierPath = frontier.length >= 2
+    ? '<polyline fill="none" stroke="#ff8552" stroke-width="1.8" stroke-dasharray="5 4" points="' +
+      frontier.map(p => toX(p.xVal).toFixed(1) + ',' + toY(p.yVal).toFixed(1)).join(' ') + '"/>'
+    : '';
+
+  const yTicks = [0, Math.round(maxY / 2), maxY];
+  const yGrid = yTicks.map(v => {
+    const py = toY(v).toFixed(1);
+    return '<line x1="' + padL + '" y1="' + py + '" x2="' + (W - padR) + '" y2="' + py + '" stroke="#24252a" stroke-width="1"' + (v > 0 && v < maxY ? ' stroke-dasharray="2 3"' : '') + '/>' +
+      '<text x="' + (padL - 8) + '" y="' + (+py + 3.5) + '" text-anchor="end" fill="#898b95" font-size="10" font-family="GeistMono,monospace">' + v + '/' + maxY + '</text>';
+  }).join('');
+
+  const xTicks = [0, niceMaxX / 2, niceMaxX];
+  const xGrid = xTicks.map((v, i) => {
+    const px = toX(v).toFixed(1);
+    const lbl = useUsd ? '$' + v.toFixed(4) : Math.round(v) + 's';
+    const anchor = i === 0 ? 'start' : i === 2 ? 'end' : 'middle';
+    return '<line x1="' + px + '" y1="' + padT + '" x2="' + px + '" y2="' + (padT + plotH) + '" stroke="#24252a" stroke-width="1"' + (i === 1 ? ' stroke-dasharray="2 3"' : '') + '/>' +
+      '<text x="' + px + '" y="' + (H - 16) + '" text-anchor="' + anchor + '" fill="#898b95" font-size="10" font-family="GeistMono,monospace">' + lbl + '</text>';
+  }).join('');
+
+  const dotsSvg = points.map((p, i) => {
+    const cx = toX(p.xVal);
+    const cy = toY(p.yVal);
+    const active = p.idx === suiteStrategy;
+    const onFrontier = frontierIds.has(p.idx);
+    const fill = p.isRlvr ? '#67ce9d' : p.isBase ? '#8e95a5' : '#ff8552';
+    const nearRight = cx > W - padR - 95;
+    const nearTop = cy < padT + 20;
+    const tx = nearRight ? cx - 10 : cx + 10;
+    const ty = nearTop ? cy + 15 : cy - 8;
+    const anchor = nearRight ? 'end' : 'start';
+    const valStr = useUsd ? formatRefUsd(p.xVal) : p.xVal.toFixed(1) + 's';
+    return '<g class="paretoDot' + (active ? ' active' : '') + '" data-srun="' + p.idx + '" tabindex="0" role="button" aria-label="' + esc(p.shortLbl + ': ' + p.yVal + '/' + maxY + ' verified, ' + valStr) + '">' +
+      (active ? '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="10" fill="none" stroke="#f1f1f2" stroke-width="1.3" stroke-opacity="0.7"/>' : '') +
+      '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + (active ? '6.2' : onFrontier ? '5.4' : '4.5') + '" fill="' + fill + '" stroke="' + (onFrontier ? '#f1f1f2' : '#101113') + '" stroke-width="' + (onFrontier ? '1.4' : '1.2') + '"/>' +
+      '<text x="' + tx.toFixed(1) + '" y="' + ty.toFixed(1) + '" text-anchor="' + anchor + '" fill="' + (active ? '#f1f1f2' : '#c4c6cf') + '" font-size="10.5" font-weight="' + (active ? '580' : '450') + '" font-family="GeistMono,monospace">' + esc(p.shortLbl) + ' (' + p.yVal + '/' + maxY + ')</text>' +
+    '</g>';
+  }).join('');
+
+  return '<div class="paretoWrap">' +
+    '<div class="paretoHead">' +
+      '<span class="paretoTitle">Pareto Frontier <small>Verified repairs vs ' + (useUsd ? 'Ref API USD' : 'Decoding latency') + '</small></span>' +
+      '<div class="segments paretoToggle">' +
+        '<button data-paxis="decode"' + selected(!useUsd) + '>Decode time (s)</button>' +
+        '<button data-paxis="usd"' + selected(useUsd) + '>Ref USD ($)</button>' +
+      '</div>' +
+    '</div>' +
+    '<svg class="paretoChart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Pareto frontier scatter plot of verified repairs versus ' + (useUsd ? 'reference API USD' : 'decoding time') + '">' +
+      '<text x="' + (padL + 6) + '" y="' + (padT + 13) + '" fill="#67ce9d" font-size="9.5" font-family="GeistMono,monospace" opacity="0.8">↖ Pareto optimal (higher repair, lower ' + (useUsd ? 'cost' : 'latency') + ')</text>' +
+      yGrid + xGrid + frontierPath + dotsSvg +
+      '<text x="' + (padL + plotW / 2) + '" y="' + (H - 3) + '" text-anchor="middle" fill="#898b95" font-size="10">' + (useUsd ? 'Reference serverless API cost (USD)' : 'Total decoding latency (seconds)') + '</text>' +
+    '</svg>' +
+  '</div>';
+}
+
 function renderScalingPanel(){
   const activeSc = suiteRuns[suiteStrategy].scorecard;
   const totalScenarios = suiteRuns[suiteStrategy].scenarios.length;
@@ -305,6 +405,7 @@ function renderScalingPanel(){
       '<th class="numCell" title="Reference serverless API USD per verified repair">Ref $/repair</th>' +
     '</tr></thead><tbody>' + rowsHtml + '</tbody></table></div>' +
     renderScalingChart() +
+    renderParetoChart() +
   '</section>';
 }
 
@@ -431,6 +532,7 @@ function renderSuiteDetail(){
     '<div id="suiteOutput"></div>';
 
   document.querySelectorAll('[data-sstrat]').forEach(b => b.onclick = () => chooseSuite(suiteIndex, +b.dataset.sstrat));
+  document.querySelectorAll('[data-paxis]').forEach(b => b.onclick = () => { paretoAxis = b.dataset.paxis; renderSuiteDetail(); });
   document.querySelectorAll('[data-srun]').forEach(el => {
     const pick = () => chooseSuite(suiteIndex, +el.dataset.srun);
     el.onclick = pick;

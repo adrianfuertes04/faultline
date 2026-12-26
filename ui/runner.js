@@ -7,11 +7,16 @@ const nodeLabels = {
   blocked:'Blocked (source)', failed:'Failed'
 };
 const outcomes = {review:'Verified', no_change:'No change', blocked:'Blocked', failed:'Failed', interrupted:'Interrupted', running:'Running'};
-let generation=0, refreshTimer, chosenStep=null, lastRun, selectedScenario='checkout', selectedModel='qwen-1.5b';
+let generation=0, refreshTimer, eventSource=null, chosenStep=null, lastRun, selectedScenario='checkout', selectedModel='qwen-1.5b';
 function stopTracking(){
   generation++;
   clearTimeout(refreshTimer);
+  if(eventSource){
+    eventSource.close();
+    eventSource=null;
+  }
 }
+window.addEventListener('beforeunload', stopTracking);
 function seconds(value){
   return value<1 ? Math.max(0,Math.round(value*1000))+' ms' : value.toFixed(2)+' s';
 }
@@ -99,6 +104,36 @@ async function openRunner(id){
   $('detail').innerHTML=`<div class="runnerIntro"><div><h1>Checkout repair</h1><p id="subtitle">Loading trace…</p></div><div id="launch"></div></div>
     <div id="runView"></div>`;
   let previousState;
+  function subscribeStream(key){
+    if(eventSource){
+      eventSource.close();
+      eventSource=null;
+    }
+    if(!localServer||key==='example'||typeof EventSource==='undefined'){
+      refreshTimer=setTimeout(refresh,1000);
+      return;
+    }
+    const es=new EventSource('/api/runs/'+key+'/stream');
+    eventSource=es;
+    es.onmessage=ev=>{
+      if(token!==generation){es.close();return;}
+      try{
+        const next=JSON.parse(ev.data);
+        lastRun=next;
+        renderRun(next);
+        if(next.status!=='running'){
+          es.close();
+          if(eventSource===es)eventSource=null;
+          refresh();
+        }
+      }catch{}
+    };
+    es.onerror=()=>{
+      es.close();
+      if(eventSource===es)eventSource=null;
+      if(token===generation)refreshTimer=setTimeout(refresh,1000);
+    };
+  }
   async function refresh(){
     try{
       const data=localServer?await request(''):{runs:[],capabilities:{}};
@@ -120,7 +155,11 @@ async function openRunner(id){
         lastRun=row;
         renderRun(row);
       }
-      if(busy||row.status==='running')refreshTimer=setTimeout(refresh,1000);
+      if(row.status==='running'){
+        if(!eventSource)subscribeStream(key);
+      }else if(busy){
+        refreshTimer=setTimeout(refresh,1000);
+      }
     }catch(error){
       if(token!==generation)return;
       $('subtitle').textContent='Unable to load run. Check the local server or return to run history.';

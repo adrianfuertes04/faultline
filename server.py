@@ -1,6 +1,8 @@
 """Local, single-process API for running bundled dbt incidents with OTel-compatible traces."""
+import asyncio
 import importlib.util
 import inspect
+import json
 import logging
 import os
 import shutil
@@ -13,7 +15,7 @@ from uuid import uuid4
 
 import uvicorn
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse, Response
+from fastapi.responses import HTMLResponse, Response, StreamingResponse
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import JSON, Column, Float, MetaData, String, Table, create_engine, inspect as sa_inspect, select, text
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -117,6 +119,65 @@ def _summarize_runs(rows):
         "completion_tokens": tokens_out,
         "avg_duration_ms": round(sum(durations) / len(durations)) if durations else 0,
     }
+
+
+_CONTROL_SCENARIOS = frozenset({"healthy_checkout", "broken_source"})
+_PROM_STATUSES = ("review", "no_change", "blocked", "failed", "running", "interrupted")
+
+
+def _format_prometheus_metrics(rows):
+    status_counts = {st: 0 for st in _PROM_STATUSES}
+    tokens_in = 0
+    tokens_out = 0
+    false_edits = 0
+    duration_sum = 0.0
+    duration_count = 0
+
+    for r in rows:
+        st = str(r.get("status") or "unknown")
+        status_counts[st] = status_counts.get(st, 0) + 1
+        rep = r.get("report") or {}
+        if isinstance(rep.get("telemetry"), dict):
+            tokens_in += int(rep["telemetry"].get("prompt_tokens", 0) or 0)
+            tokens_out += int(rep["telemetry"].get("completion_tokens", 0) or 0)
+        else:
+            for a in rep.get("attempts") or []:
+                prop = a.get("proposal") or {}
+                tokens_in += int(prop.get("prompt_tokens", 0) or 0)
+                tokens_out += int(prop.get("tokens", 0) or 0)
+
+        if rep.get("false_edit") or (
+            r.get("scenario") in _CONTROL_SCENARIOS and (st == "review" or bool(rep.get("patch")))
+        ):
+            false_edits += 1
+
+        if r.get("ended") is not None and r.get("started") is not None:
+            duration_sum += max(0.0, float(r["ended"]) - float(r["started"]))
+            duration_count += 1
+
+    lines = [
+        "# HELP faultline_runs_total Total Faultline runs grouped by status.",
+        "# TYPE faultline_runs_total counter",
+    ]
+    for st in sorted(status_counts):
+        safe_st = st.replace("\\", "\\\\").replace('"', '\\"')
+        lines.append(f'faultline_runs_total{{status="{safe_st}"}} {status_counts[st]}')
+    lines.extend([
+        "# HELP faultline_tokens_total Total LLM tokens consumed by direction.",
+        "# TYPE faultline_tokens_total counter",
+        f'faultline_tokens_total{{direction="in"}} {tokens_in}',
+        f'faultline_tokens_total{{direction="out"}} {tokens_out}',
+        "# HELP faultline_false_edits_total Total false edits attempted on negative control scenarios.",
+        "# TYPE faultline_false_edits_total counter",
+        f"faultline_false_edits_total {false_edits}",
+        "# HELP faultline_run_duration_seconds_sum Total wall-clock seconds across completed Faultline runs.",
+        "# TYPE faultline_run_duration_seconds_sum counter",
+        f"faultline_run_duration_seconds_sum {duration_sum:.6f}",
+        "# HELP faultline_run_duration_seconds_count Total completed Faultline runs with recorded duration.",
+        "# TYPE faultline_run_duration_seconds_count counter",
+        f"faultline_run_duration_seconds_count {duration_count}",
+    ])
+    return "\n".join(lines) + "\n"
 
 
 def make_app(url=None, runner=None, probe=capabilities):
@@ -254,9 +315,49 @@ def make_app(url=None, runner=None, probe=capabilities):
             raise
         return {"id": key, "scenario": body.scenario, "model": body.model}
 
+    @app.get("/metrics")
+    def prometheus_metrics():
+        cols = runs.c
+        query = select(cols.scenario, cols.status, cols.started, cols.ended, cols.report)
+        with engine.connect() as conn:
+            rows = [dict(row) for row in conn.execute(query).mappings()]
+        return Response(
+            _format_prometheus_metrics(rows),
+            media_type="text/plain; version=0.0.4; charset=utf-8",
+        )
+
+    @app.get("/api/rca/demo")
+    def rca_demo():
+        demo_path = ROOT / "examples" / "rca-demo.json"
+        if not demo_path.is_file():
+            raise HTTPException(404, "Recorded RCA demo snapshot not found.")
+        return json.loads(demo_path.read_text(encoding="utf-8"))
+
     @app.get("/api/runs/{key}")
     def detail(key: str):
         return find(key)
+
+    @app.get("/api/runs/{key}/stream")
+    def stream_run(key: str):
+        find(key)
+
+        async def event_generator():
+            last_sig = None
+            while True:
+                row = find(key)
+                sig = (row["status"], len(row.get("events") or []), row.get("ended"), row.get("error"))
+                if sig != last_sig:
+                    last_sig = sig
+                    yield f"data: {json.dumps(row, separators=(',', ':'))}\n\n"
+                if row["status"] != "running":
+                    break
+                await asyncio.sleep(0.05)
+
+        return StreamingResponse(
+            event_generator(),
+            media_type="text/event-stream",
+            headers={"X-Accel-Buffering": "no"},
+        )
 
     @app.get("/api/runs/{key}/trace")
     def otel_trace(key: str):

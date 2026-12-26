@@ -1,4 +1,5 @@
 """Exercise the API on a fresh SQLite file or a dedicated Postgres test database."""
+import json
 import os
 from pathlib import Path
 import tempfile
@@ -156,6 +157,7 @@ class ApiTests(unittest.TestCase):
         with self.client(None, lambda: {**ready(), "weights": False}) as web:
             self.assertEqual(web.get("/api/runs/missing").status_code, 404)
             self.assertEqual(web.get("/api/runs/missing/trace").status_code, 404)
+            self.assertEqual(web.get("/api/runs/missing/stream").status_code, 404)
             self.assertEqual(web.get("/api/runs", headers={"host": "other.invalid"}).status_code, 400)
             self.assertEqual(web.post("/api/runs", json={"mode": "replay"}).status_code, 403)
             self.assertEqual(web.post("/api/runs", json={"mode": "replay"},
@@ -180,6 +182,63 @@ class ApiTests(unittest.TestCase):
                 self.assertEqual(row["status"], status)
                 self.assertNotIn("internal detail", str(row))
                 self.assertEqual(web.get("/api/runs/" + key + "/patch").status_code, 409)
+
+
+    def test_prometheus_metrics_sse_stream_and_rca_demo(self):
+        step_ready = Event()
+
+        def run(live, notify, scenario):
+            notify("diagnose", "started", {})
+            step_ready.wait(0.2)
+            notify("diagnose", "finished", {"before": {"tests": {"settled": 0}}})
+            return {
+                "status": "review",
+                "patch": f"diff for {scenario}",
+                "telemetry": {"prompt_tokens": 320, "completion_tokens": 64},
+            }
+
+        with self.client(run) as web:
+            resp = web.post("/api/runs", headers=HEADERS,
+                            json={"mode": "replay", "scenario": "checkout_fanout"})
+            self.assertEqual(resp.status_code, 202)
+            key = resp.json()["id"]
+
+            events = []
+            with web.stream("GET", f"/api/runs/{key}/stream") as stream:
+                self.assertEqual(stream.status_code, 200)
+                self.assertIn("text/event-stream", stream.headers.get("content-type", ""))
+                for line in stream.iter_lines():
+                    if line.startswith("data: "):
+                        events.append(json.loads(line[len("data: "):]))
+                        step_ready.set()
+
+            self.assertGreaterEqual(len(events), 1)
+            self.assertEqual(events[-1]["status"], "review")
+            self.assertEqual(events[-1]["id"], key)
+
+            metrics_resp = web.get("/metrics")
+            self.assertEqual(metrics_resp.status_code, 200)
+            self.assertIn("text/plain", metrics_resp.headers.get("content-type", ""))
+            body = metrics_resp.text
+            self.assertIn('faultline_runs_total{status="review"} 1', body)
+            self.assertIn('faultline_tokens_total{direction="in"} 320', body)
+            self.assertIn('faultline_tokens_total{direction="out"} 64', body)
+            self.assertIn("faultline_false_edits_total 0", body)
+            self.assertIn("faultline_run_duration_seconds_sum ", body)
+            self.assertIn("faultline_run_duration_seconds_count 1", body)
+
+            demo_resp = web.get("/api/rca/demo")
+            self.assertEqual(demo_resp.status_code, 200)
+            demo = demo_resp.json()
+            self.assertEqual(demo["total"], 5)
+            self.assertEqual(demo["correct"], 5)
+            self.assertEqual(demo["accuracy"], 1.0)
+            self.assertEqual(len(demo["cases"]), 5)
+            for case in demo["cases"]:
+                self.assertIn("dag_graph", case)
+                self.assertIn("invariants", case)
+                self.assertIn("pr_preview", case)
+                self.assertIn("```mermaid", case["pr_preview"])
 
 
 if __name__ == "__main__":

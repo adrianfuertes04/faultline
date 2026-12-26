@@ -10,7 +10,8 @@ if __name__ == "__main__":
             for name in ("retry", "profile")]
     source = (ROOT / "viewer.html").read_text(encoding="utf-8")
     for key, path in [("CSS", "ui/styles.css"), ("JS", "ui/viewer.js"),
-                      ("RUNNER", "ui/runner.js"), ("SUITE", "ui/suite.js")]:
+                      ("RUNNER", "ui/runner.js"), ("SUITE", "ui/suite.js"),
+                      ("RCA", "ui/rca.js")]:
         source = source.replace(f"/*{key}*/", (ROOT / path).read_text(encoding="utf-8"))
     sample = json.loads((ROOT / "examples/live-trace.json").read_text(encoding="utf-8"))
     source = source.replace("/*SAMPLE*/", json.dumps(sample, separators=(",", ":")).replace("<", "\\u003c"))
@@ -24,6 +25,9 @@ if __name__ == "__main__":
         prompt_ver = (suites[0].get("scorecard") or {}).get("prompt_version", "v1")
         scaling = {"prompt_version": prompt_ver, "runs": suites}
     source = source.replace("/*SCALING*/", json.dumps(scaling, separators=(",", ":")).replace("<", "\\u003c"))
+    rca_demo_path = ROOT / "examples/rca-demo.json"
+    rca_demo = json.loads(rca_demo_path.read_text(encoding="utf-8")) if rca_demo_path.is_file() else {"total": 0, "correct": 0, "accuracy": 0.0, "cases": []}
+    source = source.replace("/*RCA_DEMO*/", json.dumps(rca_demo, separators=(",", ":")).replace("<", "\\u003c"))
     for font in ["geist", "geist-mono"]:
         data = (ROOT / "fonts" / f"{font}.woff2").read_bytes()
         license_text = (ROOT / "fonts" / f"{font}-OFL.txt").read_text(encoding="utf-8")

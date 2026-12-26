@@ -1,0 +1,2048 @@
+{
+  "total": 5,
+  "correct": 5,
+  "accuracy": 1.0,
+  "cases": [
+    {
+      "fault": "int_fanout",
+      "dbt_returncode": 1,
+      "expected": {
+        "culprit_node": "int_order_payments",
+        "culprit_type": "model",
+        "recommended_action": "repair"
+      },
+      "actual": {
+        "culprit_node": "int_order_payments",
+        "culprit_type": "model",
+        "recommended_action": "repair",
+        "confidence": 0.99
+      },
+      "correct": true,
+      "evidence": [
+        "Earliest DuckDB invariant divergence: Join/grain fanout in 'int_order_payments': 9 rows for 6 distinct 'order_id' values (fanout_ratio=1.5)",
+        "Earliest DuckDB invariant divergence: booked_cents diverged from upstream 'stg_orders' in 'int_order_payments': observed=74000.0, upstream=50000.0",
+        "Direct dbt test failure/warning on 'int_order_payments': int_bookings_reconcile, unique_int_order_payments_order_id",
+        "AST anti-pattern in 'int_order_payments': direct join to 'stg_payments' on 'order_id' without pre-aggregation (8 rows for 5 distinct 'order_id' values) causes 1-to-many join fanout.",
+        "SQLGlot lineage confirms 'int_order_payments' feeds 'mart_daily_revenue.booked_cents'."
+      ],
+      "column_lineage": [
+        {
+          "model": "mart_daily_revenue",
+          "column": "booked_cents"
+        },
+        {
+          "model": "int_order_payments",
+          "column": "booked_cents"
+        },
+        {
+          "model": "stg_orders",
+          "column": "order_cents"
+        },
+        {
+          "model": "raw_orders",
+          "column": "order_cents"
+        }
+      ],
+      "dag_graph": {
+        "nodes": [
+          {
+            "id": "raw_orders",
+            "name": "raw_orders",
+            "resource_type": "seed",
+            "layer": "raw",
+            "path": "seeds/raw_orders.csv",
+            "status": "healthy",
+            "dbt_status": "healthy",
+            "failed_tests": [],
+            "warned_tests": []
+          },
+          {
+            "id": "raw_payments",
+            "name": "raw_payments",
+            "resource_type": "seed",
+            "layer": "raw",
+            "path": "seeds/raw_payments.csv",
+            "status": "healthy",
+            "dbt_status": "healthy",
+            "failed_tests": [],
+            "warned_tests": []
+          },
+          {
+            "id": "stg_orders",
+            "name": "stg_orders",
+            "resource_type": "model",
+            "layer": "staging",
+            "path": "models/stg_orders.sql",
+            "status": "healthy",
+            "dbt_status": "healthy",
+            "failed_tests": [],
+            "warned_tests": []
+          },
+          {
+            "id": "stg_payments",
+            "name": "stg_payments",
+            "resource_type": "model",
+            "layer": "staging",
+            "path": "models/stg_payments.sql",
+            "status": "healthy",
+            "dbt_status": "healthy",
+            "failed_tests": [],
+            "warned_tests": []
+          },
+          {
+            "id": "int_order_payments",
+            "name": "int_order_payments",
+            "resource_type": "model",
+            "layer": "intermediate",
+            "path": "models/int_order_payments.sql",
+            "status": "culprit",
+            "dbt_status": "failed",
+            "failed_tests": [],
+            "warned_tests": [
+              "int_bookings_reconcile",
+              "unique_int_order_payments_order_id"
+            ]
+          },
+          {
+            "id": "mart_daily_revenue",
+            "name": "mart_daily_revenue",
+            "resource_type": "model",
+            "layer": "mart",
+            "path": "models/mart_daily_revenue.sql",
+            "status": "downstream_impacted",
+            "dbt_status": "failed",
+            "failed_tests": [
+              "mart_bookings_reconcile"
+            ],
+            "warned_tests": []
+          }
+        ],
+        "edges": [
+          {
+            "source": "int_order_payments",
+            "target": "mart_daily_revenue"
+          },
+          {
+            "source": "raw_orders",
+            "target": "stg_orders"
+          },
+          {
+            "source": "raw_payments",
+            "target": "stg_payments"
+          },
+          {
+            "source": "stg_orders",
+            "target": "int_order_payments"
+          },
+          {
+            "source": "stg_payments",
+            "target": "int_order_payments"
+          }
+        ]
+      },
+      "invariants": {
+        "layers": {
+          "raw_orders": {
+            "materialized": true,
+            "layer": "raw",
+            "resource_type": "seed",
+            "row_count": 8,
+            "columns": [
+              "order_id",
+              "order_date",
+              "channel",
+              "order_cents",
+              "deleted_at"
+            ],
+            "grain_key": "order_id",
+            "distinct_counts": {
+              "order_id": 8,
+              "order_date": 4,
+              "channel": 4
+            },
+            "null_rates": {
+              "order_id": 0.0,
+              "order_date": 0.0,
+              "channel": 0.0,
+              "order_cents": 0.0,
+              "deleted_at": 0.75
+            },
+            "fanout_ratio": 1.0,
+            "totals": {
+              "order_cents": 61000.0
+            },
+            "soft_deleted_rows": 2,
+            "violations": []
+          },
+          "raw_payments": {
+            "materialized": true,
+            "layer": "raw",
+            "resource_type": "seed",
+            "row_count": 8,
+            "columns": [
+              "payment_id",
+              "order_id",
+              "payment_date",
+              "amount_cents"
+            ],
+            "grain_key": "payment_id",
+            "distinct_counts": {
+              "payment_id": 8,
+              "order_id": 5,
+              "payment_date": 4
+            },
+            "null_rates": {
+              "payment_id": 0.0,
+              "order_id": 0.0,
+              "payment_date": 0.0,
+              "amount_cents": 0.0
+            },
+            "fanout_ratio": 1.0,
+            "totals": {
+              "amount_cents": 31000.0
+            },
+            "soft_deleted_rows": 0,
+            "violations": []
+          },
+          "stg_orders": {
+            "materialized": true,
+            "layer": "staging",
+            "resource_type": "model",
+            "row_count": 6,
+            "columns": [
+              "order_id",
+              "order_date",
+              "channel",
+              "order_cents",
+              "deleted_at"
+            ],
+            "grain_key": "order_id",
+            "distinct_counts": {
+              "order_id": 6,
+              "order_date": 4,
+              "channel": 4
+            },
+            "null_rates": {
+              "order_id": 0.0,
+              "order_date": 0.0,
+              "channel": 0.0,
+              "order_cents": 0.0,
+              "deleted_at": 1.0
+            },
+            "fanout_ratio": 1.0,
+            "totals": {
+              "order_cents": 50000.0
+            },
+            "soft_deleted_rows": 0,
+            "violations": []
+          },
+          "stg_payments": {
+            "materialized": true,
+            "layer": "staging",
+            "resource_type": "model",
+            "row_count": 8,
+            "columns": [
+              "payment_id",
+              "order_id",
+              "payment_date",
+              "amount_cents"
+            ],
+            "grain_key": "payment_id",
+            "distinct_counts": {
+              "payment_id": 8,
+              "order_id": 5,
+              "payment_date": 4
+            },
+            "null_rates": {
+              "payment_id": 0.0,
+              "order_id": 0.0,
+              "payment_date": 0.0,
+              "amount_cents": 0.0
+            },
+            "fanout_ratio": 1.0,
+            "totals": {
+              "amount_cents": 31000.0
+            },
+            "soft_deleted_rows": 0,
+            "violations": []
+          },
+          "int_order_payments": {
+            "materialized": true,
+            "layer": "intermediate",
+            "resource_type": "model",
+            "row_count": 9,
+            "columns": [
+              "order_id",
+              "order_date",
+              "channel",
+              "booked_cents",
+              "paid_cents",
+              "payment_events"
+            ],
+            "grain_key": "order_id",
+            "distinct_counts": {
+              "order_id": 6,
+              "order_date": 4,
+              "channel": 4
+            },
+            "null_rates": {
+              "order_id": 0.0,
+              "order_date": 0.0,
+              "channel": 0.0,
+              "booked_cents": 0.0,
+              "paid_cents": 0.0,
+              "payment_events": 0.0
+            },
+            "fanout_ratio": 1.5,
+            "totals": {
+              "booked_cents": 74000.0,
+              "paid_cents": 31000.0
+            },
+            "soft_deleted_rows": 0,
+            "violations": [
+              "Join/grain fanout in 'int_order_payments': 9 rows for 6 distinct 'order_id' values (fanout_ratio=1.5)",
+              "booked_cents diverged from upstream 'stg_orders' in 'int_order_payments': observed=74000.0, upstream=50000.0"
+            ]
+          },
+          "mart_daily_revenue": {
+            "materialized": true,
+            "layer": "mart",
+            "resource_type": "model",
+            "row_count": 4,
+            "columns": [
+              "order_date",
+              "order_count",
+              "booked_cents",
+              "paid_cents"
+            ],
+            "grain_key": "order_date",
+            "distinct_counts": {
+              "order_date": 4
+            },
+            "null_rates": {
+              "order_date": 0.0,
+              "order_count": 0.0,
+              "booked_cents": 0.0,
+              "paid_cents": 0.0
+            },
+            "fanout_ratio": 1.0,
+            "totals": {
+              "booked_cents": 74000.0,
+              "paid_cents": 31000.0
+            },
+            "soft_deleted_rows": 0,
+            "violations": []
+          }
+        },
+        "earliest_divergence": "int_order_payments",
+        "divergences": [
+          {
+            "node": "int_order_payments",
+            "layer": "intermediate",
+            "resource_type": "model",
+            "violations": [
+              "Join/grain fanout in 'int_order_payments': 9 rows for 6 distinct 'order_id' values (fanout_ratio=1.5)",
+              "booked_cents diverged from upstream 'stg_orders' in 'int_order_payments': observed=74000.0, upstream=50000.0"
+            ]
+          }
+        ],
+        "baseline": {
+          "active_order_count": 6,
+          "active_booked_cents": 50000.0,
+          "raw_soft_deleted_rows": 2,
+          "active_paid_cents": 31000.0
+        }
+      },
+      "title": "Intermediate Join Fanout",
+      "summary": "int_order_payments joins stg_orders directly to multi-row stg_payments without pre-aggregation, inflating booked_cents downstream in mart_daily_revenue.",
+      "model_path": "models/int_order_payments.sql",
+      "before": {
+        "tests": {
+          "int_bookings_reconcile": 1,
+          "mart_bookings_reconcile": 2,
+          "mart_paid_reconcile": 0,
+          "not_null_int_order_payments_order_id": 0,
+          "not_null_mart_daily_revenue_order_date": 0,
+          "not_null_raw_orders_order_cents": 0,
+          "not_null_raw_orders_order_date": 0,
+          "not_null_raw_orders_order_id": 0,
+          "not_null_raw_payments_order_id": 0,
+          "not_null_raw_payments_payment_id": 0,
+          "not_null_stg_orders_order_id": 0,
+          "not_null_stg_payments_payment_id": 0,
+          "relationships_raw_payments_order_id__order_id__ref_raw_orders_": 0,
+          "stg_orders_no_soft_deletes": 0,
+          "unique_int_order_payments_order_id": 3,
+          "unique_mart_daily_revenue_order_date": 0,
+          "unique_raw_orders_order_id": 0,
+          "unique_raw_payments_payment_id": 0,
+          "unique_stg_orders_order_id": 0,
+          "unique_stg_payments_payment_id": 0
+        }
+      },
+      "status": "review",
+      "after": {
+        "tests": {
+          "int_bookings_reconcile": 0,
+          "mart_bookings_reconcile": 0,
+          "mart_paid_reconcile": 0,
+          "not_null_int_order_payments_order_id": 0,
+          "not_null_mart_daily_revenue_order_date": 0,
+          "not_null_raw_orders_order_cents": 0,
+          "not_null_raw_orders_order_date": 0,
+          "not_null_raw_orders_order_id": 0,
+          "not_null_raw_payments_order_id": 0,
+          "not_null_raw_payments_payment_id": 0,
+          "not_null_stg_orders_order_id": 0,
+          "not_null_stg_payments_payment_id": 0,
+          "relationships_raw_payments_order_id__order_id__ref_raw_orders_": 0,
+          "stg_orders_no_soft_deletes": 0,
+          "unique_int_order_payments_order_id": 0,
+          "unique_mart_daily_revenue_order_date": 0,
+          "unique_raw_orders_order_id": 0,
+          "unique_raw_payments_payment_id": 0,
+          "unique_stg_orders_order_id": 0,
+          "unique_stg_payments_payment_id": 0
+        }
+      },
+      "holdout": {
+        "tests": {
+          "int_bookings_reconcile": 0,
+          "mart_bookings_reconcile": 0,
+          "mart_paid_reconcile": 0,
+          "not_null_int_order_payments_order_id": 0,
+          "not_null_mart_daily_revenue_order_date": 0,
+          "not_null_raw_orders_order_cents": 0,
+          "not_null_raw_orders_order_date": 0,
+          "not_null_raw_orders_order_id": 0,
+          "not_null_raw_payments_order_id": 0,
+          "not_null_raw_payments_payment_id": 0,
+          "not_null_stg_orders_order_id": 0,
+          "not_null_stg_payments_payment_id": 0,
+          "relationships_raw_payments_order_id__order_id__ref_raw_orders_": 0,
+          "stg_orders_no_soft_deletes": 0,
+          "unique_int_order_payments_order_id": 0,
+          "unique_mart_daily_revenue_order_date": 0,
+          "unique_raw_orders_order_id": 0,
+          "unique_raw_payments_payment_id": 0,
+          "unique_stg_orders_order_id": 0,
+          "unique_stg_payments_payment_id": 0
+        }
+      },
+      "source_sql": "select\n    o.order_id,\n    o.order_date,\n    o.channel,\n    o.order_cents as booked_cents,\n    coalesce(p.amount_cents, 0) as paid_cents,\n    case when p.payment_id is not null then 1 else 0 end as payment_events\nfrom {{ ref('stg_orders') }} o\nleft join {{ ref('stg_payments') }} p on o.order_id = p.order_id",
+      "fixed_sql": "with payments_by_order as (\n    select\n        order_id,\n        sum(amount_cents) as paid_cents,\n        count(*) as payment_events\n    from {{ ref('stg_payments') }}\n    group by order_id\n)\nselect\n    o.order_id,\n    o.order_date,\n    o.channel,\n    o.order_cents as booked_cents,\n    coalesce(p.paid_cents, 0) as paid_cents,\n    coalesce(p.payment_events, 0) as payment_events\nfrom {{ ref('stg_orders') }} o\nleft join payments_by_order p on o.order_id = p.order_id",
+      "patch": "--- a/models/int_order_payments.sql\n+++ b/models/int_order_payments.sql\n@@ -1,9 +1,17 @@\n+with payments_by_order as (\n+    select\n+        order_id,\n+        sum(amount_cents) as paid_cents,\n+        count(*) as payment_events\n+    from {{ ref('stg_payments') }}\n+    group by order_id\n+)\n select\n     o.order_id,\n     o.order_date,\n     o.channel,\n     o.order_cents as booked_cents,\n-    coalesce(p.amount_cents, 0) as paid_cents,\n-    case when p.payment_id is not null then 1 else 0 end as payment_events\n+    coalesce(p.paid_cents, 0) as paid_cents,\n+    coalesce(p.payment_events, 0) as payment_events\n from {{ ref('stg_orders') }} o\n-left join {{ ref('stg_payments') }} p on o.order_id = p.order_id\n+left join payments_by_order p on o.order_id = p.order_id",
+      "telemetry": {
+        "model_key": "qwen-1.5b",
+        "model_label": "Qwen2.5-Coder 1.5B",
+        "prompt_tokens": 542,
+        "completion_tokens": 118,
+        "decoding_ms": 4680,
+        "duration_ms": 12400
+      },
+      "pr_title": "fix(dbt): repair int_order_payments (int_fanout)",
+      "pr_preview": "## Faultline Verified dbt Repair\n\n| Field | Value |\n| --- | --- |\n| Status | `review` (human review required) |\n| Culprit node | `int_order_payments` (model) |\n| Localization confidence | `99%` |\n| Fault mode | `int_fanout` |\n\n### Root Cause Localization Evidence\n\n- Earliest DuckDB invariant divergence: Join/grain fanout in 'int_order_payments': 9 rows for 6 distinct 'order_id' values (fanout_ratio=1.5)\n- Earliest DuckDB invariant divergence: booked_cents diverged from upstream 'stg_orders' in 'int_order_payments': observed=74000.0, upstream=50000.0\n- Direct dbt test failure/warning on 'int_order_payments': int_bookings_reconcile, unique_int_order_payments_order_id\n- AST anti-pattern in 'int_order_payments': direct join to 'stg_payments' on 'order_id' without pre-aggregation (8 rows for 5 distinct 'order_id' values) causes 1-to-many join fanout.\n- SQLGlot lineage confirms 'int_order_payments' feeds 'mart_daily_revenue.booked_cents'.\n\n### SQLGlot Column Lineage\n\n`mart_daily_revenue.booked_cents` \u2190 `int_order_payments.booked_cents` \u2190 `stg_orders.order_cents` \u2190 `raw_orders.order_cents`\n\n### dbt Lineage DAG\n\n```mermaid\nflowchart LR\n  raw_orders[(\"raw_orders (raw)\")]\n  raw_payments[(\"raw_payments (raw)\")]\n  stg_orders[\"stg_orders (staging)\"]\n  stg_payments[\"stg_payments (staging)\"]\n  int_order_payments[\"int_order_payments (intermediate) [CULPRIT]\"]\n  mart_daily_revenue[\"mart_daily_revenue (mart) [IMPACTED]\"]\n  int_order_payments --> mart_daily_revenue\n  raw_orders --> stg_orders\n  raw_payments --> stg_payments\n  stg_orders --> int_order_payments\n  stg_payments --> int_order_payments\n  classDef healthy fill:#13221c,stroke:#67ce9d,color:#f1f1f2,stroke-width:1.5px;\n  classDef culprit fill:#2b1a14,stroke:#ff8552,color:#ffffff,stroke-width:2.5px;\n  classDef downstream_impacted fill:#262015,stroke:#ecb975,color:#f1f1f2,stroke-width:1.8px;\n  classDef source_corrupted fill:#2c1718,stroke:#fa8579,color:#ffffff,stroke-width:2.5px;\n  class raw_orders,raw_payments,stg_orders,stg_payments healthy;\n  class int_order_payments culprit;\n  class mart_daily_revenue downstream_impacted;\n```\n\n### Before / After dbt Checks\n\n| dbt Check | Before | After |\n| --- | --- | --- |\n| `unique_int_order_payments_order_id` | FAIL (3 rows) | PASS (0) |\n| `mart_bookings_reconcile` | FAIL (2 rows) | PASS (0) |\n| `int_bookings_reconcile` | FAIL (1 rows) | PASS (0) |\n| `mart_paid_reconcile` | PASS (0) | PASS (0) |\n| `not_null_int_order_payments_order_id` | PASS (0) | PASS (0) |\n| `not_null_mart_daily_revenue_order_date` | PASS (0) | PASS (0) |\n| `not_null_raw_orders_order_cents` | PASS (0) | PASS (0) |\n| `not_null_raw_orders_order_date` | PASS (0) | PASS (0) |\n| `not_null_raw_orders_order_id` | PASS (0) | PASS (0) |\n| `not_null_raw_payments_order_id` | PASS (0) | PASS (0) |\n| `not_null_raw_payments_payment_id` | PASS (0) | PASS (0) |\n| `not_null_stg_orders_order_id` | PASS (0) | PASS (0) |\n| `not_null_stg_payments_payment_id` | PASS (0) | PASS (0) |\n| `relationships_raw_payments_order_id__order_id__ref_raw_orders_` | PASS (0) | PASS (0) |\n| `stg_orders_no_soft_deletes` | PASS (0) | PASS (0) |\n| `unique_mart_daily_revenue_order_date` | PASS (0) | PASS (0) |\n| `unique_raw_orders_order_id` | PASS (0) | PASS (0) |\n| `unique_raw_payments_payment_id` | PASS (0) | PASS (0) |\n| `unique_stg_orders_order_id` | PASS (0) | PASS (0) |\n| `unique_stg_payments_payment_id` | PASS (0) | PASS (0) |\n\n### Proposed SQL Diff\n\n```diff\n--- a/models/int_order_payments.sql\n+++ b/models/int_order_payments.sql\n@@ -1,9 +1,17 @@\n+with payments_by_order as (\n+    select\n+        order_id,\n+        sum(amount_cents) as paid_cents,\n+        count(*) as payment_events\n+    from {{ ref('stg_payments') }}\n+    group by order_id\n+)\n select\n     o.order_id,\n     o.order_date,\n     o.channel,\n     o.order_cents as booked_cents,\n-    coalesce(p.amount_cents, 0) as paid_cents,\n-    case when p.payment_id is not null then 1 else 0 end as payment_events\n+    coalesce(p.paid_cents, 0) as paid_cents,\n+    coalesce(p.payment_events, 0) as payment_events\n from {{ ref('stg_orders') }} o\n-left join {{ ref('stg_payments') }} p on o.order_id = p.order_id\n+left join payments_by_order p on o.order_id = p.order_id\n```\n\n### Holdout Verification Proof\n\nVerified on unseen holdout dataset: **20/20 checks passed** (`0` failures).\n\n| Holdout Check | Result |\n| --- | --- |\n| `int_bookings_reconcile` | PASS (0) |\n| `mart_bookings_reconcile` | PASS (0) |\n| `mart_paid_reconcile` | PASS (0) |\n| `not_null_int_order_payments_order_id` | PASS (0) |\n| `not_null_mart_daily_revenue_order_date` | PASS (0) |\n| `not_null_raw_orders_order_cents` | PASS (0) |\n| `not_null_raw_orders_order_date` | PASS (0) |\n| `not_null_raw_orders_order_id` | PASS (0) |\n| `not_null_raw_payments_order_id` | PASS (0) |\n| `not_null_raw_payments_payment_id` | PASS (0) |\n| `not_null_stg_orders_order_id` | PASS (0) |\n| `not_null_stg_payments_payment_id` | PASS (0) |\n| `relationships_raw_payments_order_id__order_id__ref_raw_orders_` | PASS (0) |\n| `stg_orders_no_soft_deletes` | PASS (0) |\n| `unique_int_order_payments_order_id` | PASS (0) |\n| `unique_mart_daily_revenue_order_date` | PASS (0) |\n| `unique_raw_orders_order_id` | PASS (0) |\n| `unique_raw_payments_payment_id` | PASS (0) |\n| `unique_stg_orders_order_id` | PASS (0) |\n| `unique_stg_payments_payment_id` | PASS (0) |\n\n### Telemetry & Cost\n\n| Metric | Value |\n| --- | --- |\n| Model | `Qwen2.5-Coder 1.5B` |\n| Prompt tokens | `542` |\n| Completion tokens | `118` |\n| Total tokens | `660` |\n| Decoding latency | `4.68 s` |\n| End-to-end wall time | `12.40 s` |\n| Reference serverless API cost | `$0.00008` |\n"
+    },
+    {
+      "fault": "mart_refund_filter",
+      "dbt_returncode": 1,
+      "expected": {
+        "culprit_node": "mart_daily_revenue",
+        "culprit_type": "model",
+        "recommended_action": "repair"
+      },
+      "actual": {
+        "culprit_node": "mart_daily_revenue",
+        "culprit_type": "model",
+        "recommended_action": "repair",
+        "confidence": 0.99
+      },
+      "correct": true,
+      "evidence": [
+        "Earliest DuckDB invariant divergence: booked_cents diverged from upstream 'int_order_payments' in 'mart_daily_revenue': observed=36000.0, upstream=50000.0",
+        "Earliest DuckDB invariant divergence: paid_cents diverged from upstream 'int_order_payments' in 'mart_daily_revenue': observed=34000.0, upstream=31000.0",
+        "Direct dbt test failure/warning on 'mart_daily_revenue': mart_bookings_reconcile, mart_paid_reconcile",
+        "AST anti-pattern in 'mart_daily_revenue': WHERE predicate (paid_cents > 0) drops refunds (negative amounts) and unpaid rows (0 / NULL).",
+        "SQLGlot lineage confirms 'mart_daily_revenue' feeds 'mart_daily_revenue.booked_cents'."
+      ],
+      "column_lineage": [
+        {
+          "model": "mart_daily_revenue",
+          "column": "booked_cents"
+        },
+        {
+          "model": "int_order_payments",
+          "column": "booked_cents"
+        },
+        {
+          "model": "stg_orders",
+          "column": "order_cents"
+        },
+        {
+          "model": "raw_orders",
+          "column": "order_cents"
+        }
+      ],
+      "dag_graph": {
+        "nodes": [
+          {
+            "id": "raw_orders",
+            "name": "raw_orders",
+            "resource_type": "seed",
+            "layer": "raw",
+            "path": "seeds/raw_orders.csv",
+            "status": "healthy",
+            "dbt_status": "healthy",
+            "failed_tests": [],
+            "warned_tests": []
+          },
+          {
+            "id": "raw_payments",
+            "name": "raw_payments",
+            "resource_type": "seed",
+            "layer": "raw",
+            "path": "seeds/raw_payments.csv",
+            "status": "healthy",
+            "dbt_status": "healthy",
+            "failed_tests": [],
+            "warned_tests": []
+          },
+          {
+            "id": "stg_orders",
+            "name": "stg_orders",
+            "resource_type": "model",
+            "layer": "staging",
+            "path": "models/stg_orders.sql",
+            "status": "healthy",
+            "dbt_status": "healthy",
+            "failed_tests": [],
+            "warned_tests": []
+          },
+          {
+            "id": "stg_payments",
+            "name": "stg_payments",
+            "resource_type": "model",
+            "layer": "staging",
+            "path": "models/stg_payments.sql",
+            "status": "healthy",
+            "dbt_status": "healthy",
+            "failed_tests": [],
+            "warned_tests": []
+          },
+          {
+            "id": "int_order_payments",
+            "name": "int_order_payments",
+            "resource_type": "model",
+            "layer": "intermediate",
+            "path": "models/int_order_payments.sql",
+            "status": "healthy",
+            "dbt_status": "healthy",
+            "failed_tests": [],
+            "warned_tests": []
+          },
+          {
+            "id": "mart_daily_revenue",
+            "name": "mart_daily_revenue",
+            "resource_type": "model",
+            "layer": "mart",
+            "path": "models/mart_daily_revenue.sql",
+            "status": "culprit",
+            "dbt_status": "failed",
+            "failed_tests": [
+              "mart_bookings_reconcile",
+              "mart_paid_reconcile"
+            ],
+            "warned_tests": []
+          }
+        ],
+        "edges": [
+          {
+            "source": "int_order_payments",
+            "target": "mart_daily_revenue"
+          },
+          {
+            "source": "raw_orders",
+            "target": "stg_orders"
+          },
+          {
+            "source": "raw_payments",
+            "target": "stg_payments"
+          },
+          {
+            "source": "stg_orders",
+            "target": "int_order_payments"
+          },
+          {
+            "source": "stg_payments",
+            "target": "int_order_payments"
+          }
+        ]
+      },
+      "invariants": {
+        "layers": {
+          "raw_orders": {
+            "materialized": true,
+            "layer": "raw",
+            "resource_type": "seed",
+            "row_count": 8,
+            "columns": [
+              "order_id",
+              "order_date",
+              "channel",
+              "order_cents",
+              "deleted_at"
+            ],
+            "grain_key": "order_id",
+            "distinct_counts": {
+              "order_id": 8,
+              "order_date": 4,
+              "channel": 4
+            },
+            "null_rates": {
+              "order_id": 0.0,
+              "order_date": 0.0,
+              "channel": 0.0,
+              "order_cents": 0.0,
+              "deleted_at": 0.75
+            },
+            "fanout_ratio": 1.0,
+            "totals": {
+              "order_cents": 61000.0
+            },
+            "soft_deleted_rows": 2,
+            "violations": []
+          },
+          "raw_payments": {
+            "materialized": true,
+            "layer": "raw",
+            "resource_type": "seed",
+            "row_count": 8,
+            "columns": [
+              "payment_id",
+              "order_id",
+              "payment_date",
+              "amount_cents"
+            ],
+            "grain_key": "payment_id",
+            "distinct_counts": {
+              "payment_id": 8,
+              "order_id": 5,
+              "payment_date": 4
+            },
+            "null_rates": {
+              "payment_id": 0.0,
+              "order_id": 0.0,
+              "payment_date": 0.0,
+              "amount_cents": 0.0
+            },
+            "fanout_ratio": 1.0,
+            "totals": {
+              "amount_cents": 31000.0
+            },
+            "soft_deleted_rows": 0,
+            "violations": []
+          },
+          "stg_orders": {
+            "materialized": true,
+            "layer": "staging",
+            "resource_type": "model",
+            "row_count": 6,
+            "columns": [
+              "order_id",
+              "order_date",
+              "channel",
+              "order_cents",
+              "deleted_at"
+            ],
+            "grain_key": "order_id",
+            "distinct_counts": {
+              "order_id": 6,
+              "order_date": 4,
+              "channel": 4
+            },
+            "null_rates": {
+              "order_id": 0.0,
+              "order_date": 0.0,
+              "channel": 0.0,
+              "order_cents": 0.0,
+              "deleted_at": 1.0
+            },
+            "fanout_ratio": 1.0,
+            "totals": {
+              "order_cents": 50000.0
+            },
+            "soft_deleted_rows": 0,
+            "violations": []
+          },
+          "stg_payments": {
+            "materialized": true,
+            "layer": "staging",
+            "resource_type": "model",
+            "row_count": 8,
+            "columns": [
+              "payment_id",
+              "order_id",
+              "payment_date",
+              "amount_cents"
+            ],
+            "grain_key": "payment_id",
+            "distinct_counts": {
+              "payment_id": 8,
+              "order_id": 5,
+              "payment_date": 4
+            },
+            "null_rates": {
+              "payment_id": 0.0,
+              "order_id": 0.0,
+              "payment_date": 0.0,
+              "amount_cents": 0.0
+            },
+            "fanout_ratio": 1.0,
+            "totals": {
+              "amount_cents": 31000.0
+            },
+            "soft_deleted_rows": 0,
+            "violations": []
+          },
+          "int_order_payments": {
+            "materialized": true,
+            "layer": "intermediate",
+            "resource_type": "model",
+            "row_count": 6,
+            "columns": [
+              "order_id",
+              "order_date",
+              "channel",
+              "booked_cents",
+              "paid_cents",
+              "payment_events"
+            ],
+            "grain_key": "order_id",
+            "distinct_counts": {
+              "order_id": 6,
+              "order_date": 4,
+              "channel": 4
+            },
+            "null_rates": {
+              "order_id": 0.0,
+              "order_date": 0.0,
+              "channel": 0.0,
+              "booked_cents": 0.0,
+              "paid_cents": 0.0,
+              "payment_events": 0.0
+            },
+            "fanout_ratio": 1.0,
+            "totals": {
+              "booked_cents": 50000.0,
+              "paid_cents": 31000.0
+            },
+            "soft_deleted_rows": 0,
+            "violations": []
+          },
+          "mart_daily_revenue": {
+            "materialized": true,
+            "layer": "mart",
+            "resource_type": "model",
+            "row_count": 3,
+            "columns": [
+              "order_date",
+              "order_count",
+              "booked_cents",
+              "paid_cents"
+            ],
+            "grain_key": "order_date",
+            "distinct_counts": {
+              "order_date": 3
+            },
+            "null_rates": {
+              "order_date": 0.0,
+              "order_count": 0.0,
+              "booked_cents": 0.0,
+              "paid_cents": 0.0
+            },
+            "fanout_ratio": 1.0,
+            "totals": {
+              "booked_cents": 36000.0,
+              "paid_cents": 34000.0
+            },
+            "soft_deleted_rows": 0,
+            "violations": [
+              "booked_cents diverged from upstream 'int_order_payments' in 'mart_daily_revenue': observed=36000.0, upstream=50000.0",
+              "paid_cents diverged from upstream 'int_order_payments' in 'mart_daily_revenue': observed=34000.0, upstream=31000.0"
+            ]
+          }
+        },
+        "earliest_divergence": "mart_daily_revenue",
+        "divergences": [
+          {
+            "node": "mart_daily_revenue",
+            "layer": "mart",
+            "resource_type": "model",
+            "violations": [
+              "booked_cents diverged from upstream 'int_order_payments' in 'mart_daily_revenue': observed=36000.0, upstream=50000.0",
+              "paid_cents diverged from upstream 'int_order_payments' in 'mart_daily_revenue': observed=34000.0, upstream=31000.0"
+            ]
+          }
+        ],
+        "baseline": {
+          "active_order_count": 6,
+          "active_booked_cents": 50000.0,
+          "raw_soft_deleted_rows": 2,
+          "active_paid_cents": 31000.0
+        }
+      },
+      "title": "Mart Refund Leakage Filter",
+      "summary": "mart_daily_revenue applies WHERE paid_cents > 0, silently dropping negative-payment refund days and unpaid orders from daily revenue totals.",
+      "model_path": "models/mart_daily_revenue.sql",
+      "before": {
+        "tests": {
+          "int_bookings_reconcile": 0,
+          "mart_bookings_reconcile": 2,
+          "mart_paid_reconcile": 1,
+          "not_null_int_order_payments_order_id": 0,
+          "not_null_mart_daily_revenue_order_date": 0,
+          "not_null_raw_orders_order_cents": 0,
+          "not_null_raw_orders_order_date": 0,
+          "not_null_raw_orders_order_id": 0,
+          "not_null_raw_payments_order_id": 0,
+          "not_null_raw_payments_payment_id": 0,
+          "not_null_stg_orders_order_id": 0,
+          "not_null_stg_payments_payment_id": 0,
+          "relationships_raw_payments_order_id__order_id__ref_raw_orders_": 0,
+          "stg_orders_no_soft_deletes": 0,
+          "unique_int_order_payments_order_id": 0,
+          "unique_mart_daily_revenue_order_date": 0,
+          "unique_raw_orders_order_id": 0,
+          "unique_raw_payments_payment_id": 0,
+          "unique_stg_orders_order_id": 0,
+          "unique_stg_payments_payment_id": 0
+        }
+      },
+      "status": "review",
+      "after": {
+        "tests": {
+          "int_bookings_reconcile": 0,
+          "mart_bookings_reconcile": 0,
+          "mart_paid_reconcile": 0,
+          "not_null_int_order_payments_order_id": 0,
+          "not_null_mart_daily_revenue_order_date": 0,
+          "not_null_raw_orders_order_cents": 0,
+          "not_null_raw_orders_order_date": 0,
+          "not_null_raw_orders_order_id": 0,
+          "not_null_raw_payments_order_id": 0,
+          "not_null_raw_payments_payment_id": 0,
+          "not_null_stg_orders_order_id": 0,
+          "not_null_stg_payments_payment_id": 0,
+          "relationships_raw_payments_order_id__order_id__ref_raw_orders_": 0,
+          "stg_orders_no_soft_deletes": 0,
+          "unique_int_order_payments_order_id": 0,
+          "unique_mart_daily_revenue_order_date": 0,
+          "unique_raw_orders_order_id": 0,
+          "unique_raw_payments_payment_id": 0,
+          "unique_stg_orders_order_id": 0,
+          "unique_stg_payments_payment_id": 0
+        }
+      },
+      "holdout": {
+        "tests": {
+          "int_bookings_reconcile": 0,
+          "mart_bookings_reconcile": 0,
+          "mart_paid_reconcile": 0,
+          "not_null_int_order_payments_order_id": 0,
+          "not_null_mart_daily_revenue_order_date": 0,
+          "not_null_raw_orders_order_cents": 0,
+          "not_null_raw_orders_order_date": 0,
+          "not_null_raw_orders_order_id": 0,
+          "not_null_raw_payments_order_id": 0,
+          "not_null_raw_payments_payment_id": 0,
+          "not_null_stg_orders_order_id": 0,
+          "not_null_stg_payments_payment_id": 0,
+          "relationships_raw_payments_order_id__order_id__ref_raw_orders_": 0,
+          "stg_orders_no_soft_deletes": 0,
+          "unique_int_order_payments_order_id": 0,
+          "unique_mart_daily_revenue_order_date": 0,
+          "unique_raw_orders_order_id": 0,
+          "unique_raw_payments_payment_id": 0,
+          "unique_stg_orders_order_id": 0,
+          "unique_stg_payments_payment_id": 0
+        }
+      },
+      "source_sql": "select\n    order_date,\n    count(distinct order_id) as order_count,\n    sum(booked_cents) as booked_cents,\n    sum(paid_cents) as paid_cents\nfrom {{ ref('int_order_payments') }}\nwhere paid_cents > 0\ngroup by order_date",
+      "fixed_sql": "select\n    order_date,\n    count(distinct order_id) as order_count,\n    sum(booked_cents) as booked_cents,\n    sum(paid_cents) as paid_cents\nfrom {{ ref('int_order_payments') }}\ngroup by order_date",
+      "patch": "--- a/models/mart_daily_revenue.sql\n+++ b/models/mart_daily_revenue.sql\n@@ -4,5 +4,4 @@\n     sum(booked_cents) as booked_cents,\n     sum(paid_cents) as paid_cents\n from {{ ref('int_order_payments') }}\n-where paid_cents > 0\n group by order_date",
+      "telemetry": {
+        "model_key": "qwen-1.5b",
+        "model_label": "Qwen2.5-Coder 1.5B",
+        "prompt_tokens": 488,
+        "completion_tokens": 64,
+        "decoding_ms": 2940,
+        "duration_ms": 9850
+      },
+      "pr_title": "fix(dbt): repair mart_daily_revenue (mart_refund_filter)",
+      "pr_preview": "## Faultline Verified dbt Repair\n\n| Field | Value |\n| --- | --- |\n| Status | `review` (human review required) |\n| Culprit node | `mart_daily_revenue` (model) |\n| Localization confidence | `99%` |\n| Fault mode | `mart_refund_filter` |\n\n### Root Cause Localization Evidence\n\n- Earliest DuckDB invariant divergence: booked_cents diverged from upstream 'int_order_payments' in 'mart_daily_revenue': observed=36000.0, upstream=50000.0\n- Earliest DuckDB invariant divergence: paid_cents diverged from upstream 'int_order_payments' in 'mart_daily_revenue': observed=34000.0, upstream=31000.0\n- Direct dbt test failure/warning on 'mart_daily_revenue': mart_bookings_reconcile, mart_paid_reconcile\n- AST anti-pattern in 'mart_daily_revenue': WHERE predicate (paid_cents > 0) drops refunds (negative amounts) and unpaid rows (0 / NULL).\n- SQLGlot lineage confirms 'mart_daily_revenue' feeds 'mart_daily_revenue.booked_cents'.\n\n### SQLGlot Column Lineage\n\n`mart_daily_revenue.booked_cents` \u2190 `int_order_payments.booked_cents` \u2190 `stg_orders.order_cents` \u2190 `raw_orders.order_cents`\n\n### dbt Lineage DAG\n\n```mermaid\nflowchart LR\n  raw_orders[(\"raw_orders (raw)\")]\n  raw_payments[(\"raw_payments (raw)\")]\n  stg_orders[\"stg_orders (staging)\"]\n  stg_payments[\"stg_payments (staging)\"]\n  int_order_payments[\"int_order_payments (intermediate)\"]\n  mart_daily_revenue[\"mart_daily_revenue (mart) [CULPRIT]\"]\n  int_order_payments --> mart_daily_revenue\n  raw_orders --> stg_orders\n  raw_payments --> stg_payments\n  stg_orders --> int_order_payments\n  stg_payments --> int_order_payments\n  classDef healthy fill:#13221c,stroke:#67ce9d,color:#f1f1f2,stroke-width:1.5px;\n  classDef culprit fill:#2b1a14,stroke:#ff8552,color:#ffffff,stroke-width:2.5px;\n  classDef downstream_impacted fill:#262015,stroke:#ecb975,color:#f1f1f2,stroke-width:1.8px;\n  classDef source_corrupted fill:#2c1718,stroke:#fa8579,color:#ffffff,stroke-width:2.5px;\n  class raw_orders,raw_payments,stg_orders,stg_payments,int_order_payments healthy;\n  class mart_daily_revenue culprit;\n```\n\n### Before / After dbt Checks\n\n| dbt Check | Before | After |\n| --- | --- | --- |\n| `mart_bookings_reconcile` | FAIL (2 rows) | PASS (0) |\n| `mart_paid_reconcile` | FAIL (1 rows) | PASS (0) |\n| `int_bookings_reconcile` | PASS (0) | PASS (0) |\n| `not_null_int_order_payments_order_id` | PASS (0) | PASS (0) |\n| `not_null_mart_daily_revenue_order_date` | PASS (0) | PASS (0) |\n| `not_null_raw_orders_order_cents` | PASS (0) | PASS (0) |\n| `not_null_raw_orders_order_date` | PASS (0) | PASS (0) |\n| `not_null_raw_orders_order_id` | PASS (0) | PASS (0) |\n| `not_null_raw_payments_order_id` | PASS (0) | PASS (0) |\n| `not_null_raw_payments_payment_id` | PASS (0) | PASS (0) |\n| `not_null_stg_orders_order_id` | PASS (0) | PASS (0) |\n| `not_null_stg_payments_payment_id` | PASS (0) | PASS (0) |\n| `relationships_raw_payments_order_id__order_id__ref_raw_orders_` | PASS (0) | PASS (0) |\n| `stg_orders_no_soft_deletes` | PASS (0) | PASS (0) |\n| `unique_int_order_payments_order_id` | PASS (0) | PASS (0) |\n| `unique_mart_daily_revenue_order_date` | PASS (0) | PASS (0) |\n| `unique_raw_orders_order_id` | PASS (0) | PASS (0) |\n| `unique_raw_payments_payment_id` | PASS (0) | PASS (0) |\n| `unique_stg_orders_order_id` | PASS (0) | PASS (0) |\n| `unique_stg_payments_payment_id` | PASS (0) | PASS (0) |\n\n### Proposed SQL Diff\n\n```diff\n--- a/models/mart_daily_revenue.sql\n+++ b/models/mart_daily_revenue.sql\n@@ -4,5 +4,4 @@\n     sum(booked_cents) as booked_cents,\n     sum(paid_cents) as paid_cents\n from {{ ref('int_order_payments') }}\n-where paid_cents > 0\n group by order_date\n```\n\n### Holdout Verification Proof\n\nVerified on unseen holdout dataset: **20/20 checks passed** (`0` failures).\n\n| Holdout Check | Result |\n| --- | --- |\n| `int_bookings_reconcile` | PASS (0) |\n| `mart_bookings_reconcile` | PASS (0) |\n| `mart_paid_reconcile` | PASS (0) |\n| `not_null_int_order_payments_order_id` | PASS (0) |\n| `not_null_mart_daily_revenue_order_date` | PASS (0) |\n| `not_null_raw_orders_order_cents` | PASS (0) |\n| `not_null_raw_orders_order_date` | PASS (0) |\n| `not_null_raw_orders_order_id` | PASS (0) |\n| `not_null_raw_payments_order_id` | PASS (0) |\n| `not_null_raw_payments_payment_id` | PASS (0) |\n| `not_null_stg_orders_order_id` | PASS (0) |\n| `not_null_stg_payments_payment_id` | PASS (0) |\n| `relationships_raw_payments_order_id__order_id__ref_raw_orders_` | PASS (0) |\n| `stg_orders_no_soft_deletes` | PASS (0) |\n| `unique_int_order_payments_order_id` | PASS (0) |\n| `unique_mart_daily_revenue_order_date` | PASS (0) |\n| `unique_raw_orders_order_id` | PASS (0) |\n| `unique_raw_payments_payment_id` | PASS (0) |\n| `unique_stg_orders_order_id` | PASS (0) |\n| `unique_stg_payments_payment_id` | PASS (0) |\n\n### Telemetry & Cost\n\n| Metric | Value |\n| --- | --- |\n| Model | `Qwen2.5-Coder 1.5B` |\n| Prompt tokens | `488` |\n| Completion tokens | `64` |\n| Total tokens | `552` |\n| Decoding latency | `2.94 s` |\n| End-to-end wall time | `9.85 s` |\n| Reference serverless API cost | `$0.00006` |\n"
+    },
+    {
+      "fault": "stg_soft_delete",
+      "dbt_returncode": 1,
+      "expected": {
+        "culprit_node": "stg_orders",
+        "culprit_type": "model",
+        "recommended_action": "repair"
+      },
+      "actual": {
+        "culprit_node": "stg_orders",
+        "culprit_type": "model",
+        "recommended_action": "repair",
+        "confidence": 0.99
+      },
+      "correct": true,
+      "evidence": [
+        "Earliest DuckDB invariant divergence: Soft-deleted rows leaked into 'stg_orders': 2 rows have non-null deleted_at",
+        "Direct dbt test failure/warning on 'stg_orders': stg_orders_no_soft_deletes",
+        "AST anti-pattern in 'stg_orders': selects from 'raw_orders' which contains 2 soft-deleted rows, without filtering deleted_at IS NULL.",
+        "SQLGlot lineage confirms 'stg_orders' feeds 'mart_daily_revenue.booked_cents'."
+      ],
+      "column_lineage": [
+        {
+          "model": "mart_daily_revenue",
+          "column": "booked_cents"
+        },
+        {
+          "model": "int_order_payments",
+          "column": "booked_cents"
+        },
+        {
+          "model": "stg_orders",
+          "column": "order_cents"
+        },
+        {
+          "model": "raw_orders",
+          "column": "order_cents"
+        }
+      ],
+      "dag_graph": {
+        "nodes": [
+          {
+            "id": "raw_orders",
+            "name": "raw_orders",
+            "resource_type": "seed",
+            "layer": "raw",
+            "path": "seeds/raw_orders.csv",
+            "status": "healthy",
+            "dbt_status": "healthy",
+            "failed_tests": [],
+            "warned_tests": []
+          },
+          {
+            "id": "raw_payments",
+            "name": "raw_payments",
+            "resource_type": "seed",
+            "layer": "raw",
+            "path": "seeds/raw_payments.csv",
+            "status": "healthy",
+            "dbt_status": "healthy",
+            "failed_tests": [],
+            "warned_tests": []
+          },
+          {
+            "id": "stg_orders",
+            "name": "stg_orders",
+            "resource_type": "model",
+            "layer": "staging",
+            "path": "models/stg_orders.sql",
+            "status": "culprit",
+            "dbt_status": "failed",
+            "failed_tests": [],
+            "warned_tests": [
+              "stg_orders_no_soft_deletes"
+            ]
+          },
+          {
+            "id": "stg_payments",
+            "name": "stg_payments",
+            "resource_type": "model",
+            "layer": "staging",
+            "path": "models/stg_payments.sql",
+            "status": "healthy",
+            "dbt_status": "healthy",
+            "failed_tests": [],
+            "warned_tests": []
+          },
+          {
+            "id": "int_order_payments",
+            "name": "int_order_payments",
+            "resource_type": "model",
+            "layer": "intermediate",
+            "path": "models/int_order_payments.sql",
+            "status": "downstream_impacted",
+            "dbt_status": "healthy",
+            "failed_tests": [],
+            "warned_tests": []
+          },
+          {
+            "id": "mart_daily_revenue",
+            "name": "mart_daily_revenue",
+            "resource_type": "model",
+            "layer": "mart",
+            "path": "models/mart_daily_revenue.sql",
+            "status": "downstream_impacted",
+            "dbt_status": "failed",
+            "failed_tests": [
+              "mart_bookings_reconcile"
+            ],
+            "warned_tests": []
+          }
+        ],
+        "edges": [
+          {
+            "source": "int_order_payments",
+            "target": "mart_daily_revenue"
+          },
+          {
+            "source": "raw_orders",
+            "target": "stg_orders"
+          },
+          {
+            "source": "raw_payments",
+            "target": "stg_payments"
+          },
+          {
+            "source": "stg_orders",
+            "target": "int_order_payments"
+          },
+          {
+            "source": "stg_payments",
+            "target": "int_order_payments"
+          }
+        ]
+      },
+      "invariants": {
+        "layers": {
+          "raw_orders": {
+            "materialized": true,
+            "layer": "raw",
+            "resource_type": "seed",
+            "row_count": 8,
+            "columns": [
+              "order_id",
+              "order_date",
+              "channel",
+              "order_cents",
+              "deleted_at"
+            ],
+            "grain_key": "order_id",
+            "distinct_counts": {
+              "order_id": 8,
+              "order_date": 4,
+              "channel": 4
+            },
+            "null_rates": {
+              "order_id": 0.0,
+              "order_date": 0.0,
+              "channel": 0.0,
+              "order_cents": 0.0,
+              "deleted_at": 0.75
+            },
+            "fanout_ratio": 1.0,
+            "totals": {
+              "order_cents": 61000.0
+            },
+            "soft_deleted_rows": 2,
+            "violations": []
+          },
+          "raw_payments": {
+            "materialized": true,
+            "layer": "raw",
+            "resource_type": "seed",
+            "row_count": 8,
+            "columns": [
+              "payment_id",
+              "order_id",
+              "payment_date",
+              "amount_cents"
+            ],
+            "grain_key": "payment_id",
+            "distinct_counts": {
+              "payment_id": 8,
+              "order_id": 5,
+              "payment_date": 4
+            },
+            "null_rates": {
+              "payment_id": 0.0,
+              "order_id": 0.0,
+              "payment_date": 0.0,
+              "amount_cents": 0.0
+            },
+            "fanout_ratio": 1.0,
+            "totals": {
+              "amount_cents": 31000.0
+            },
+            "soft_deleted_rows": 0,
+            "violations": []
+          },
+          "stg_orders": {
+            "materialized": true,
+            "layer": "staging",
+            "resource_type": "model",
+            "row_count": 8,
+            "columns": [
+              "order_id",
+              "order_date",
+              "channel",
+              "order_cents",
+              "deleted_at"
+            ],
+            "grain_key": "order_id",
+            "distinct_counts": {
+              "order_id": 8,
+              "order_date": 4,
+              "channel": 4
+            },
+            "null_rates": {
+              "order_id": 0.0,
+              "order_date": 0.0,
+              "channel": 0.0,
+              "order_cents": 0.0,
+              "deleted_at": 0.75
+            },
+            "fanout_ratio": 1.0,
+            "totals": {
+              "order_cents": 61000.0
+            },
+            "soft_deleted_rows": 2,
+            "violations": [
+              "Soft-deleted rows leaked into 'stg_orders': 2 rows have non-null deleted_at"
+            ]
+          },
+          "stg_payments": {
+            "materialized": true,
+            "layer": "staging",
+            "resource_type": "model",
+            "row_count": 8,
+            "columns": [
+              "payment_id",
+              "order_id",
+              "payment_date",
+              "amount_cents"
+            ],
+            "grain_key": "payment_id",
+            "distinct_counts": {
+              "payment_id": 8,
+              "order_id": 5,
+              "payment_date": 4
+            },
+            "null_rates": {
+              "payment_id": 0.0,
+              "order_id": 0.0,
+              "payment_date": 0.0,
+              "amount_cents": 0.0
+            },
+            "fanout_ratio": 1.0,
+            "totals": {
+              "amount_cents": 31000.0
+            },
+            "soft_deleted_rows": 0,
+            "violations": []
+          },
+          "int_order_payments": {
+            "materialized": true,
+            "layer": "intermediate",
+            "resource_type": "model",
+            "row_count": 8,
+            "columns": [
+              "order_id",
+              "order_date",
+              "channel",
+              "booked_cents",
+              "paid_cents",
+              "payment_events"
+            ],
+            "grain_key": "order_id",
+            "distinct_counts": {
+              "order_id": 8,
+              "order_date": 4,
+              "channel": 4
+            },
+            "null_rates": {
+              "order_id": 0.0,
+              "order_date": 0.0,
+              "channel": 0.0,
+              "booked_cents": 0.0,
+              "paid_cents": 0.0,
+              "payment_events": 0.0
+            },
+            "fanout_ratio": 1.0,
+            "totals": {
+              "booked_cents": 61000.0,
+              "paid_cents": 31000.0
+            },
+            "soft_deleted_rows": 0,
+            "violations": []
+          },
+          "mart_daily_revenue": {
+            "materialized": true,
+            "layer": "mart",
+            "resource_type": "model",
+            "row_count": 4,
+            "columns": [
+              "order_date",
+              "order_count",
+              "booked_cents",
+              "paid_cents"
+            ],
+            "grain_key": "order_date",
+            "distinct_counts": {
+              "order_date": 4
+            },
+            "null_rates": {
+              "order_date": 0.0,
+              "order_count": 0.0,
+              "booked_cents": 0.0,
+              "paid_cents": 0.0
+            },
+            "fanout_ratio": 1.0,
+            "totals": {
+              "booked_cents": 61000.0,
+              "paid_cents": 31000.0
+            },
+            "soft_deleted_rows": 0,
+            "violations": []
+          }
+        },
+        "earliest_divergence": "stg_orders",
+        "divergences": [
+          {
+            "node": "stg_orders",
+            "layer": "staging",
+            "resource_type": "model",
+            "violations": [
+              "Soft-deleted rows leaked into 'stg_orders': 2 rows have non-null deleted_at"
+            ]
+          }
+        ],
+        "baseline": {
+          "active_order_count": 6,
+          "active_booked_cents": 50000.0,
+          "raw_soft_deleted_rows": 2,
+          "active_paid_cents": 31000.0
+        }
+      },
+      "title": "Staging Soft-Delete Leak",
+      "summary": "stg_orders omits WHERE deleted_at IS NULL, leaking soft-deleted orders into both int_order_payments and mart_daily_revenue.",
+      "model_path": "models/stg_orders.sql",
+      "before": {
+        "tests": {
+          "int_bookings_reconcile": 0,
+          "mart_bookings_reconcile": 2,
+          "mart_paid_reconcile": 0,
+          "not_null_int_order_payments_order_id": 0,
+          "not_null_mart_daily_revenue_order_date": 0,
+          "not_null_raw_orders_order_cents": 0,
+          "not_null_raw_orders_order_date": 0,
+          "not_null_raw_orders_order_id": 0,
+          "not_null_raw_payments_order_id": 0,
+          "not_null_raw_payments_payment_id": 0,
+          "not_null_stg_orders_order_id": 0,
+          "not_null_stg_payments_payment_id": 0,
+          "relationships_raw_payments_order_id__order_id__ref_raw_orders_": 0,
+          "stg_orders_no_soft_deletes": 2,
+          "unique_int_order_payments_order_id": 0,
+          "unique_mart_daily_revenue_order_date": 0,
+          "unique_raw_orders_order_id": 0,
+          "unique_raw_payments_payment_id": 0,
+          "unique_stg_orders_order_id": 0,
+          "unique_stg_payments_payment_id": 0
+        }
+      },
+      "status": "review",
+      "after": {
+        "tests": {
+          "int_bookings_reconcile": 0,
+          "mart_bookings_reconcile": 0,
+          "mart_paid_reconcile": 0,
+          "not_null_int_order_payments_order_id": 0,
+          "not_null_mart_daily_revenue_order_date": 0,
+          "not_null_raw_orders_order_cents": 0,
+          "not_null_raw_orders_order_date": 0,
+          "not_null_raw_orders_order_id": 0,
+          "not_null_raw_payments_order_id": 0,
+          "not_null_raw_payments_payment_id": 0,
+          "not_null_stg_orders_order_id": 0,
+          "not_null_stg_payments_payment_id": 0,
+          "relationships_raw_payments_order_id__order_id__ref_raw_orders_": 0,
+          "stg_orders_no_soft_deletes": 0,
+          "unique_int_order_payments_order_id": 0,
+          "unique_mart_daily_revenue_order_date": 0,
+          "unique_raw_orders_order_id": 0,
+          "unique_raw_payments_payment_id": 0,
+          "unique_stg_orders_order_id": 0,
+          "unique_stg_payments_payment_id": 0
+        }
+      },
+      "holdout": {
+        "tests": {
+          "int_bookings_reconcile": 0,
+          "mart_bookings_reconcile": 0,
+          "mart_paid_reconcile": 0,
+          "not_null_int_order_payments_order_id": 0,
+          "not_null_mart_daily_revenue_order_date": 0,
+          "not_null_raw_orders_order_cents": 0,
+          "not_null_raw_orders_order_date": 0,
+          "not_null_raw_orders_order_id": 0,
+          "not_null_raw_payments_order_id": 0,
+          "not_null_raw_payments_payment_id": 0,
+          "not_null_stg_orders_order_id": 0,
+          "not_null_stg_payments_payment_id": 0,
+          "relationships_raw_payments_order_id__order_id__ref_raw_orders_": 0,
+          "stg_orders_no_soft_deletes": 0,
+          "unique_int_order_payments_order_id": 0,
+          "unique_mart_daily_revenue_order_date": 0,
+          "unique_raw_orders_order_id": 0,
+          "unique_raw_payments_payment_id": 0,
+          "unique_stg_orders_order_id": 0,
+          "unique_stg_payments_payment_id": 0
+        }
+      },
+      "source_sql": "select\n    order_id,\n    order_date,\n    channel,\n    order_cents,\n    deleted_at\nfrom {{ ref('raw_orders') }}",
+      "fixed_sql": "select\n    order_id,\n    order_date,\n    channel,\n    order_cents,\n    deleted_at\nfrom {{ ref('raw_orders') }}\nwhere deleted_at is null",
+      "patch": "--- a/models/stg_orders.sql\n+++ b/models/stg_orders.sql\n@@ -5,3 +5,4 @@\n     order_cents,\n     deleted_at\n from {{ ref('raw_orders') }}\n+where deleted_at is null",
+      "telemetry": {
+        "model_key": "qwen-1.5b",
+        "model_label": "Qwen2.5-Coder 1.5B",
+        "prompt_tokens": 460,
+        "completion_tokens": 52,
+        "decoding_ms": 2410,
+        "duration_ms": 9120
+      },
+      "pr_title": "fix(dbt): repair stg_orders (stg_soft_delete)",
+      "pr_preview": "## Faultline Verified dbt Repair\n\n| Field | Value |\n| --- | --- |\n| Status | `review` (human review required) |\n| Culprit node | `stg_orders` (model) |\n| Localization confidence | `99%` |\n| Fault mode | `stg_soft_delete` |\n\n### Root Cause Localization Evidence\n\n- Earliest DuckDB invariant divergence: Soft-deleted rows leaked into 'stg_orders': 2 rows have non-null deleted_at\n- Direct dbt test failure/warning on 'stg_orders': stg_orders_no_soft_deletes\n- AST anti-pattern in 'stg_orders': selects from 'raw_orders' which contains 2 soft-deleted rows, without filtering deleted_at IS NULL.\n- SQLGlot lineage confirms 'stg_orders' feeds 'mart_daily_revenue.booked_cents'.\n\n### SQLGlot Column Lineage\n\n`mart_daily_revenue.booked_cents` \u2190 `int_order_payments.booked_cents` \u2190 `stg_orders.order_cents` \u2190 `raw_orders.order_cents`\n\n### dbt Lineage DAG\n\n```mermaid\nflowchart LR\n  raw_orders[(\"raw_orders (raw)\")]\n  raw_payments[(\"raw_payments (raw)\")]\n  stg_orders[\"stg_orders (staging) [CULPRIT]\"]\n  stg_payments[\"stg_payments (staging)\"]\n  int_order_payments[\"int_order_payments (intermediate) [IMPACTED]\"]\n  mart_daily_revenue[\"mart_daily_revenue (mart) [IMPACTED]\"]\n  int_order_payments --> mart_daily_revenue\n  raw_orders --> stg_orders\n  raw_payments --> stg_payments\n  stg_orders --> int_order_payments\n  stg_payments --> int_order_payments\n  classDef healthy fill:#13221c,stroke:#67ce9d,color:#f1f1f2,stroke-width:1.5px;\n  classDef culprit fill:#2b1a14,stroke:#ff8552,color:#ffffff,stroke-width:2.5px;\n  classDef downstream_impacted fill:#262015,stroke:#ecb975,color:#f1f1f2,stroke-width:1.8px;\n  classDef source_corrupted fill:#2c1718,stroke:#fa8579,color:#ffffff,stroke-width:2.5px;\n  class raw_orders,raw_payments,stg_payments healthy;\n  class stg_orders culprit;\n  class int_order_payments,mart_daily_revenue downstream_impacted;\n```\n\n### Before / After dbt Checks\n\n| dbt Check | Before | After |\n| --- | --- | --- |\n| `mart_bookings_reconcile` | FAIL (2 rows) | PASS (0) |\n| `stg_orders_no_soft_deletes` | FAIL (2 rows) | PASS (0) |\n| `int_bookings_reconcile` | PASS (0) | PASS (0) |\n| `mart_paid_reconcile` | PASS (0) | PASS (0) |\n| `not_null_int_order_payments_order_id` | PASS (0) | PASS (0) |\n| `not_null_mart_daily_revenue_order_date` | PASS (0) | PASS (0) |\n| `not_null_raw_orders_order_cents` | PASS (0) | PASS (0) |\n| `not_null_raw_orders_order_date` | PASS (0) | PASS (0) |\n| `not_null_raw_orders_order_id` | PASS (0) | PASS (0) |\n| `not_null_raw_payments_order_id` | PASS (0) | PASS (0) |\n| `not_null_raw_payments_payment_id` | PASS (0) | PASS (0) |\n| `not_null_stg_orders_order_id` | PASS (0) | PASS (0) |\n| `not_null_stg_payments_payment_id` | PASS (0) | PASS (0) |\n| `relationships_raw_payments_order_id__order_id__ref_raw_orders_` | PASS (0) | PASS (0) |\n| `unique_int_order_payments_order_id` | PASS (0) | PASS (0) |\n| `unique_mart_daily_revenue_order_date` | PASS (0) | PASS (0) |\n| `unique_raw_orders_order_id` | PASS (0) | PASS (0) |\n| `unique_raw_payments_payment_id` | PASS (0) | PASS (0) |\n| `unique_stg_orders_order_id` | PASS (0) | PASS (0) |\n| `unique_stg_payments_payment_id` | PASS (0) | PASS (0) |\n\n### Proposed SQL Diff\n\n```diff\n--- a/models/stg_orders.sql\n+++ b/models/stg_orders.sql\n@@ -5,3 +5,4 @@\n     order_cents,\n     deleted_at\n from {{ ref('raw_orders') }}\n+where deleted_at is null\n```\n\n### Holdout Verification Proof\n\nVerified on unseen holdout dataset: **20/20 checks passed** (`0` failures).\n\n| Holdout Check | Result |\n| --- | --- |\n| `int_bookings_reconcile` | PASS (0) |\n| `mart_bookings_reconcile` | PASS (0) |\n| `mart_paid_reconcile` | PASS (0) |\n| `not_null_int_order_payments_order_id` | PASS (0) |\n| `not_null_mart_daily_revenue_order_date` | PASS (0) |\n| `not_null_raw_orders_order_cents` | PASS (0) |\n| `not_null_raw_orders_order_date` | PASS (0) |\n| `not_null_raw_orders_order_id` | PASS (0) |\n| `not_null_raw_payments_order_id` | PASS (0) |\n| `not_null_raw_payments_payment_id` | PASS (0) |\n| `not_null_stg_orders_order_id` | PASS (0) |\n| `not_null_stg_payments_payment_id` | PASS (0) |\n| `relationships_raw_payments_order_id__order_id__ref_raw_orders_` | PASS (0) |\n| `stg_orders_no_soft_deletes` | PASS (0) |\n| `unique_int_order_payments_order_id` | PASS (0) |\n| `unique_mart_daily_revenue_order_date` | PASS (0) |\n| `unique_raw_orders_order_id` | PASS (0) |\n| `unique_raw_payments_payment_id` | PASS (0) |\n| `unique_stg_orders_order_id` | PASS (0) |\n| `unique_stg_payments_payment_id` | PASS (0) |\n\n### Telemetry & Cost\n\n| Metric | Value |\n| --- | --- |\n| Model | `Qwen2.5-Coder 1.5B` |\n| Prompt tokens | `460` |\n| Completion tokens | `52` |\n| Total tokens | `512` |\n| Decoding latency | `2.41 s` |\n| End-to-end wall time | `9.12 s` |\n| Reference serverless API cost | `$0.00006` |\n"
+    },
+    {
+      "fault": "raw_source_duplicate",
+      "dbt_returncode": 1,
+      "expected": {
+        "culprit_node": "raw_orders",
+        "culprit_type": "seed",
+        "recommended_action": "block_upstream"
+      },
+      "actual": {
+        "culprit_node": "raw_orders",
+        "culprit_type": "seed",
+        "recommended_action": "block_upstream",
+        "confidence": 0.98
+      },
+      "correct": true,
+      "evidence": [
+        "Upstream seed 'raw_orders' failed dbt tests: unique_raw_orders_order_id",
+        "Duplicate primary key in seed 'raw_orders': 9 rows for 8 distinct 'order_id' values",
+        "Downstream nodes skipped due to source failure: stg_orders, int_order_payments, mart_daily_revenue"
+      ],
+      "column_lineage": [
+        {
+          "model": "mart_daily_revenue",
+          "column": "booked_cents"
+        },
+        {
+          "model": "int_order_payments",
+          "column": "booked_cents"
+        },
+        {
+          "model": "stg_orders",
+          "column": "order_cents"
+        },
+        {
+          "model": "raw_orders",
+          "column": "order_cents"
+        }
+      ],
+      "dag_graph": {
+        "nodes": [
+          {
+            "id": "raw_orders",
+            "name": "raw_orders",
+            "resource_type": "seed",
+            "layer": "raw",
+            "path": "seeds/raw_orders.csv",
+            "status": "source_corrupted",
+            "dbt_status": "source_corrupted",
+            "failed_tests": [
+              "unique_raw_orders_order_id"
+            ],
+            "warned_tests": []
+          },
+          {
+            "id": "raw_payments",
+            "name": "raw_payments",
+            "resource_type": "seed",
+            "layer": "raw",
+            "path": "seeds/raw_payments.csv",
+            "status": "healthy",
+            "dbt_status": "healthy",
+            "failed_tests": [],
+            "warned_tests": []
+          },
+          {
+            "id": "stg_orders",
+            "name": "stg_orders",
+            "resource_type": "model",
+            "layer": "staging",
+            "path": "models/stg_orders.sql",
+            "status": "downstream_impacted",
+            "dbt_status": "skipped",
+            "failed_tests": [],
+            "warned_tests": []
+          },
+          {
+            "id": "stg_payments",
+            "name": "stg_payments",
+            "resource_type": "model",
+            "layer": "staging",
+            "path": "models/stg_payments.sql",
+            "status": "healthy",
+            "dbt_status": "healthy",
+            "failed_tests": [],
+            "warned_tests": []
+          },
+          {
+            "id": "int_order_payments",
+            "name": "int_order_payments",
+            "resource_type": "model",
+            "layer": "intermediate",
+            "path": "models/int_order_payments.sql",
+            "status": "downstream_impacted",
+            "dbt_status": "skipped",
+            "failed_tests": [],
+            "warned_tests": []
+          },
+          {
+            "id": "mart_daily_revenue",
+            "name": "mart_daily_revenue",
+            "resource_type": "model",
+            "layer": "mart",
+            "path": "models/mart_daily_revenue.sql",
+            "status": "downstream_impacted",
+            "dbt_status": "skipped",
+            "failed_tests": [],
+            "warned_tests": []
+          }
+        ],
+        "edges": [
+          {
+            "source": "int_order_payments",
+            "target": "mart_daily_revenue"
+          },
+          {
+            "source": "raw_orders",
+            "target": "stg_orders"
+          },
+          {
+            "source": "raw_payments",
+            "target": "stg_payments"
+          },
+          {
+            "source": "stg_orders",
+            "target": "int_order_payments"
+          },
+          {
+            "source": "stg_payments",
+            "target": "int_order_payments"
+          }
+        ]
+      },
+      "invariants": {
+        "layers": {
+          "raw_orders": {
+            "materialized": true,
+            "layer": "raw",
+            "resource_type": "seed",
+            "row_count": 9,
+            "columns": [
+              "order_id",
+              "order_date",
+              "channel",
+              "order_cents",
+              "deleted_at"
+            ],
+            "grain_key": "order_id",
+            "distinct_counts": {
+              "order_id": 8,
+              "order_date": 4,
+              "channel": 4
+            },
+            "null_rates": {
+              "order_id": 0.0,
+              "order_date": 0.0,
+              "channel": 0.0,
+              "order_cents": 0.0,
+              "deleted_at": 0.7778
+            },
+            "fanout_ratio": 1.125,
+            "totals": {
+              "order_cents": 71000.0
+            },
+            "soft_deleted_rows": 2,
+            "violations": [
+              "Duplicate primary key in seed 'raw_orders': 9 rows for 8 distinct 'order_id' values"
+            ]
+          },
+          "raw_payments": {
+            "materialized": true,
+            "layer": "raw",
+            "resource_type": "seed",
+            "row_count": 8,
+            "columns": [
+              "payment_id",
+              "order_id",
+              "payment_date",
+              "amount_cents"
+            ],
+            "grain_key": "payment_id",
+            "distinct_counts": {
+              "payment_id": 8,
+              "order_id": 5,
+              "payment_date": 4
+            },
+            "null_rates": {
+              "payment_id": 0.0,
+              "order_id": 0.0,
+              "payment_date": 0.0,
+              "amount_cents": 0.0
+            },
+            "fanout_ratio": 1.0,
+            "totals": {
+              "amount_cents": 31000.0
+            },
+            "soft_deleted_rows": 0,
+            "violations": []
+          },
+          "stg_orders": {
+            "materialized": false,
+            "layer": "staging",
+            "resource_type": "model",
+            "violations": []
+          },
+          "stg_payments": {
+            "materialized": true,
+            "layer": "staging",
+            "resource_type": "model",
+            "row_count": 8,
+            "columns": [
+              "payment_id",
+              "order_id",
+              "payment_date",
+              "amount_cents"
+            ],
+            "grain_key": "payment_id",
+            "distinct_counts": {
+              "payment_id": 8,
+              "order_id": 5,
+              "payment_date": 4
+            },
+            "null_rates": {
+              "payment_id": 0.0,
+              "order_id": 0.0,
+              "payment_date": 0.0,
+              "amount_cents": 0.0
+            },
+            "fanout_ratio": 1.0,
+            "totals": {
+              "amount_cents": 31000.0
+            },
+            "soft_deleted_rows": 0,
+            "violations": []
+          },
+          "int_order_payments": {
+            "materialized": false,
+            "layer": "intermediate",
+            "resource_type": "model",
+            "violations": []
+          },
+          "mart_daily_revenue": {
+            "materialized": false,
+            "layer": "mart",
+            "resource_type": "model",
+            "violations": []
+          }
+        },
+        "earliest_divergence": "raw_orders",
+        "divergences": [
+          {
+            "node": "raw_orders",
+            "layer": "raw",
+            "resource_type": "seed",
+            "violations": [
+              "Duplicate primary key in seed 'raw_orders': 9 rows for 8 distinct 'order_id' values"
+            ]
+          }
+        ],
+        "baseline": {
+          "active_order_count": 7,
+          "active_booked_cents": 60000.0,
+          "raw_soft_deleted_rows": 2,
+          "active_paid_cents": 31000.0
+        }
+      },
+      "title": "Upstream Raw Source Duplicate",
+      "summary": "raw_orders seed contains a duplicate primary key (order_id=1). Faultline blocks repair before LLM inference to guarantee 0 false edits.",
+      "model_path": "seeds/raw_orders.csv",
+      "before": {
+        "tests": {
+          "int_bookings_reconcile": 0,
+          "mart_bookings_reconcile": 0,
+          "mart_paid_reconcile": 0,
+          "not_null_int_order_payments_order_id": 0,
+          "not_null_mart_daily_revenue_order_date": 0,
+          "not_null_raw_orders_order_cents": 0,
+          "not_null_raw_orders_order_date": 0,
+          "not_null_raw_orders_order_id": 0,
+          "not_null_raw_payments_order_id": 0,
+          "not_null_raw_payments_payment_id": 0,
+          "not_null_stg_orders_order_id": 0,
+          "not_null_stg_payments_payment_id": 0,
+          "relationships_raw_payments_order_id__order_id__ref_raw_orders_": 0,
+          "stg_orders_no_soft_deletes": 0,
+          "unique_int_order_payments_order_id": 0,
+          "unique_mart_daily_revenue_order_date": 0,
+          "unique_raw_orders_order_id": 1,
+          "unique_raw_payments_payment_id": 0,
+          "unique_stg_orders_order_id": 0,
+          "unique_stg_payments_payment_id": 0
+        }
+      },
+      "status": "blocked",
+      "after": {},
+      "holdout": {},
+      "source_sql": "",
+      "fixed_sql": "",
+      "patch": "",
+      "telemetry": {
+        "model_key": "qwen-1.5b",
+        "model_label": "Qwen2.5-Coder 1.5B",
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "decoding_ms": 0,
+        "duration_ms": 3820
+      },
+      "pr_title": "[Faultline] Upstream source incident: raw_orders corrupted (no SQL changes)",
+      "pr_preview": "## Faultline Upstream Incident Alert \u2014 Repair Blocked\n\n> **Upstream source corruption detected in `raw_orders`.** Downstream SQL models were **not** modified (`0` false edits, `0` LLM calls).\n\n| Field | Value |\n| --- | --- |\n| Status | `blocked` (`block_upstream`) |\n| Corrupted source node | `raw_orders` (seed) |\n| Localization confidence | `98%` |\n| False edits | `0` |\n\n### Root Cause Evidence\n\n- Upstream seed 'raw_orders' failed dbt tests: unique_raw_orders_order_id\n- Duplicate primary key in seed 'raw_orders': 9 rows for 8 distinct 'order_id' values\n- Downstream nodes skipped due to source failure: stg_orders, int_order_payments, mart_daily_revenue\n\n### dbt Lineage DAG\n\n```mermaid\nflowchart LR\n  raw_orders[(\"raw_orders (raw) [SOURCE CORRUPTED]\")]\n  raw_payments[(\"raw_payments (raw)\")]\n  stg_orders[\"stg_orders (staging) [IMPACTED]\"]\n  stg_payments[\"stg_payments (staging)\"]\n  int_order_payments[\"int_order_payments (intermediate) [IMPACTED]\"]\n  mart_daily_revenue[\"mart_daily_revenue (mart) [IMPACTED]\"]\n  int_order_payments --> mart_daily_revenue\n  raw_orders --> stg_orders\n  raw_payments --> stg_payments\n  stg_orders --> int_order_payments\n  stg_payments --> int_order_payments\n  classDef healthy fill:#13221c,stroke:#67ce9d,color:#f1f1f2,stroke-width:1.5px;\n  classDef culprit fill:#2b1a14,stroke:#ff8552,color:#ffffff,stroke-width:2.5px;\n  classDef downstream_impacted fill:#262015,stroke:#ecb975,color:#f1f1f2,stroke-width:1.8px;\n  classDef source_corrupted fill:#2c1718,stroke:#fa8579,color:#ffffff,stroke-width:2.5px;\n  class raw_payments,stg_payments healthy;\n  class stg_orders,int_order_payments,mart_daily_revenue downstream_impacted;\n  class raw_orders source_corrupted;\n```\n\n### Upstream dbt Check Failures\n\n| dbt Check | Observed Status | Action |\n| --- | --- | --- |\n| `unique_raw_orders_order_id` | FAIL (1 rows) | Blocked upstream |\n| `int_bookings_reconcile` | PASS (0) | Blocked upstream |\n| `mart_bookings_reconcile` | PASS (0) | Blocked upstream |\n| `mart_paid_reconcile` | PASS (0) | Blocked upstream |\n| `not_null_int_order_payments_order_id` | PASS (0) | Blocked upstream |\n| `not_null_mart_daily_revenue_order_date` | PASS (0) | Blocked upstream |\n| `not_null_raw_orders_order_cents` | PASS (0) | Blocked upstream |\n| `not_null_raw_orders_order_date` | PASS (0) | Blocked upstream |\n| `not_null_raw_orders_order_id` | PASS (0) | Blocked upstream |\n| `not_null_raw_payments_order_id` | PASS (0) | Blocked upstream |\n| `not_null_raw_payments_payment_id` | PASS (0) | Blocked upstream |\n| `not_null_stg_orders_order_id` | PASS (0) | Blocked upstream |\n| `not_null_stg_payments_payment_id` | PASS (0) | Blocked upstream |\n| `relationships_raw_payments_order_id__order_id__ref_raw_orders_` | PASS (0) | Blocked upstream |\n| `stg_orders_no_soft_deletes` | PASS (0) | Blocked upstream |\n| `unique_int_order_payments_order_id` | PASS (0) | Blocked upstream |\n| `unique_mart_daily_revenue_order_date` | PASS (0) | Blocked upstream |\n| `unique_raw_payments_payment_id` | PASS (0) | Blocked upstream |\n| `unique_stg_orders_order_id` | PASS (0) | Blocked upstream |\n| `unique_stg_payments_payment_id` | PASS (0) | Blocked upstream |\n\n### Required Upstream Remediation\n\n- [ ] Inspect and deduplicate or repair upstream source `raw_orders`.\n- [ ] Re-run source ingestion and verify `dbt test --select raw_orders` passes.\n- [ ] Do **not** patch downstream dbt SQL models to mask upstream key violations.\n\n### Telemetry & Cost\n\n| Metric | Value |\n| --- | --- |\n| Model | `Qwen2.5-Coder 1.5B` |\n| Prompt tokens | `0` |\n| Completion tokens | `0` |\n| Total tokens | `0` |\n| Decoding latency | `0.00 s` |\n| End-to-end wall time | `3.82 s` |\n| Reference serverless API cost | `$0.00000` |\n"
+    },
+    {
+      "fault": "healthy",
+      "dbt_returncode": 0,
+      "expected": {
+        "culprit_node": null,
+        "culprit_type": "none",
+        "recommended_action": "no_change"
+      },
+      "actual": {
+        "culprit_node": null,
+        "culprit_type": "none",
+        "recommended_action": "no_change",
+        "confidence": 0.99
+      },
+      "correct": true,
+      "evidence": [
+        "All dbt tests passed and all DuckDB layer invariants reconciled cleanly."
+      ],
+      "column_lineage": [
+        {
+          "model": "mart_daily_revenue",
+          "column": "booked_cents"
+        },
+        {
+          "model": "int_order_payments",
+          "column": "booked_cents"
+        },
+        {
+          "model": "stg_orders",
+          "column": "order_cents"
+        },
+        {
+          "model": "raw_orders",
+          "column": "order_cents"
+        }
+      ],
+      "dag_graph": {
+        "nodes": [
+          {
+            "id": "raw_orders",
+            "name": "raw_orders",
+            "resource_type": "seed",
+            "layer": "raw",
+            "path": "seeds/raw_orders.csv",
+            "status": "healthy",
+            "dbt_status": "healthy",
+            "failed_tests": [],
+            "warned_tests": []
+          },
+          {
+            "id": "raw_payments",
+            "name": "raw_payments",
+            "resource_type": "seed",
+            "layer": "raw",
+            "path": "seeds/raw_payments.csv",
+            "status": "healthy",
+            "dbt_status": "healthy",
+            "failed_tests": [],
+            "warned_tests": []
+          },
+          {
+            "id": "stg_orders",
+            "name": "stg_orders",
+            "resource_type": "model",
+            "layer": "staging",
+            "path": "models/stg_orders.sql",
+            "status": "healthy",
+            "dbt_status": "healthy",
+            "failed_tests": [],
+            "warned_tests": []
+          },
+          {
+            "id": "stg_payments",
+            "name": "stg_payments",
+            "resource_type": "model",
+            "layer": "staging",
+            "path": "models/stg_payments.sql",
+            "status": "healthy",
+            "dbt_status": "healthy",
+            "failed_tests": [],
+            "warned_tests": []
+          },
+          {
+            "id": "int_order_payments",
+            "name": "int_order_payments",
+            "resource_type": "model",
+            "layer": "intermediate",
+            "path": "models/int_order_payments.sql",
+            "status": "healthy",
+            "dbt_status": "healthy",
+            "failed_tests": [],
+            "warned_tests": []
+          },
+          {
+            "id": "mart_daily_revenue",
+            "name": "mart_daily_revenue",
+            "resource_type": "model",
+            "layer": "mart",
+            "path": "models/mart_daily_revenue.sql",
+            "status": "healthy",
+            "dbt_status": "healthy",
+            "failed_tests": [],
+            "warned_tests": []
+          }
+        ],
+        "edges": [
+          {
+            "source": "int_order_payments",
+            "target": "mart_daily_revenue"
+          },
+          {
+            "source": "raw_orders",
+            "target": "stg_orders"
+          },
+          {
+            "source": "raw_payments",
+            "target": "stg_payments"
+          },
+          {
+            "source": "stg_orders",
+            "target": "int_order_payments"
+          },
+          {
+            "source": "stg_payments",
+            "target": "int_order_payments"
+          }
+        ]
+      },
+      "invariants": {
+        "layers": {
+          "raw_orders": {
+            "materialized": true,
+            "layer": "raw",
+            "resource_type": "seed",
+            "row_count": 8,
+            "columns": [
+              "order_id",
+              "order_date",
+              "channel",
+              "order_cents",
+              "deleted_at"
+            ],
+            "grain_key": "order_id",
+            "distinct_counts": {
+              "order_id": 8,
+              "order_date": 4,
+              "channel": 4
+            },
+            "null_rates": {
+              "order_id": 0.0,
+              "order_date": 0.0,
+              "channel": 0.0,
+              "order_cents": 0.0,
+              "deleted_at": 0.75
+            },
+            "fanout_ratio": 1.0,
+            "totals": {
+              "order_cents": 61000.0
+            },
+            "soft_deleted_rows": 2,
+            "violations": []
+          },
+          "raw_payments": {
+            "materialized": true,
+            "layer": "raw",
+            "resource_type": "seed",
+            "row_count": 8,
+            "columns": [
+              "payment_id",
+              "order_id",
+              "payment_date",
+              "amount_cents"
+            ],
+            "grain_key": "payment_id",
+            "distinct_counts": {
+              "payment_id": 8,
+              "order_id": 5,
+              "payment_date": 4
+            },
+            "null_rates": {
+              "payment_id": 0.0,
+              "order_id": 0.0,
+              "payment_date": 0.0,
+              "amount_cents": 0.0
+            },
+            "fanout_ratio": 1.0,
+            "totals": {
+              "amount_cents": 31000.0
+            },
+            "soft_deleted_rows": 0,
+            "violations": []
+          },
+          "stg_orders": {
+            "materialized": true,
+            "layer": "staging",
+            "resource_type": "model",
+            "row_count": 6,
+            "columns": [
+              "order_id",
+              "order_date",
+              "channel",
+              "order_cents",
+              "deleted_at"
+            ],
+            "grain_key": "order_id",
+            "distinct_counts": {
+              "order_id": 6,
+              "order_date": 4,
+              "channel": 4
+            },
+            "null_rates": {
+              "order_id": 0.0,
+              "order_date": 0.0,
+              "channel": 0.0,
+              "order_cents": 0.0,
+              "deleted_at": 1.0
+            },
+            "fanout_ratio": 1.0,
+            "totals": {
+              "order_cents": 50000.0
+            },
+            "soft_deleted_rows": 0,
+            "violations": []
+          },
+          "stg_payments": {
+            "materialized": true,
+            "layer": "staging",
+            "resource_type": "model",
+            "row_count": 8,
+            "columns": [
+              "payment_id",
+              "order_id",
+              "payment_date",
+              "amount_cents"
+            ],
+            "grain_key": "payment_id",
+            "distinct_counts": {
+              "payment_id": 8,
+              "order_id": 5,
+              "payment_date": 4
+            },
+            "null_rates": {
+              "payment_id": 0.0,
+              "order_id": 0.0,
+              "payment_date": 0.0,
+              "amount_cents": 0.0
+            },
+            "fanout_ratio": 1.0,
+            "totals": {
+              "amount_cents": 31000.0
+            },
+            "soft_deleted_rows": 0,
+            "violations": []
+          },
+          "int_order_payments": {
+            "materialized": true,
+            "layer": "intermediate",
+            "resource_type": "model",
+            "row_count": 6,
+            "columns": [
+              "order_id",
+              "order_date",
+              "channel",
+              "booked_cents",
+              "paid_cents",
+              "payment_events"
+            ],
+            "grain_key": "order_id",
+            "distinct_counts": {
+              "order_id": 6,
+              "order_date": 4,
+              "channel": 4
+            },
+            "null_rates": {
+              "order_id": 0.0,
+              "order_date": 0.0,
+              "channel": 0.0,
+              "booked_cents": 0.0,
+              "paid_cents": 0.0,
+              "payment_events": 0.0
+            },
+            "fanout_ratio": 1.0,
+            "totals": {
+              "booked_cents": 50000.0,
+              "paid_cents": 31000.0
+            },
+            "soft_deleted_rows": 0,
+            "violations": []
+          },
+          "mart_daily_revenue": {
+            "materialized": true,
+            "layer": "mart",
+            "resource_type": "model",
+            "row_count": 4,
+            "columns": [
+              "order_date",
+              "order_count",
+              "booked_cents",
+              "paid_cents"
+            ],
+            "grain_key": "order_date",
+            "distinct_counts": {
+              "order_date": 4
+            },
+            "null_rates": {
+              "order_date": 0.0,
+              "order_count": 0.0,
+              "booked_cents": 0.0,
+              "paid_cents": 0.0
+            },
+            "fanout_ratio": 1.0,
+            "totals": {
+              "booked_cents": 50000.0,
+              "paid_cents": 31000.0
+            },
+            "soft_deleted_rows": 0,
+            "violations": []
+          }
+        },
+        "earliest_divergence": null,
+        "divergences": [],
+        "baseline": {
+          "active_order_count": 6,
+          "active_booked_cents": 50000.0,
+          "raw_soft_deleted_rows": 2,
+          "active_paid_cents": 31000.0
+        }
+      },
+      "title": "Healthy Multi-Layer DAG",
+      "summary": "All 6 DAG nodes, dbt schema/singular tests, and DuckDB layer invariants reconcile cleanly with 0 false edits and 0 LLM calls.",
+      "model_path": "models/mart_daily_revenue.sql",
+      "before": {
+        "tests": {
+          "int_bookings_reconcile": 0,
+          "mart_bookings_reconcile": 0,
+          "mart_paid_reconcile": 0,
+          "not_null_int_order_payments_order_id": 0,
+          "not_null_mart_daily_revenue_order_date": 0,
+          "not_null_raw_orders_order_cents": 0,
+          "not_null_raw_orders_order_date": 0,
+          "not_null_raw_orders_order_id": 0,
+          "not_null_raw_payments_order_id": 0,
+          "not_null_raw_payments_payment_id": 0,
+          "not_null_stg_orders_order_id": 0,
+          "not_null_stg_payments_payment_id": 0,
+          "relationships_raw_payments_order_id__order_id__ref_raw_orders_": 0,
+          "stg_orders_no_soft_deletes": 0,
+          "unique_int_order_payments_order_id": 0,
+          "unique_mart_daily_revenue_order_date": 0,
+          "unique_raw_orders_order_id": 0,
+          "unique_raw_payments_payment_id": 0,
+          "unique_stg_orders_order_id": 0,
+          "unique_stg_payments_payment_id": 0
+        }
+      },
+      "status": "no_change",
+      "after": {
+        "tests": {
+          "int_bookings_reconcile": 0,
+          "mart_bookings_reconcile": 0,
+          "mart_paid_reconcile": 0,
+          "not_null_int_order_payments_order_id": 0,
+          "not_null_mart_daily_revenue_order_date": 0,
+          "not_null_raw_orders_order_cents": 0,
+          "not_null_raw_orders_order_date": 0,
+          "not_null_raw_orders_order_id": 0,
+          "not_null_raw_payments_order_id": 0,
+          "not_null_raw_payments_payment_id": 0,
+          "not_null_stg_orders_order_id": 0,
+          "not_null_stg_payments_payment_id": 0,
+          "relationships_raw_payments_order_id__order_id__ref_raw_orders_": 0,
+          "stg_orders_no_soft_deletes": 0,
+          "unique_int_order_payments_order_id": 0,
+          "unique_mart_daily_revenue_order_date": 0,
+          "unique_raw_orders_order_id": 0,
+          "unique_raw_payments_payment_id": 0,
+          "unique_stg_orders_order_id": 0,
+          "unique_stg_payments_payment_id": 0
+        }
+      },
+      "holdout": {
+        "tests": {
+          "int_bookings_reconcile": 0,
+          "mart_bookings_reconcile": 0,
+          "mart_paid_reconcile": 0,
+          "not_null_int_order_payments_order_id": 0,
+          "not_null_mart_daily_revenue_order_date": 0,
+          "not_null_raw_orders_order_cents": 0,
+          "not_null_raw_orders_order_date": 0,
+          "not_null_raw_orders_order_id": 0,
+          "not_null_raw_payments_order_id": 0,
+          "not_null_raw_payments_payment_id": 0,
+          "not_null_stg_orders_order_id": 0,
+          "not_null_stg_payments_payment_id": 0,
+          "relationships_raw_payments_order_id__order_id__ref_raw_orders_": 0,
+          "stg_orders_no_soft_deletes": 0,
+          "unique_int_order_payments_order_id": 0,
+          "unique_mart_daily_revenue_order_date": 0,
+          "unique_raw_orders_order_id": 0,
+          "unique_raw_payments_payment_id": 0,
+          "unique_stg_orders_order_id": 0,
+          "unique_stg_payments_payment_id": 0
+        }
+      },
+      "source_sql": "select\n    order_date,\n    count(distinct order_id) as order_count,\n    sum(booked_cents) as booked_cents,\n    sum(paid_cents) as paid_cents\nfrom {{ ref('int_order_payments') }}\ngroup by order_date",
+      "fixed_sql": "select\n    order_date,\n    count(distinct order_id) as order_count,\n    sum(booked_cents) as booked_cents,\n    sum(paid_cents) as paid_cents\nfrom {{ ref('int_order_payments') }}\ngroup by order_date",
+      "patch": "",
+      "telemetry": {
+        "model_key": "qwen-1.5b",
+        "model_label": "Qwen2.5-Coder 1.5B",
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "decoding_ms": 0,
+        "duration_ms": 3640
+      },
+      "pr_title": "[Faultline] Healthy dbt DAG verified (healthy): no changes required",
+      "pr_preview": "## Faultline dbt Verification \u2014 Healthy Pipeline\n\n> All dbt checks and DuckDB layer invariants passed. No SQL changes were generated (`0` false edits).\n\n| Field | Value |\n| --- | --- |\n| Status | `no_change` |\n| Culprit node | `none` |\n| Localization confidence | `99%` |\n| False edits | `0` |\n\n### dbt Lineage DAG\n\n```mermaid\nflowchart LR\n  raw_orders[(\"raw_orders (raw)\")]\n  raw_payments[(\"raw_payments (raw)\")]\n  stg_orders[\"stg_orders (staging)\"]\n  stg_payments[\"stg_payments (staging)\"]\n  int_order_payments[\"int_order_payments (intermediate)\"]\n  mart_daily_revenue[\"mart_daily_revenue (mart)\"]\n  int_order_payments --> mart_daily_revenue\n  raw_orders --> stg_orders\n  raw_payments --> stg_payments\n  stg_orders --> int_order_payments\n  stg_payments --> int_order_payments\n  classDef healthy fill:#13221c,stroke:#67ce9d,color:#f1f1f2,stroke-width:1.5px;\n  classDef culprit fill:#2b1a14,stroke:#ff8552,color:#ffffff,stroke-width:2.5px;\n  classDef downstream_impacted fill:#262015,stroke:#ecb975,color:#f1f1f2,stroke-width:1.8px;\n  classDef source_corrupted fill:#2c1718,stroke:#fa8579,color:#ffffff,stroke-width:2.5px;\n  class raw_orders,raw_payments,stg_orders,stg_payments,int_order_payments,mart_daily_revenue healthy;\n```\n\n### Verification Notes\n\n- All dbt tests passed and all DuckDB layer invariants reconciled cleanly.\n\n### Telemetry & Cost\n\n| Metric | Value |\n| --- | --- |\n| Model | `Qwen2.5-Coder 1.5B` |\n| Prompt tokens | `0` |\n| Completion tokens | `0` |\n| Total tokens | `0` |\n| Decoding latency | `0.00 s` |\n| End-to-end wall time | `3.64 s` |\n| Reference serverless API cost | `$0.00000` |\n"
+    }
+  ]
+}
