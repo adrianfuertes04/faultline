@@ -1,0 +1,7 @@
+enterprise_warehouse:
+  target: lab
+  outputs:
+    lab:
+      type: duckdb
+      path: lab.duckdb
+      threads: 4
