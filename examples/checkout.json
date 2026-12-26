@@ -1,0 +1,136 @@
+{
+  "status": "review",
+  "before": {
+    "tests": {
+      "not_null_payments_order_id": 0,
+      "not_null_orders_order_id": 0,
+      "not_null_payments_payment_id": 0,
+      "relationships_payments_order_id__order_id__ref_orders_": 0,
+      "unique_orders_order_id": 0,
+      "unique_payments_payment_id": 0,
+      "one_row_per_channel": 0,
+      "bookings_reconcile": 2,
+      "payments_reconcile": 0
+    },
+    "affected": [
+      "model.checkout.channel_revenue"
+    ],
+    "booked": 66500,
+    "paid": 41500,
+    "orders": 6,
+    "expected_booked": 47500,
+    "events": 7,
+    "orders_with_payments": 5
+  },
+  "attempts": [
+    {
+      "scope": "full_model",
+      "proposal": {
+        "device": "NVIDIA GeForce RTX 4070 Laptop GPU",
+        "torch": "2.5.1+cu121",
+        "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+        "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+        "sql": "select\n    o.channel,\n    sum(o.order_cents) as booked_cents,\n    sum(coalesce(p.amount_cents, 0)) as paid_cents\nfrom orders o\nleft join payments p on o.order_id = p.order_id\ngroup by o.channel, o.order_id",
+        "raw": "```sql\nselect\n    o.channel,\n    sum(o.order_cents) as booked_cents,\n    sum(coalesce(p.amount_cents, 0)) as paid_cents\nfrom orders o\nleft join payments p on o.order_id = p.order_id\ngroup by o.channel, o.order_id\n```",
+        "tokens": 66,
+        "ms": 9476
+      },
+      "result": {
+        "tests": {
+          "not_null_payments_payment_id": 0,
+          "not_null_payments_order_id": 0,
+          "unique_payments_payment_id": 0,
+          "not_null_orders_order_id": 0,
+          "unique_orders_order_id": 0,
+          "relationships_payments_order_id__order_id__ref_orders_": 0,
+          "one_row_per_channel": 3,
+          "bookings_reconcile": 5,
+          "payments_reconcile": 5
+        },
+        "affected": [
+          "model.checkout.channel_revenue"
+        ],
+        "booked": 66500,
+        "paid": 41500,
+        "orders": 6,
+        "expected_booked": 47500,
+        "events": 7,
+        "orders_with_payments": 5
+      }
+    },
+    {
+      "scope": "payments",
+      "proposal": {
+        "sql": "SELECT \n    order_id,\n    SUM(amount_cents) AS amount_cents\nFROM \n    payments\nGROUP BY \n    order_id",
+        "raw": "```sql\nSELECT \n    order_id,\n    SUM(amount_cents) AS amount_cents\nFROM \n    payments\nGROUP BY \n    order_id;\n```",
+        "tokens": 34,
+        "ms": 4406,
+        "device": "NVIDIA GeForce RTX 4070 Laptop GPU",
+        "torch": "2.5.1+cu121",
+        "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+        "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a"
+      },
+      "result": {
+        "tests": {
+          "not_null_orders_order_id": 0,
+          "unique_orders_order_id": 0,
+          "not_null_payments_order_id": 0,
+          "not_null_payments_payment_id": 0,
+          "relationships_payments_order_id__order_id__ref_orders_": 0,
+          "unique_payments_payment_id": 0,
+          "bookings_reconcile": 0,
+          "one_row_per_channel": 0,
+          "payments_reconcile": 0
+        },
+        "affected": [],
+        "booked": 47500,
+        "paid": 41500,
+        "orders": 6,
+        "expected_booked": 47500,
+        "events": 7,
+        "orders_with_payments": 5
+      }
+    }
+  ],
+  "after": {
+    "tests": {
+      "not_null_orders_order_id": 0,
+      "unique_orders_order_id": 0,
+      "not_null_payments_order_id": 0,
+      "not_null_payments_payment_id": 0,
+      "relationships_payments_order_id__order_id__ref_orders_": 0,
+      "unique_payments_payment_id": 0,
+      "bookings_reconcile": 0,
+      "one_row_per_channel": 0,
+      "payments_reconcile": 0
+    },
+    "affected": [],
+    "booked": 47500,
+    "paid": 41500,
+    "orders": 6,
+    "expected_booked": 47500,
+    "events": 7,
+    "orders_with_payments": 5
+  },
+  "holdout": {
+    "tests": {
+      "not_null_payments_order_id": 0,
+      "not_null_payments_payment_id": 0,
+      "unique_payments_payment_id": 0,
+      "not_null_orders_order_id": 0,
+      "relationships_payments_order_id__order_id__ref_orders_": 0,
+      "unique_orders_order_id": 0,
+      "bookings_reconcile": 0,
+      "one_row_per_channel": 0,
+      "payments_reconcile": 0
+    },
+    "affected": [],
+    "booked": 12600,
+    "paid": 8000,
+    "orders": 4,
+    "expected_booked": 12600,
+    "events": 6,
+    "orders_with_payments": 3
+  },
+  "patch": "--- a/warehouse/models/channel_revenue.sql\n+++ b/warehouse/models/channel_revenue.sql\n@@ -1,7 +1,16 @@\n-select\n-    o.channel,\n-    sum(o.order_cents) as booked_cents,\n-    sum(coalesce(p.amount_cents, 0)) as paid_cents\n-from {{ ref('orders') }} o\n-left join {{ ref('payments') }} p on o.order_id = p.order_id\n-group by o.channel\n+SELECT\n+  o.channel,\n+  SUM(o.order_cents) AS booked_cents,\n+  SUM(COALESCE(p.amount_cents, 0)) AS paid_cents\n+FROM {{ ref('orders') }} AS o\n+LEFT JOIN (\n+  SELECT\n+    order_id,\n+    SUM(amount_cents) AS amount_cents\n+  FROM {{ ref('payments') }}\n+  GROUP BY\n+    order_id\n+) AS p\n+  ON o.order_id = p.order_id\n+GROUP BY\n+  o.channel\n"
+}

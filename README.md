@@ -10,6 +10,24 @@ I tested two repair strategies on 12 hand-written SQL bugs and 5,972,150 public 
 
 ![Faultline trace explorer showing a verified fix for a half-open interval](trace.png)
 
+## Try a dbt incident locally
+
+The [checkout warehouse](warehouse/) is a separate, synthetic example. Split payments inflate bookings by 40% while paid totals remain correct. [Faultline](incident.py) reads dbt test results and model dependencies, tries a repair in a temporary project and produces a Git patch for review only after two sets of checks.
+
+Run these commands from the repository root with a Python 3.12 virtual environment activated.
+
+```sh
+python -m pip install -r requirements-dbt.txt
+python incident.py
+git apply --check runs/checkout.patch
+```
+
+Default mode replays [saved local model proposals](examples/checkout.json) and executes real dbt builds. For fresh inference, install the model dependencies and fetch the weights below, then run `python incident.py --live`. Each run replaces the previous checkout outputs in `runs/`. The original SQL stays unchanged.
+
+The first proposal groups by order as well as channel. dbt rejects it. A checkout-specific rule checks for inflated bookings, repeated payments and a passing payments reconciliation. It asks Qwen to aggregate the payments side before the join. The SQL parser limits the query to the fixture and restores dbt references. A second dataset includes a channel without any payments. A passing patch still needs human review.
+
+This is a guided repair for one known failure pattern. The retry strategy was refined during development, and the two recorded generations were collected separately. This fixture is excluded from the 12-case benchmark.
+
 ## A silent bug you can reproduce
 
 Case 07 asks for trips in the interval [5, 10) miles. A SQL BETWEEN includes both endpoints. For vendor 1 in January this produces 56,439 trips instead of 55,543. The first proposed fix switches the upper bound to 9, losing valid fractional distances. The second strategy sees that miles is a DOUBLE and produces the correct open upper bound. The proposal matches every vendor in both months.
@@ -60,4 +78,4 @@ Each command writes the latest experiment to `runs/latest.json`. Save a copy bef
 
 ## Next milestone
 
-Freeze the prompts. Build a separate test set of multi-table dbt changes with join fanout, late arrivals, incremental backfills and healthy changes that should be left untouched. Give the agent failure logs and lineage instead of a known broken statement. Require a patch to pass hidden checks in an isolated copy. Measure verified repairs, false edits on healthy changes, token use and latency before allowing a human reviewer to accept a patch.
+Freeze the prompts and evaluate on unseen dbt changes with late arrivals, incremental backfills and healthy changes that should be left untouched. Track false edits alongside verified repairs, token use and latency.
