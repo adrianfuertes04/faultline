@@ -45,7 +45,7 @@ class ApiTests(unittest.TestCase):
             notify("diagnose", "started", {})
             entered.set()
             assert release.wait(5)
-            notify("diagnose", "finished", {"before": {"orders": 6}})
+            notify("diagnose", "finished", {"before": {"orders": 6, "tests": {"ok": 0}}})
             return {"status": "review", "patch": "verified diff"}
 
         with self.client(run) as web:
@@ -53,6 +53,7 @@ class ApiTests(unittest.TestCase):
             response = web.post("/api/runs", headers=HEADERS, json={"mode": "live"})
             self.assertEqual(response.status_code, 202)
             key = response.json()["id"]
+            self.assertEqual(response.json()["scenario"], "checkout")
             self.assertTrue(entered.wait(4))
             url = "/api/runs/" + key
             try:
@@ -63,20 +64,64 @@ class ApiTests(unittest.TestCase):
             finally:
                 release.set()
             self.assertEqual(finish(web, key)["status"], "review")
+            trace = web.get(url + "/trace").json()
+            spans = trace["resourceSpans"][0]["scopeSpans"][0]["spans"]
+            self.assertEqual(len(spans), 2)
+            self.assertEqual(spans[0]["name"], "faultline.run.checkout")
 
         with self.client(run) as web:
-            self.assertEqual(web.get("/api/runs").json()["runs"][0]["id"], key)
+            listing = web.get("/api/runs").json()
+            self.assertEqual(listing["runs"][0]["id"], key)
+            self.assertGreaterEqual(len(listing["scenarios"]), 7)
+            self.assertGreaterEqual(listing["telemetry"]["verified"], 1)
             self.assertEqual(web.get(url + "/patch").text, "verified diff")
             self.assertEqual(len(web.get(url).json()["events"]), 2)
+
+    def test_multi_scenario_dispatch_and_telemetry(self):
+        seen = []
+
+        def run(live, notify, scenario):
+            seen.append((live, scenario))
+            notify("diagnose", "started", {})
+            notify("diagnose", "finished", {"before": {"tests": {"settled": 0}}})
+            if scenario == "broken_source":
+                return {"status": "blocked", "telemetry": {"prompt_tokens": 0, "completion_tokens": 0}}
+            return {
+                "status": "review",
+                "patch": f"diff for {scenario}",
+                "telemetry": {"prompt_tokens": 535, "completion_tokens": 81},
+            }
+
+        with self.client(run) as web:
+            r1 = web.post("/api/runs", headers=HEADERS,
+                          json={"mode": "replay", "scenario": "late_arrivals"})
+            self.assertEqual(r1.status_code, 202)
+            k1 = r1.json()["id"]
+            self.assertEqual(finish(web, k1)["status"], "review")
+            self.assertEqual(web.get(f"/api/runs/{k1}/patch").text, "diff for late_arrivals")
+
+            r2 = web.post("/api/runs", headers=HEADERS,
+                          json={"mode": "replay", "scenario": "broken_source"})
+            self.assertEqual(r2.status_code, 202)
+            k2 = r2.json()["id"]
+            self.assertEqual(finish(web, k2)["status"], "blocked")
+            self.assertEqual(web.get(f"/api/runs/{k2}/patch").status_code, 409)
+
+            listing = web.get("/api/runs").json()
+            self.assertGreaterEqual(listing["telemetry"]["prompt_tokens"], 535)
+            self.assertGreaterEqual(listing["telemetry"]["safe_controls"], 1)
+        self.assertEqual(seen, [(False, "late_arrivals"), (False, "broken_source")])
 
     def test_refuse_unknown_requests(self):
         with self.client(None, lambda: {**ready(), "weights": False}) as web:
             self.assertEqual(web.get("/api/runs/missing").status_code, 404)
+            self.assertEqual(web.get("/api/runs/missing/trace").status_code, 404)
             self.assertEqual(web.get("/api/runs", headers={"host": "other.invalid"}).status_code, 400)
             self.assertEqual(web.post("/api/runs", json={"mode": "replay"}).status_code, 403)
             self.assertEqual(web.post("/api/runs", json={"mode": "replay"},
                                       headers={**HEADERS, "origin": "https://other.invalid"}).status_code, 403)
-            for data in [{"mode": "bad"}, {"mode": "replay", "sql": "SELECT 1"}]:
+            for data in [{"mode": "bad"}, {"mode": "replay", "sql": "SELECT 1"},
+                         {"mode": "replay", "scenario": "unknown_scenario"}]:
                 self.assertEqual(web.post("/api/runs", headers=HEADERS, json=data).status_code, 422)
             self.assertEqual(web.post("/api/runs", headers=HEADERS,
                                       json={"mode": "live"}).status_code, 409)

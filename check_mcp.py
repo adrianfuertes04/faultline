@@ -15,7 +15,9 @@ async def check():
             await session.initialize()
             tools = await session.list_tools()
             assert {t.name for t in tools.tools} == {
-                "compare_strategies", "inspect_case", "trace_duplicate_bookings", "inspect_checkout"}
+                "compare_strategies", "inspect_case", "trace_duplicate_bookings",
+                "inspect_checkout", "suite_scorecard", "inspect_scenario",
+            }
 
             async def query(name, **args):
                 result = await session.call_tool(name, args)
@@ -37,7 +39,23 @@ async def check():
             unseen = await query("inspect_checkout", stage="holdout")
             assert "channel_revenue.sql" in unseen["patch_for_review"]
             assert not any(unseen["snapshot"]["tests"].values())
-            print("Verified four MCP tools over stdio.")
+
+            scorecard = await query("suite_scorecard")
+            assert scorecard["strategies"]["diagnosed"]["false_edits"] == 0
+            assert scorecard["strategies"]["diagnosed"]["repairs_verified"] == 2
+            assert scorecard["strategies"]["baseline"]["repairs_verified"] == 1
+            late = await query("inspect_scenario", scenario_id="late_arrivals")
+            assert late["status"] == "review"
+            assert late["patch_for_review"] and "daily_settlements.sql" in late["patch_for_review"]
+            fanout = await query("inspect_scenario", scenario_id="checkout_fanout")
+            assert fanout["status"] == "failed"
+            assert fanout["patch_for_review"] is None
+            assert fanout["holdout"]["tests"]["payments_reconcile"] == 1
+            source = await query("inspect_scenario", scenario_id="broken_source")
+            assert source["status"] == "blocked"
+            assert source["telemetry"]["total_tokens"] == 0
+            assert (await session.call_tool("inspect_scenario", {"scenario_id": "missing"})).isError
+            print("Verified six MCP tools over stdio.")
 
 
 if __name__ == "__main__":

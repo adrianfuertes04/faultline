@@ -1,5 +1,6 @@
-"""Local, single-process API for running the bundled checkout incident."""
+"""Local, single-process API for running bundled dbt incidents with OTel-compatible traces."""
 import importlib.util
+import inspect
 import logging
 import os
 import shutil
@@ -14,15 +15,17 @@ import uvicorn
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, Response
 from pydantic import BaseModel, ConfigDict
-from sqlalchemy import JSON, Column, Float, MetaData, String, Table, create_engine, select
+from sqlalchemy import JSON, Column, Float, MetaData, String, Table, create_engine, inspect as sa_inspect, select, text
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from incident import ROOT, execute
+from scenarios import SCENARIOS, build_otel_trace, execute_scenario
 
 schema = MetaData()
 runs = Table(
     "faultline_runs", schema,
     Column("id", String(32), primary_key=True),
+    Column("scenario", String(32), nullable=False, server_default="checkout"),
     Column("mode", String(12), nullable=False),
     Column("status", String(16), nullable=False),
     Column("started", Float, nullable=False),
@@ -32,10 +35,40 @@ runs = Table(
     Column("error", String(240)),
 )
 
+ScenarioId = Literal[
+    "checkout",
+    "checkout_fanout",
+    "late_arrivals",
+    "incremental_backfill",
+    "refund_leakage",
+    "healthy_checkout",
+    "broken_source",
+]
+
 
 class RunRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     mode: Literal["replay", "live"]
+    scenario: ScenarioId = "checkout"
+
+
+def scenario_catalog():
+    entries = [{
+        "id": "checkout",
+        "title": "Checkout fanout (guided)",
+        "category": "repair",
+        "expected_status": "review",
+        "summary": "Guided two-step checkout repair from warehouse/ using the fanout rollup playbook.",
+    }]
+    for sc in SCENARIOS:
+        entries.append({
+            "id": sc.id,
+            "title": sc.title,
+            "category": sc.category,
+            "expected_status": sc.expected_status,
+            "summary": sc.summary,
+        })
+    return entries
 
 
 def capabilities():
@@ -46,18 +79,60 @@ def capabilities():
     return {"dbt": bool(shutil.which("dbt")), "weights": weights, "libraries": libraries}
 
 
-def make_app(url=None, runner=execute, probe=capabilities):
+def _default_runner(live, notify, scenario="checkout"):
+    if scenario == "checkout":
+        return execute(live, notify)
+    return execute_scenario(scenario, live=live, notify=notify, strategy="diagnosed")
+
+
+def _summarize_runs(rows):
+    verified = sum(1 for r in rows if r["status"] == "review")
+    safe_controls = sum(1 for r in rows if r["status"] in {"no_change", "blocked"})
+    failed = sum(1 for r in rows if r["status"] in {"failed", "interrupted"})
+    durations = [round((r["ended"] - r["started"]) * 1000) for r in rows if r["ended"] is not None]
+    tokens_in = 0
+    tokens_out = 0
+    for r in rows:
+        rep = r.get("report") or {}
+        if isinstance(rep.get("telemetry"), dict):
+            tokens_in += int(rep["telemetry"].get("prompt_tokens", 0))
+            tokens_out += int(rep["telemetry"].get("completion_tokens", 0))
+        else:
+            for a in rep.get("attempts") or []:
+                prop = a.get("proposal") or {}
+                tokens_in += int(prop.get("prompt_tokens", 0))
+                tokens_out += int(prop.get("tokens", 0))
+    return {
+        "total_runs": len(rows),
+        "verified": verified,
+        "safe_controls": safe_controls,
+        "failed": failed,
+        "prompt_tokens": tokens_in,
+        "completion_tokens": tokens_out,
+        "avg_duration_ms": round(sum(durations) / len(durations)) if durations else 0,
+    }
+
+
+def make_app(url=None, runner=None, probe=capabilities):
+    active_runner = _default_runner if runner is None else runner
+    runner_arity = len(inspect.signature(active_runner).parameters) if callable(active_runner) else 2
     storage = ROOT / "runs"
     storage.mkdir(exist_ok=True)
     engine = create_engine(url or os.environ.get("FAULTLINE_DATABASE_URL")
                            or f"sqlite:///{(storage / 'history.sqlite3').as_posix()}",
                            pool_pre_ping=True)
     lock = threading.Lock()
-    pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="checkout")
+    pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="faultline")
 
     @asynccontextmanager
     async def lifespan(app):
         schema.create_all(engine)
+        existing_cols = {c["name"] for c in sa_inspect(engine).get_columns("faultline_runs")}
+        if "scenario" not in existing_cols:
+            with engine.begin() as conn:
+                conn.execute(text(
+                    "ALTER TABLE faultline_runs ADD COLUMN scenario VARCHAR(32) NOT NULL DEFAULT 'checkout'"
+                ))
         with engine.begin() as conn:
             conn.execute(runs.update().where(runs.c.status == "running").values(
                 status="interrupted", ended=time.time(), error="The previous process stopped."))
@@ -67,7 +142,7 @@ def make_app(url=None, runner=execute, probe=capabilities):
             pool.shutdown(wait=True)
             engine.dispose()
 
-    app = FastAPI(title="Faultline", version="1", lifespan=lifespan, docs_url=None, redoc_url=None)
+    app = FastAPI(title="Faultline", version="2", lifespan=lifespan, docs_url=None, redoc_url=None)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
 
     @app.middleware("http")
@@ -87,7 +162,7 @@ def make_app(url=None, runner=execute, probe=capabilities):
         with engine.begin() as conn:
             conn.execute(runs.update().where(runs.c.id == key).values(**data))
 
-    def work(key, mode):
+    def work(key, mode, scenario):
         events = []
 
         def notify(name, phase, data):
@@ -95,10 +170,13 @@ def make_app(url=None, runner=execute, probe=capabilities):
             save(key, events=events)
 
         try:
-            report = runner(mode == "live", notify)
+            if runner_arity >= 3:
+                report = active_runner(mode == "live", notify, scenario)
+            else:
+                report = active_runner(mode == "live", notify)
             save(key, status=report["status"], ended=time.time(), report=report)
         except Exception:
-            logging.exception("Checkout run %s failed", key)
+            logging.exception("Run %s (%s) failed", key, scenario)
             step = events[-1]["node"] if events else "startup"
             save(key, status="failed", ended=time.time(),
                  error=f"Stopped at {step}. Check the server log for details.")
@@ -120,10 +198,19 @@ def make_app(url=None, runner=execute, probe=capabilities):
     @app.get("/api/runs")
     def history():
         cols = runs.c
-        query = select(cols.id, cols.mode, cols.status, cols.started, cols.ended)
+        query = select(cols.id, cols.scenario, cols.mode, cols.status, cols.started, cols.ended, cols.report)
         with engine.connect() as conn:
-            entries = conn.execute(query.order_by(cols.started.desc()).limit(50)).mappings()
-            return {"runs": [dict(row) for row in entries], "capabilities": probe()}
+            rows = [dict(row) for row in conn.execute(query.order_by(cols.started.desc()).limit(50)).mappings()]
+        summary = [
+            {k: row[k] for k in ("id", "scenario", "mode", "status", "started", "ended")}
+            for row in rows
+        ]
+        return {
+            "runs": summary,
+            "capabilities": probe(),
+            "scenarios": scenario_catalog(),
+            "telemetry": _summarize_runs(rows),
+        }
 
     @app.post("/api/runs", status_code=202)
     def start(body: RunRequest):
@@ -137,28 +224,39 @@ def make_app(url=None, runner=execute, probe=capabilities):
         key = uuid4().hex
         try:
             with engine.begin() as conn:
-                conn.execute(runs.insert().values(id=key, mode=body.mode, started=time.time(),
-                                                  events=[], status="running"))
-            pool.submit(work, key, body.mode)
+                conn.execute(runs.insert().values(
+                    id=key, scenario=body.scenario, mode=body.mode,
+                    started=time.time(), events=[], status="running",
+                ))
+            pool.submit(work, key, body.mode, body.scenario)
         except Exception:
             lock.release()
             raise
-        return {"id": key}
+        return {"id": key, "scenario": body.scenario}
 
     @app.get("/api/runs/{key}")
     def detail(key: str):
         return find(key)
+
+    @app.get("/api/runs/{key}/trace")
+    def otel_trace(key: str):
+        row = find(key)
+        return build_otel_trace(row["id"], row["scenario"], row["started"], row["events"], row["status"])
 
     @app.get("/api/runs/{key}/patch")
     def patch(key: str):
         row = find(key)
         if row["status"] != "review":
             raise HTTPException(409, "No verified patch")
-        return Response(row["report"]["patch"], media_type="text/plain",
-                        headers={"Content-Disposition": f'attachment; filename="checkout-{key[:8]}.patch"'})
+        return Response(
+            row["report"]["patch"], media_type="text/plain",
+            headers={"Content-Disposition": f'attachment; filename="{row["scenario"]}-{key[:8]}.patch"'},
+        )
 
     return app
 
 
 if __name__ == "__main__":
-    uvicorn.run(make_app(), host="127.0.0.1", port=8731, proxy_headers=False)
+    host = os.environ.get("FAULTLINE_HOST", "127.0.0.1")
+    port = int(os.environ.get("FAULTLINE_PORT", "8731"))
+    uvicorn.run(make_app(), host=host, port=port, proxy_headers=False)

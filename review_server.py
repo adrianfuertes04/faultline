@@ -14,6 +14,10 @@ REPORTS = {
     for key in ("retry", "profile")
 }
 CHECKOUT = json.loads((ROOT / "examples/checkout.json").read_text(encoding="utf-8"))
+SUITES = {
+    "diagnosed": json.loads((ROOT / "examples/suite.json").read_text(encoding="utf-8")),
+    "baseline": json.loads((ROOT / "examples/suite-baseline.json").read_text(encoding="utf-8")),
+}
 
 
 @SERVER.tool()
@@ -72,6 +76,49 @@ def inspect_checkout(stage: Literal["incident", "first", "repair", "holdout"]) -
     if stage == "holdout":
         result["patch_for_review"] = CHECKOUT["patch"]
     return result
+
+
+@SERVER.tool()
+def suite_scorecard() -> dict[str, Any]:
+    """Compare recorded multi-scenario dbt evaluations (baseline vs AST+cardinality diagnosed)."""
+    return {
+        "recorded": True,
+        "strategies": {name: data["scorecard"] for name, data in SUITES.items()},
+        "scenarios": [
+            {
+                "id": s["scenario"],
+                "title": s["title"],
+                "category": s["category"],
+                "expected_status": s["expected_status"],
+                "baseline_status": b["status"],
+                "diagnosed_status": s["status"],
+                "false_edit": s["telemetry"]["false_edit"] or b["telemetry"]["false_edit"],
+            }
+            for s, b in zip(SUITES["diagnosed"]["scenarios"], SUITES["baseline"]["scenarios"], strict=True)
+        ],
+    }
+
+
+@SERVER.tool()
+def inspect_scenario(scenario_id: str, strategy: Literal["baseline", "diagnosed"] = "diagnosed") -> dict[str, Any]:
+    """Inspect one recorded dbt scenario run, including AST findings, attempts, holdout and telemetry."""
+    for item in SUITES[strategy]["scenarios"]:
+        if item["scenario"] == scenario_id:
+            return {
+                "recorded": True,
+                "strategy": strategy,
+                "scenario": item["scenario"],
+                "title": item["title"],
+                "category": item["category"],
+                "expected_status": item["expected_status"],
+                "status": item["status"],
+                "findings": item.get("before", {}).get("findings", []),
+                "telemetry": item["telemetry"],
+                "attempts": len(item.get("attempts", [])),
+                "holdout": item.get("holdout"),
+                "patch_for_review": item.get("patch"),
+            }
+    raise ValueError("Unknown scenario ID. Use suite_scorecard to list available scenarios.")
 
 
 if __name__ == "__main__":
