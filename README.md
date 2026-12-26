@@ -6,7 +6,7 @@
 
 I tested two repair strategies on 12 hand-written SQL bugs and 5,972,150 public New York taxi records. A small model solved seven cases on its first try. Feeding back failing test results alone recovered none. A second strategy that supplied a column catalog, a data profile and a fresh rewrite prompt recovered three more.
 
-[Download the offline explorer](index.html?raw=1) and open the file in a browser to inspect every attempt, including the failures. The explorer replays recorded runs. Python runs the model and the database.
+[Download the offline explorer](index.html?raw=1) or [inspect the distance interval fix](https://adrianfuertes04.github.io/faultline/#benchmark/boundary/profile/2). Select A or B to compare strategies. Press J and K to move between cases or / to search. Each attempt has a shareable URL. The explorer replays recorded runs. Python runs the model and the database.
 
 ![Faultline trace explorer showing a verified fix for a half-open interval](trace.png)
 
@@ -75,6 +75,10 @@ python run.py --profile
 ```
 
 Each command writes the latest experiment to `runs/latest.json`. Save a copy before running the next experiment to keep both. Committed reports stay unchanged. Local caches, virtual environments and new runs are ignored by Git.
+
+## Viewer development
+
+Edit `viewer.html` and the files in `ui/`, then run `python render.py`. The output is a single offline file with both recorded runs, the checkout example and the [Geist fonts](https://github.com/vercel/geist-font) with their licenses. Run `python -m pip install playwright`, `python -m playwright install chromium` and `python check_viewer.py` to test keyboard navigation, deep links, comparison views and screen widths from 320 to 1366 pixels.
 
 ## Next milestone
 

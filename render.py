@@ -1,15 +1,34 @@
 """Package the two recorded runs in a self-contained, offline trace explorer."""
+import base64
 import json
 from pathlib import Path
+import sqlglot
 
 ROOT = Path(__file__).resolve().parent
 if __name__ == "__main__":
     runs = [json.loads((ROOT / "reports" / f"{name}.json").read_text(encoding="utf-8"))
             for name in ("retry", "profile")]
     source = (ROOT / "viewer.html").read_text(encoding="utf-8")
+    for key, path in [("CSS", "ui/styles.css"), ("JS", "ui/viewer.js")]:
+        source = source.replace(f"/*{key}*/", (ROOT / path).read_text(encoding="utf-8"))
+    for font in ["geist", "geist-mono"]:
+        data = (ROOT / "fonts" / f"{font}.woff2").read_bytes()
+        license_text = (ROOT / "fonts" / f"{font}-OFL.txt").read_text(encoding="utf-8")
+        source = source.replace(f"__{font}__", base64.b64encode(data).decode())
+        source = source.replace(f"/*{font}-license*/", f"/*{license_text}*/")
     payload = json.dumps(runs, separators=(",", ":")).replace("<", "\\u003c")
     checkout = json.loads((ROOT / "examples/checkout.json").read_text(encoding="utf-8"))
     checkout["source"] = (ROOT / "warehouse/models/channel_revenue.sql").read_text(encoding="utf-8")
+    # Normalize casing and layout in the diff only. Copy and download use the original SQL.
+    def display_sql(query):
+        for table in ("orders", "payments"):
+            query = query.replace("{{ ref('" + table + "') }}", table)
+        return sqlglot.parse_one(query, read="duckdb").sql(dialect="duckdb", pretty=True)
+
+    fixed = "\n".join(line[1:] for line in checkout["patch"].splitlines()
+                      if line.startswith("+") and not line.startswith("+++"))
+    checkout["display"] = [display_sql(sql) for sql in (
+        checkout["source"], checkout["attempts"][0]["proposal"]["sql"], fixed, fixed)]
     incident = json.dumps(checkout, separators=(",", ":")).replace("<", "\\u003c")
     (ROOT / "index.html").write_text(source.replace("/*RUNS*/", payload).replace("/*CHECKOUT*/", incident),
                                     encoding="utf-8", newline="\n")

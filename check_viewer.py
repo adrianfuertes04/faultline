@@ -1,0 +1,57 @@
+from pathlib import Path
+import os
+
+from playwright.sync_api import sync_playwright
+
+
+def verify(page):
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.set_default_timeout(4000)
+    url = (Path(__file__).parent / "index.html").resolve().as_uri()
+    page.goto(url)
+    page.evaluate("document.fonts.ready")
+    assert page.locator(".case").count() == 12
+    assert page.locator(".segments [aria-pressed=true]").count() == 1
+    assert page.locator(".ins").count() > 0
+    page.get_by_text("SQL", exact=True).click()
+    assert page.locator(".ins").count() == 0
+    page.get_by_text("Diff", exact=True).click()
+    page.keyboard.press("/")
+    page.keyboard.type("refund")
+    page.keyboard.press("Enter")
+    page.wait_for_url(url + "#benchmark/refunds/profile/3")
+    page.get_by_role("heading", name="Refund handling").wait_for()
+    page.keyboard.press("j")
+    page.wait_for_url(url + "#benchmark/boundary/profile/2")
+    page.locator("#info").click()
+    page.keyboard.press("Escape")
+    assert not page.locator("dialog").is_visible()
+    for width in [1366, 910, 768, 390, 320]:
+        page.set_viewport_size({"width":width, "height":820})
+        if width <= 880:
+            page.locator("#benchLink").click()
+            page.locator("#path .id", has_text="SQL-07").wait_for()
+            page.locator("#browse").click()
+            page.locator(".case").first.click()
+            page.locator("#rail").wait_for(state="hidden")
+        for hash_ in ["benchmark/boolean/profile/1", "benchmark/refunds/retry/3",
+                      "checkout", "checkout/first", "checkout/repair", "checkout/holdout"]:
+            page.goto(url + "#" + hash_)
+            expected = {"boolean": "SQL-10", "refunds": "SQL-06", "checkout": "STEP 01",
+                        "first": "STEP 02", "repair": "STEP 03", "holdout": "STEP 04"}
+            key = hash_.split("/")[1] if "/" in hash_ else hash_
+            page.locator("#path .id", has_text=expected[key]).wait_for()
+            for tab in range(3):
+                page.locator("[data-tab]").nth(tab).click()
+                assert page.locator("#output").inner_text().strip()
+                assert page.evaluate("document.body.scrollWidth <= innerWidth"), (width, hash_, tab)
+        assert page.locator(".sideStage.selected .id").text_content() == "04"
+    assert not errors, errors
+
+
+if __name__ == "__main__":
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
+        verify(browser.new_page())
+        browser.close()
