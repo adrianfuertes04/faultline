@@ -121,14 +121,15 @@ jobs:
       - run: python -m pip install -r requirements-dbt.txt -r requirements-mcp.txt
       - name: Verify 64-scenario train/test benchmark oracles
         run: python benchmark_suite.py --summary --verify-oracles
-      - name: Run benchmark and multi-layer DAG RCA tests
-        run: python -m unittest test_benchmark_suite test_rca -v
+      - name: Run benchmark, multi-layer DAG RCA and PR bot tests
+        run: python -m unittest test_benchmark_suite test_rca test_pr_bot -v
   docker:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - run: docker compose config --quiet
+      - run: docker compose -f docker-compose.yml -f docker-compose.observability.yml config --quiet
       - run: docker build -t faultline:ci .
   publish:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

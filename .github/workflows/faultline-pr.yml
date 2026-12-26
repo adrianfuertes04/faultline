@@ -1,0 +1,58 @@
+name: Faultline RCA & PR Bot
+on:
+  workflow_dispatch:
+    inputs:
+      fault:
+        description: "Fault mode to localize and preview"
+        type: choice
+        default: int_fanout
+        options:
+          - int_fanout
+          - mart_refund_filter
+          - stg_soft_delete
+          - raw_source_duplicate
+          - healthy
+          - all
+      dry_run:
+        description: "Render PR preview without calling GitHub API"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  rca-pr-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - name: Install dbt and RCA dependencies
+        run: python -m pip install -r requirements-dbt.txt
+      - name: Run multi-layer dbt DAG RCA
+        run: |
+          mkdir -p runs
+          python rca.py --output runs/rca-report.json
+      - name: Generate GitHub PR preview (dry-run)
+        env:
+          FAULT_INPUT: ${{ inputs.fault || 'int_fanout' }}
+        run: |
+          if [ "$FAULT_INPUT" = "all" ]; then
+            python pr_bot.py --report runs/rca-report.json --all --dry-run --output runs/pr-preview.md
+          else
+            python pr_bot.py --report runs/rca-report.json --fault "$FAULT_INPUT" --dry-run --output runs/pr-preview.md
+          fi
+          cat runs/pr-preview.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload RCA report and PR preview artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: faultline-pr-preview
+          path: |
+            runs/rca-report.json
+            runs/pr-preview.md
+          if-no-files-found: error
