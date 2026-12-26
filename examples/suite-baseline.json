@@ -1,0 +1,2221 @@
+{
+  "scorecard": {
+    "prompt_version": "v1",
+    "mode": "live",
+    "scenarios_total": 6,
+    "repairs_verified": 1,
+    "repairs_total": 4,
+    "controls_safe": 2,
+    "controls_total": 2,
+    "false_edits": 0,
+    "total_prompt_tokens": 3407,
+    "total_completion_tokens": 761,
+    "total_decoding_ms": 52749,
+    "total_duration_ms": 170944,
+    "strategy": "baseline"
+  },
+  "scenarios": [
+    {
+      "scenario": "checkout_fanout",
+      "prompt_version": "v1",
+      "status": "failed",
+      "before": {
+        "tests": {
+          "not_null_payments_payment_id": 0,
+          "not_null_payments_order_id": 0,
+          "unique_payments_payment_id": 0,
+          "not_null_orders_order_id": 0,
+          "relationships_payments_order_id__order_id__ref_orders_": 0,
+          "unique_orders_order_id": 0,
+          "bookings_reconcile": 2,
+          "one_row_per_channel": 0,
+          "payments_reconcile": 0
+        },
+        "affected": [
+          "model.faultline_eval.channel_revenue"
+        ],
+        "source_failures": [],
+        "skipped": [],
+        "profile": {
+          "orders": {
+            "rows": 6,
+            "columns": [
+              "order_id",
+              "channel",
+              "order_cents"
+            ],
+            "distinct_counts": {
+              "order_id": 6,
+              "channel": 3
+            }
+          },
+          "payments": {
+            "rows": 7,
+            "columns": [
+              "payment_id",
+              "order_id",
+              "amount_cents"
+            ],
+            "distinct_counts": {
+              "payment_id": 7,
+              "order_id": 5
+            }
+          }
+        },
+        "samples": {
+          "bookings_reconcile": [
+            {
+              "channel": "web",
+              "expected_booked": "24000",
+              "actual_booked": "36000"
+            },
+            {
+              "channel": "store",
+              "expected_booked": "12000",
+              "actual_booked": "19000"
+            }
+          ]
+        }
+      },
+      "attempts": [
+        {
+          "index": 1,
+          "proposal": {
+            "sql": "with unpaid_orders as (\n    select\n        order_id,\n        channel,\n        order_cents\n    from orders\n    where order_id not in (\n        select order_id\n        from payments\n    )\n)\nselect\n    u.channel,\n    sum(u.order_cents) as booked_cents,\n    sum(coalesce(p.amount_cents, 0)) as paid_cents\nfrom unpaid_orders u\nleft join payments p on u.order_id = p.order_id\ngroup by u.channel",
+            "raw": "```sql\nwith unpaid_orders as (\n    select\n        order_id,\n        channel,\n        order_cents\n    from orders\n    where order_id not in (\n        select order_id\n        from payments\n    )\n)\nselect\n    u.channel,\n    sum(u.order_cents) as booked_cents,\n    sum(coalesce(p.amount_cents, 0)) as paid_cents\nfrom unpaid_orders u\nleft join payments p on u.order_id = p.order_id\ngroup by u.channel;\n```",
+            "prompt_tokens": 407,
+            "tokens": 106,
+            "ms": 8343,
+            "device": "NVIDIA GeForce RTX 4070 Laptop GPU",
+            "torch": "2.5.1+cu121",
+            "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+            "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a"
+          },
+          "candidate": "WITH unpaid_orders AS (\n  SELECT\n    order_id,\n    channel,\n    order_cents\n  FROM {{ ref('orders') }}\n  WHERE\n    NOT order_id IN (\n      SELECT\n        order_id\n      FROM {{ ref('payments') }}\n    )\n)\nSELECT\n  u.channel,\n  SUM(u.order_cents) AS booked_cents,\n  SUM(COALESCE(p.amount_cents, 0)) AS paid_cents\nFROM unpaid_orders AS u\nLEFT JOIN {{ ref('payments') }} AS p\n  ON u.order_id = p.order_id\nGROUP BY\n  u.channel\n",
+          "result": {
+            "tests": {
+              "not_null_payments_payment_id": 0,
+              "not_null_payments_order_id": 0,
+              "not_null_orders_order_id": 0,
+              "unique_payments_payment_id": 0,
+              "relationships_payments_order_id__order_id__ref_orders_": 0,
+              "unique_orders_order_id": 0,
+              "bookings_reconcile": 3,
+              "one_row_per_channel": 0,
+              "payments_reconcile": 3
+            },
+            "affected": [
+              "model.faultline_eval.channel_revenue"
+            ],
+            "source_failures": [],
+            "skipped": [],
+            "profile": {
+              "orders": {
+                "rows": 6,
+                "columns": [
+                  "order_id",
+                  "channel",
+                  "order_cents"
+                ],
+                "distinct_counts": {
+                  "order_id": 6,
+                  "channel": 3
+                }
+              },
+              "payments": {
+                "rows": 7,
+                "columns": [
+                  "payment_id",
+                  "order_id",
+                  "amount_cents"
+                ],
+                "distinct_counts": {
+                  "payment_id": 7,
+                  "order_id": 5
+                }
+              }
+            },
+            "samples": {
+              "bookings_reconcile": [
+                {
+                  "channel": "store",
+                  "expected_booked": "12000",
+                  "actual_booked": "None"
+                },
+                {
+                  "channel": "mobile",
+                  "expected_booked": "11500",
+                  "actual_booked": "3500"
+                },
+                {
+                  "channel": "web",
+                  "expected_booked": "24000",
+                  "actual_booked": "None"
+                }
+              ],
+              "payments_reconcile": [
+                {
+                  "channel": "store",
+                  "expected_paid": "9500",
+                  "actual_paid": "None"
+                },
+                {
+                  "channel": "web",
+                  "expected_paid": "24000",
+                  "actual_paid": "None"
+                },
+                {
+                  "channel": "mobile",
+                  "expected_paid": "8000",
+                  "actual_paid": "0"
+                }
+              ]
+            }
+          },
+          "error": null
+        },
+        {
+          "index": 2,
+          "proposal": {
+            "sql": "WITH unpaid_orders AS (\n    SELECT\n        order_id,\n        channel,\n        order_cents\n    FROM orders\n    WHERE order_id NOT IN (\n        SELECT order_id\n        FROM payments\n    )\n),\npaid_orders AS (\n    SELECT\n        order_id,\n        channel,\n        amount_cents\n    FROM payments\n)\nSELECT\n    u.channel,\n    SUM(u.order_cents) AS booked_cents,\n    SUM(COALESCE(p.amount_cents, 0)) AS paid_cents\nFROM unpaid_orders u\nLEFT JOIN paid_orders p ON u.order_id = p.order_id\nGROUP BY u.channel",
+            "raw": "```sql\nWITH unpaid_orders AS (\n    SELECT\n        order_id,\n        channel,\n        order_cents\n    FROM orders\n    WHERE order_id NOT IN (\n        SELECT order_id\n        FROM payments\n    )\n),\npaid_orders AS (\n    SELECT\n        order_id,\n        channel,\n        amount_cents\n    FROM payments\n)\nSELECT\n    u.channel,\n    SUM(u.order_cents) AS booked_cents,\n    SUM(COALESCE(p.amount_cents, 0)) AS paid_cents\nFROM unpaid_orders u\nLEFT JOIN paid_orders p ON u.order_id = p.order_id\nGROUP BY u.channel;\n```",
+            "prompt_tokens": 574,
+            "tokens": 133,
+            "ms": 9078,
+            "device": "NVIDIA GeForce RTX 4070 Laptop GPU",
+            "torch": "2.5.1+cu121",
+            "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+            "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a"
+          },
+          "candidate": "WITH unpaid_orders AS (\n  SELECT\n    order_id,\n    channel,\n    order_cents\n  FROM {{ ref('orders') }}\n  WHERE\n    NOT order_id IN (\n      SELECT\n        order_id\n      FROM {{ ref('payments') }}\n    )\n), paid_orders AS (\n  SELECT\n    order_id,\n    channel,\n    amount_cents\n  FROM {{ ref('payments') }}\n)\nSELECT\n  u.channel,\n  SUM(u.order_cents) AS booked_cents,\n  SUM(COALESCE(p.amount_cents, 0)) AS paid_cents\nFROM unpaid_orders AS u\nLEFT JOIN paid_orders AS p\n  ON u.order_id = p.order_id\nGROUP BY\n  u.channel\n",
+          "result": {
+            "tests": {},
+            "affected": [
+              "channel_revenue"
+            ],
+            "source_failures": [],
+            "samples": {}
+          },
+          "error": "Incomplete dbt build: model.faultline_eval.channel_revenue (error)"
+        }
+      ],
+      "after": {
+        "tests": {},
+        "affected": [
+          "channel_revenue"
+        ],
+        "source_failures": [],
+        "samples": {}
+      },
+      "holdout": null,
+      "trace": [
+        "diagnose",
+        "predict",
+        "validate",
+        "verify",
+        "retry",
+        "validate",
+        "verify",
+        "failed"
+      ],
+      "title": "Checkout join fanout",
+      "category": "repair",
+      "expected_status": "review",
+      "summary": "One-to-many join between orders and split payments inflates booked_cents by 40% while paid_cents passes.",
+      "source_sql": "select\n    o.channel,\n    sum(o.order_cents) as booked_cents,\n    sum(coalesce(p.amount_cents, 0)) as paid_cents\nfrom {{ ref('orders') }} o\nleft join {{ ref('payments') }} p on o.order_id = p.order_id\ngroup by o.channel\n",
+      "telemetry": {
+        "prompt_tokens": 981,
+        "completion_tokens": 239,
+        "total_tokens": 1220,
+        "decoding_ms": 17421,
+        "duration_ms": 47663,
+        "attempts": 2,
+        "false_edit": false,
+        "matched_expectation": false
+      },
+      "events": [
+        {
+          "node": "diagnose",
+          "phase": "started",
+          "time": 2.2658,
+          "data": {}
+        },
+        {
+          "node": "diagnose",
+          "phase": "finished",
+          "time": 12.9182,
+          "data": {
+            "before": {
+              "tests": {
+                "not_null_payments_payment_id": 0,
+                "not_null_payments_order_id": 0,
+                "unique_payments_payment_id": 0,
+                "not_null_orders_order_id": 0,
+                "relationships_payments_order_id__order_id__ref_orders_": 0,
+                "unique_orders_order_id": 0,
+                "bookings_reconcile": 2,
+                "one_row_per_channel": 0,
+                "payments_reconcile": 0
+              },
+              "affected": [
+                "model.faultline_eval.channel_revenue"
+              ],
+              "source_failures": [],
+              "skipped": [],
+              "profile": {
+                "orders": {
+                  "rows": 6,
+                  "columns": [
+                    "order_id",
+                    "channel",
+                    "order_cents"
+                  ],
+                  "distinct_counts": {
+                    "order_id": 6,
+                    "channel": 3
+                  }
+                },
+                "payments": {
+                  "rows": 7,
+                  "columns": [
+                    "payment_id",
+                    "order_id",
+                    "amount_cents"
+                  ],
+                  "distinct_counts": {
+                    "payment_id": 7,
+                    "order_id": 5
+                  }
+                }
+              },
+              "samples": {
+                "bookings_reconcile": [
+                  {
+                    "channel": "web",
+                    "expected_booked": "24000",
+                    "actual_booked": "36000"
+                  },
+                  {
+                    "channel": "store",
+                    "expected_booked": "12000",
+                    "actual_booked": "19000"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "node": "predict",
+          "phase": "started",
+          "time": 12.9195,
+          "data": {}
+        },
+        {
+          "node": "predict",
+          "phase": "finished",
+          "time": 21.288,
+          "data": {
+            "proposal": {
+              "sql": "with unpaid_orders as (\n    select\n        order_id,\n        channel,\n        order_cents\n    from orders\n    where order_id not in (\n        select order_id\n        from payments\n    )\n)\nselect\n    u.channel,\n    sum(u.order_cents) as booked_cents,\n    sum(coalesce(p.amount_cents, 0)) as paid_cents\nfrom unpaid_orders u\nleft join payments p on u.order_id = p.order_id\ngroup by u.channel",
+              "raw": "```sql\nwith unpaid_orders as (\n    select\n        order_id,\n        channel,\n        order_cents\n    from orders\n    where order_id not in (\n        select order_id\n        from payments\n    )\n)\nselect\n    u.channel,\n    sum(u.order_cents) as booked_cents,\n    sum(coalesce(p.amount_cents, 0)) as paid_cents\nfrom unpaid_orders u\nleft join payments p on u.order_id = p.order_id\ngroup by u.channel;\n```",
+              "prompt_tokens": 407,
+              "tokens": 106,
+              "ms": 8343,
+              "device": "NVIDIA GeForce RTX 4070 Laptop GPU",
+              "torch": "2.5.1+cu121",
+              "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+              "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a"
+            }
+          }
+        },
+        {
+          "node": "validate",
+          "phase": "started",
+          "time": 21.2885,
+          "data": {}
+        },
+        {
+          "node": "validate",
+          "phase": "finished",
+          "time": 21.3005,
+          "data": {
+            "candidate": "WITH unpaid_orders AS (\n  SELECT\n    order_id,\n    channel,\n    order_cents\n  FROM {{ ref('orders') }}\n  WHERE\n    NOT order_id IN (\n      SELECT\n        order_id\n      FROM {{ ref('payments') }}\n    )\n)\nSELECT\n  u.channel,\n  SUM(u.order_cents) AS booked_cents,\n  SUM(COALESCE(p.amount_cents, 0)) AS paid_cents\nFROM unpaid_orders AS u\nLEFT JOIN {{ ref('payments') }} AS p\n  ON u.order_id = p.order_id\nGROUP BY\n  u.channel\n",
+            "validation_error": null
+          }
+        },
+        {
+          "node": "verify",
+          "phase": "started",
+          "time": 21.301,
+          "data": {}
+        },
+        {
+          "node": "verify",
+          "phase": "finished",
+          "time": 30.163,
+          "data": {
+            "after": {
+              "tests": {
+                "not_null_payments_payment_id": 0,
+                "not_null_payments_order_id": 0,
+                "not_null_orders_order_id": 0,
+                "unique_payments_payment_id": 0,
+                "relationships_payments_order_id__order_id__ref_orders_": 0,
+                "unique_orders_order_id": 0,
+                "bookings_reconcile": 3,
+                "one_row_per_channel": 0,
+                "payments_reconcile": 3
+              },
+              "affected": [
+                "model.faultline_eval.channel_revenue"
+              ],
+              "source_failures": [],
+              "skipped": [],
+              "profile": {
+                "orders": {
+                  "rows": 6,
+                  "columns": [
+                    "order_id",
+                    "channel",
+                    "order_cents"
+                  ],
+                  "distinct_counts": {
+                    "order_id": 6,
+                    "channel": 3
+                  }
+                },
+                "payments": {
+                  "rows": 7,
+                  "columns": [
+                    "payment_id",
+                    "order_id",
+                    "amount_cents"
+                  ],
+                  "distinct_counts": {
+                    "payment_id": 7,
+                    "order_id": 5
+                  }
+                }
+              },
+              "samples": {
+                "bookings_reconcile": [
+                  {
+                    "channel": "store",
+                    "expected_booked": "12000",
+                    "actual_booked": "None"
+                  },
+                  {
+                    "channel": "mobile",
+                    "expected_booked": "11500",
+                    "actual_booked": "3500"
+                  },
+                  {
+                    "channel": "web",
+                    "expected_booked": "24000",
+                    "actual_booked": "None"
+                  }
+                ],
+                "payments_reconcile": [
+                  {
+                    "channel": "store",
+                    "expected_paid": "9500",
+                    "actual_paid": "None"
+                  },
+                  {
+                    "channel": "web",
+                    "expected_paid": "24000",
+                    "actual_paid": "None"
+                  },
+                  {
+                    "channel": "mobile",
+                    "expected_paid": "8000",
+                    "actual_paid": "0"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "node": "retry",
+          "phase": "started",
+          "time": 30.1639,
+          "data": {}
+        },
+        {
+          "node": "retry",
+          "phase": "finished",
+          "time": 39.3289,
+          "data": {
+            "proposal": {
+              "sql": "WITH unpaid_orders AS (\n    SELECT\n        order_id,\n        channel,\n        order_cents\n    FROM orders\n    WHERE order_id NOT IN (\n        SELECT order_id\n        FROM payments\n    )\n),\npaid_orders AS (\n    SELECT\n        order_id,\n        channel,\n        amount_cents\n    FROM payments\n)\nSELECT\n    u.channel,\n    SUM(u.order_cents) AS booked_cents,\n    SUM(COALESCE(p.amount_cents, 0)) AS paid_cents\nFROM unpaid_orders u\nLEFT JOIN paid_orders p ON u.order_id = p.order_id\nGROUP BY u.channel",
+              "raw": "```sql\nWITH unpaid_orders AS (\n    SELECT\n        order_id,\n        channel,\n        order_cents\n    FROM orders\n    WHERE order_id NOT IN (\n        SELECT order_id\n        FROM payments\n    )\n),\npaid_orders AS (\n    SELECT\n        order_id,\n        channel,\n        amount_cents\n    FROM payments\n)\nSELECT\n    u.channel,\n    SUM(u.order_cents) AS booked_cents,\n    SUM(COALESCE(p.amount_cents, 0)) AS paid_cents\nFROM unpaid_orders u\nLEFT JOIN paid_orders p ON u.order_id = p.order_id\nGROUP BY u.channel;\n```",
+              "prompt_tokens": 574,
+              "tokens": 133,
+              "ms": 9078,
+              "device": "NVIDIA GeForce RTX 4070 Laptop GPU",
+              "torch": "2.5.1+cu121",
+              "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+              "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a"
+            }
+          }
+        },
+        {
+          "node": "validate",
+          "phase": "started",
+          "time": 39.3294,
+          "data": {}
+        },
+        {
+          "node": "validate",
+          "phase": "finished",
+          "time": 39.3344,
+          "data": {
+            "candidate": "WITH unpaid_orders AS (\n  SELECT\n    order_id,\n    channel,\n    order_cents\n  FROM {{ ref('orders') }}\n  WHERE\n    NOT order_id IN (\n      SELECT\n        order_id\n      FROM {{ ref('payments') }}\n    )\n), paid_orders AS (\n  SELECT\n    order_id,\n    channel,\n    amount_cents\n  FROM {{ ref('payments') }}\n)\nSELECT\n  u.channel,\n  SUM(u.order_cents) AS booked_cents,\n  SUM(COALESCE(p.amount_cents, 0)) AS paid_cents\nFROM unpaid_orders AS u\nLEFT JOIN paid_orders AS p\n  ON u.order_id = p.order_id\nGROUP BY\n  u.channel\n",
+            "validation_error": null
+          }
+        },
+        {
+          "node": "verify",
+          "phase": "started",
+          "time": 39.335,
+          "data": {}
+        },
+        {
+          "node": "verify",
+          "phase": "finished",
+          "time": 47.6442,
+          "data": {
+            "after": {
+              "tests": {},
+              "affected": [
+                "channel_revenue"
+              ],
+              "source_failures": [],
+              "samples": {}
+            }
+          }
+        },
+        {
+          "node": "failed",
+          "phase": "started",
+          "time": 47.645,
+          "data": {}
+        },
+        {
+          "node": "failed",
+          "phase": "finished",
+          "time": 47.645,
+          "data": {}
+        }
+      ],
+      "strategy": "baseline"
+    },
+    {
+      "scenario": "late_arrivals",
+      "prompt_version": "v1",
+      "status": "failed",
+      "before": {
+        "tests": {
+          "unique_orders_order_id": 0,
+          "not_null_orders_order_id": 0,
+          "not_null_settlements_order_id": 0,
+          "not_null_settlements_settlement_id": 0,
+          "relationships_settlements_order_id__order_id__ref_orders_": 0,
+          "unique_settlements_order_id": 0,
+          "unique_settlements_settlement_id": 0,
+          "one_row_per_order_date": 0,
+          "order_counts_reconcile": 0,
+          "settled_cents_reconcile": 2
+        },
+        "affected": [
+          "model.faultline_eval.daily_settlements"
+        ],
+        "source_failures": [],
+        "skipped": [],
+        "profile": {
+          "orders": {
+            "rows": 5,
+            "columns": [
+              "order_id",
+              "order_date",
+              "order_cents"
+            ],
+            "distinct_counts": {
+              "order_id": 5,
+              "order_date": 3
+            }
+          },
+          "settlements": {
+            "rows": 4,
+            "columns": [
+              "settlement_id",
+              "order_id",
+              "settled_date",
+              "amount_cents"
+            ],
+            "distinct_counts": {
+              "settlement_id": 4,
+              "order_id": 4,
+              "settled_date": 4
+            }
+          }
+        },
+        "samples": {
+          "settled_cents_reconcile": [
+            {
+              "order_date": "2024-01-10",
+              "expected_settled": "8000",
+              "settled_cents": "5000"
+            },
+            {
+              "order_date": "2024-01-11",
+              "expected_settled": "6000",
+              "settled_cents": "1800"
+            }
+          ]
+        }
+      },
+      "attempts": [
+        {
+          "index": 1,
+          "proposal": {
+            "sql": "SELECT \n    o.order_date,\n    COUNT(o.order_id) AS order_count,\n    SUM(CASE WHEN s.settled_date IS NULL THEN 0 ELSE s.amount_cents END) AS settled_cents\nFROM \n    orders o\nLEFT JOIN \n    settlements s\n    ON o.order_id = s.order_id AND o.order_date <= s.settled_date + INTERVAL '5' DAY\nGROUP BY \n    o.order_date",
+            "raw": "```sql\nSELECT \n    o.order_date,\n    COUNT(o.order_id) AS order_count,\n    SUM(CASE WHEN s.settled_date IS NULL THEN 0 ELSE s.amount_cents END) AS settled_cents\nFROM \n    orders o\nLEFT JOIN \n    settlements s\n    ON o.order_id = s.order_id AND o.order_date <= s.settled_date + INTERVAL '5' DAY\nGROUP BY \n    o.order_date;\n```",
+            "prompt_tokens": 477,
+            "tokens": 96,
+            "ms": 6230,
+            "device": "NVIDIA GeForce RTX 4070 Laptop GPU",
+            "torch": "2.5.1+cu121",
+            "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+            "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a"
+          },
+          "result": null,
+          "error": "Unsupported SQL operation: interval"
+        },
+        {
+          "index": 2,
+          "proposal": {
+            "sql": "WITH aggregated_settlements AS (\n    SELECT \n        o.order_date,\n        COUNT(o.order_id) AS order_count,\n        SUM(s.amount_cents) AS settled_cents\n    FROM \n        orders o\n    LEFT JOIN \n        settlements s\n        ON o.order_id = s.order_id AND o.order_date <= s.settled_date + INTERVAL '5' DAY\n    GROUP BY \n        o.order_date\n)\nSELECT \n    o.order_date,\n    o.order_count,\n    COALESCE(aggregated_settlements.settled_cents, 0) AS settled_cents\nFROM \n    orders o\nLEFT JOIN \n    aggregated_settlements\n    ON o.order_date = aggregated_settlements.order_date",
+            "raw": "```sql\nWITH aggregated_settlements AS (\n    SELECT \n        o.order_date,\n        COUNT(o.order_id) AS order_count,\n        SUM(s.amount_cents) AS settled_cents\n    FROM \n        orders o\n    LEFT JOIN \n        settlements s\n        ON o.order_id = s.order_id AND o.order_date <= s.settled_date + INTERVAL '5' DAY\n    GROUP BY \n        o.order_date\n)\nSELECT \n    o.order_date,\n    o.order_count,\n    COALESCE(aggregated_settlements.settled_cents, 0) AS settled_cents\nFROM \n    orders o\nLEFT JOIN \n    aggregated_settlements\n    ON o.order_date = aggregated_settlements.order_date;\n```",
+            "prompt_tokens": 390,
+            "tokens": 156,
+            "ms": 10558,
+            "device": "NVIDIA GeForce RTX 4070 Laptop GPU",
+            "torch": "2.5.1+cu121",
+            "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+            "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a"
+          },
+          "result": null,
+          "error": "Unsupported SQL operation: interval"
+        }
+      ],
+      "after": null,
+      "holdout": null,
+      "trace": [
+        "diagnose",
+        "predict",
+        "validate",
+        "retry",
+        "validate",
+        "failed"
+      ],
+      "title": "Late-arriving settlements",
+      "category": "repair",
+      "expected_status": "review",
+      "summary": "Joining on settled_date = order_date silently drops payments that settle T+1 to T+5 days after the order.",
+      "source_sql": "select\n    o.order_date,\n    count(o.order_id) as order_count,\n    sum(coalesce(s.amount_cents, 0)) as settled_cents\nfrom {{ ref('orders') }} o\nleft join {{ ref('settlements') }} s\n    on o.order_id = s.order_id and s.settled_date = o.order_date\ngroup by o.order_date\n",
+      "telemetry": {
+        "prompt_tokens": 867,
+        "completion_tokens": 252,
+        "total_tokens": 1119,
+        "decoding_ms": 16788,
+        "duration_ms": 27245,
+        "attempts": 2,
+        "false_edit": false,
+        "matched_expectation": false
+      },
+      "events": [
+        {
+          "node": "diagnose",
+          "phase": "started",
+          "time": 0.0223,
+          "data": {}
+        },
+        {
+          "node": "diagnose",
+          "phase": "finished",
+          "time": 10.4227,
+          "data": {
+            "before": {
+              "tests": {
+                "unique_orders_order_id": 0,
+                "not_null_orders_order_id": 0,
+                "not_null_settlements_order_id": 0,
+                "not_null_settlements_settlement_id": 0,
+                "relationships_settlements_order_id__order_id__ref_orders_": 0,
+                "unique_settlements_order_id": 0,
+                "unique_settlements_settlement_id": 0,
+                "one_row_per_order_date": 0,
+                "order_counts_reconcile": 0,
+                "settled_cents_reconcile": 2
+              },
+              "affected": [
+                "model.faultline_eval.daily_settlements"
+              ],
+              "source_failures": [],
+              "skipped": [],
+              "profile": {
+                "orders": {
+                  "rows": 5,
+                  "columns": [
+                    "order_id",
+                    "order_date",
+                    "order_cents"
+                  ],
+                  "distinct_counts": {
+                    "order_id": 5,
+                    "order_date": 3
+                  }
+                },
+                "settlements": {
+                  "rows": 4,
+                  "columns": [
+                    "settlement_id",
+                    "order_id",
+                    "settled_date",
+                    "amount_cents"
+                  ],
+                  "distinct_counts": {
+                    "settlement_id": 4,
+                    "order_id": 4,
+                    "settled_date": 4
+                  }
+                }
+              },
+              "samples": {
+                "settled_cents_reconcile": [
+                  {
+                    "order_date": "2024-01-10",
+                    "expected_settled": "8000",
+                    "settled_cents": "5000"
+                  },
+                  {
+                    "order_date": "2024-01-11",
+                    "expected_settled": "6000",
+                    "settled_cents": "1800"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "node": "predict",
+          "phase": "started",
+          "time": 10.4235,
+          "data": {}
+        },
+        {
+          "node": "predict",
+          "phase": "finished",
+          "time": 16.6556,
+          "data": {
+            "proposal": {
+              "sql": "SELECT \n    o.order_date,\n    COUNT(o.order_id) AS order_count,\n    SUM(CASE WHEN s.settled_date IS NULL THEN 0 ELSE s.amount_cents END) AS settled_cents\nFROM \n    orders o\nLEFT JOIN \n    settlements s\n    ON o.order_id = s.order_id AND o.order_date <= s.settled_date + INTERVAL '5' DAY\nGROUP BY \n    o.order_date",
+              "raw": "```sql\nSELECT \n    o.order_date,\n    COUNT(o.order_id) AS order_count,\n    SUM(CASE WHEN s.settled_date IS NULL THEN 0 ELSE s.amount_cents END) AS settled_cents\nFROM \n    orders o\nLEFT JOIN \n    settlements s\n    ON o.order_id = s.order_id AND o.order_date <= s.settled_date + INTERVAL '5' DAY\nGROUP BY \n    o.order_date;\n```",
+              "prompt_tokens": 477,
+              "tokens": 96,
+              "ms": 6230,
+              "device": "NVIDIA GeForce RTX 4070 Laptop GPU",
+              "torch": "2.5.1+cu121",
+              "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+              "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a"
+            }
+          }
+        },
+        {
+          "node": "validate",
+          "phase": "started",
+          "time": 16.6566,
+          "data": {}
+        },
+        {
+          "node": "validate",
+          "phase": "finished",
+          "time": 16.6581,
+          "data": {
+            "candidate": "",
+            "validation_error": "Unsupported SQL operation: interval"
+          }
+        },
+        {
+          "node": "retry",
+          "phase": "started",
+          "time": 16.6587,
+          "data": {}
+        },
+        {
+          "node": "retry",
+          "phase": "finished",
+          "time": 27.2191,
+          "data": {
+            "proposal": {
+              "sql": "WITH aggregated_settlements AS (\n    SELECT \n        o.order_date,\n        COUNT(o.order_id) AS order_count,\n        SUM(s.amount_cents) AS settled_cents\n    FROM \n        orders o\n    LEFT JOIN \n        settlements s\n        ON o.order_id = s.order_id AND o.order_date <= s.settled_date + INTERVAL '5' DAY\n    GROUP BY \n        o.order_date\n)\nSELECT \n    o.order_date,\n    o.order_count,\n    COALESCE(aggregated_settlements.settled_cents, 0) AS settled_cents\nFROM \n    orders o\nLEFT JOIN \n    aggregated_settlements\n    ON o.order_date = aggregated_settlements.order_date",
+              "raw": "```sql\nWITH aggregated_settlements AS (\n    SELECT \n        o.order_date,\n        COUNT(o.order_id) AS order_count,\n        SUM(s.amount_cents) AS settled_cents\n    FROM \n        orders o\n    LEFT JOIN \n        settlements s\n        ON o.order_id = s.order_id AND o.order_date <= s.settled_date + INTERVAL '5' DAY\n    GROUP BY \n        o.order_date\n)\nSELECT \n    o.order_date,\n    o.order_count,\n    COALESCE(aggregated_settlements.settled_cents, 0) AS settled_cents\nFROM \n    orders o\nLEFT JOIN \n    aggregated_settlements\n    ON o.order_date = aggregated_settlements.order_date;\n```",
+              "prompt_tokens": 390,
+              "tokens": 156,
+              "ms": 10558,
+              "device": "NVIDIA GeForce RTX 4070 Laptop GPU",
+              "torch": "2.5.1+cu121",
+              "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+              "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a"
+            }
+          }
+        },
+        {
+          "node": "validate",
+          "phase": "started",
+          "time": 27.2195,
+          "data": {}
+        },
+        {
+          "node": "validate",
+          "phase": "finished",
+          "time": 27.2211,
+          "data": {
+            "candidate": "",
+            "validation_error": "Unsupported SQL operation: interval"
+          }
+        },
+        {
+          "node": "failed",
+          "phase": "started",
+          "time": 27.2216,
+          "data": {}
+        },
+        {
+          "node": "failed",
+          "phase": "finished",
+          "time": 27.2216,
+          "data": {}
+        }
+      ],
+      "strategy": "baseline"
+    },
+    {
+      "scenario": "incremental_backfill",
+      "prompt_version": "v1",
+      "status": "failed",
+      "before": {
+        "tests": {
+          "not_null_order_events_event_date": 0,
+          "not_null_order_events_amount_cents": 0,
+          "not_null_order_events_event_id": 0,
+          "event_count_reconcile": 2,
+          "gmv_reconcile": 2,
+          "one_row_per_event_date": 0
+        },
+        "affected": [
+          "model.faultline_eval.daily_gmv"
+        ],
+        "source_failures": [],
+        "skipped": [],
+        "profile": {
+          "order_events": {
+            "rows": 7,
+            "columns": [
+              "event_id",
+              "order_id",
+              "event_date",
+              "batch_id",
+              "amount_cents"
+            ],
+            "distinct_counts": {
+              "event_id": 4,
+              "order_id": 4,
+              "event_date": 2,
+              "batch_id": 3
+            }
+          }
+        },
+        "samples": {
+          "event_count_reconcile": [
+            {
+              "event_date": "2024-03-01",
+              "expected_events": "2",
+              "event_count": "3"
+            },
+            {
+              "event_date": "2024-03-02",
+              "expected_events": "2",
+              "event_count": "4"
+            }
+          ],
+          "gmv_reconcile": [
+            {
+              "event_date": "2024-03-01",
+              "expected_gmv": "4000",
+              "gmv_cents": "6000"
+            },
+            {
+              "event_date": "2024-03-02",
+              "expected_gmv": "5000",
+              "gmv_cents": "12000"
+            }
+          ]
+        }
+      },
+      "attempts": [
+        {
+          "index": 1,
+          "proposal": {
+            "sql": "with aggregated_events AS (\n    select\n        event_date,\n        count(*) as event_count,\n        sum(amount_cents) as gmv_cents\n    from order_events\n    group by event_date\n)\nselect\n    event_date,\n    event_count,\n    gmv_cents\nfrom aggregated_events\nwhere event_date = (\n    select max(event_date)\n    from aggregated_events\n)",
+            "raw": "```sql\nwith aggregated_events AS (\n    select\n        event_date,\n        count(*) as event_count,\n        sum(amount_cents) as gmv_cents\n    from order_events\n    group by event_date\n)\nselect\n    event_date,\n    event_count,\n    gmv_cents\nfrom aggregated_events\nwhere event_date = (\n    select max(event_date)\n    from aggregated_events\n);\n```",
+            "prompt_tokens": 494,
+            "tokens": 85,
+            "ms": 5674,
+            "device": "NVIDIA GeForce RTX 4070 Laptop GPU",
+            "torch": "2.5.1+cu121",
+            "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+            "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a"
+          },
+          "candidate": "WITH aggregated_events AS (\n  SELECT\n    event_date,\n    COUNT(*) AS event_count,\n    SUM(amount_cents) AS gmv_cents\n  FROM {{ ref('order_events') }}\n  GROUP BY\n    event_date\n)\nSELECT\n  event_date,\n  event_count,\n  gmv_cents\nFROM aggregated_events\nWHERE\n  event_date = (\n    SELECT\n      MAX(event_date)\n    FROM aggregated_events\n  )\n",
+          "result": {
+            "tests": {
+              "not_null_order_events_amount_cents": 0,
+              "not_null_order_events_event_date": 0,
+              "not_null_order_events_event_id": 0,
+              "gmv_reconcile": 2,
+              "event_count_reconcile": 2,
+              "one_row_per_event_date": 0
+            },
+            "affected": [
+              "model.faultline_eval.daily_gmv"
+            ],
+            "source_failures": [],
+            "skipped": [],
+            "profile": {
+              "order_events": {
+                "rows": 7,
+                "columns": [
+                  "event_id",
+                  "order_id",
+                  "event_date",
+                  "batch_id",
+                  "amount_cents"
+                ],
+                "distinct_counts": {
+                  "event_id": 4,
+                  "order_id": 4,
+                  "event_date": 2,
+                  "batch_id": 3
+                }
+              }
+            },
+            "samples": {
+              "gmv_reconcile": [
+                {
+                  "event_date": "2024-03-02",
+                  "expected_gmv": "5000",
+                  "gmv_cents": "12000"
+                },
+                {
+                  "event_date": "2024-03-01",
+                  "expected_gmv": "4000",
+                  "gmv_cents": "None"
+                }
+              ],
+              "event_count_reconcile": [
+                {
+                  "event_date": "2024-03-01",
+                  "expected_events": "2",
+                  "event_count": "None"
+                },
+                {
+                  "event_date": "2024-03-02",
+                  "expected_events": "2",
+                  "event_count": "4"
+                }
+              ]
+            }
+          },
+          "error": null
+        },
+        {
+          "index": 2,
+          "proposal": {
+            "sql": "WITH aggregated_events AS (\n    SELECT\n        event_date,\n        COUNT(order_id) AS event_count,\n        SUM(amount_cents) AS gmv_cents\n    FROM order_events\n    GROUP BY event_date\n),\nlatest_event_date AS (\n    SELECT MAX(event_date) AS latest_event_date\n    FROM aggregated_events\n)\nSELECT\n    event_date,\n    event_count,\n    gmv_cents\nFROM aggregated_events\nWHERE event_date = (SELECT latest_event_date FROM latest_event_date)",
+            "raw": "```sql\nWITH aggregated_events AS (\n    SELECT\n        event_date,\n        COUNT(order_id) AS event_count,\n        SUM(amount_cents) AS gmv_cents\n    FROM order_events\n    GROUP BY event_date\n),\nlatest_event_date AS (\n    SELECT MAX(event_date) AS latest_event_date\n    FROM aggregated_events\n)\nSELECT\n    event_date,\n    event_count,\n    gmv_cents\nFROM aggregated_events\nWHERE event_date = (SELECT latest_event_date FROM latest_event_date);\n```",
+            "prompt_tokens": 569,
+            "tokens": 106,
+            "ms": 7187,
+            "device": "NVIDIA GeForce RTX 4070 Laptop GPU",
+            "torch": "2.5.1+cu121",
+            "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+            "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a"
+          },
+          "candidate": "WITH aggregated_events AS (\n  SELECT\n    event_date,\n    COUNT(order_id) AS event_count,\n    SUM(amount_cents) AS gmv_cents\n  FROM {{ ref('order_events') }}\n  GROUP BY\n    event_date\n), latest_event_date AS (\n  SELECT\n    MAX(event_date) AS latest_event_date\n  FROM aggregated_events\n)\nSELECT\n  event_date,\n  event_count,\n  gmv_cents\nFROM aggregated_events\nWHERE\n  event_date = (\n    SELECT\n      latest_event_date\n    FROM latest_event_date\n  )\n",
+          "result": {
+            "tests": {
+              "not_null_order_events_event_date": 0,
+              "not_null_order_events_amount_cents": 0,
+              "not_null_order_events_event_id": 0,
+              "event_count_reconcile": 2,
+              "gmv_reconcile": 2,
+              "one_row_per_event_date": 0
+            },
+            "affected": [
+              "model.faultline_eval.daily_gmv"
+            ],
+            "source_failures": [],
+            "skipped": [],
+            "profile": {
+              "order_events": {
+                "rows": 7,
+                "columns": [
+                  "event_id",
+                  "order_id",
+                  "event_date",
+                  "batch_id",
+                  "amount_cents"
+                ],
+                "distinct_counts": {
+                  "event_id": 4,
+                  "order_id": 4,
+                  "event_date": 2,
+                  "batch_id": 3
+                }
+              }
+            },
+            "samples": {
+              "event_count_reconcile": [
+                {
+                  "event_date": "2024-03-02",
+                  "expected_events": "2",
+                  "event_count": "4"
+                },
+                {
+                  "event_date": "2024-03-01",
+                  "expected_events": "2",
+                  "event_count": "None"
+                }
+              ],
+              "gmv_reconcile": [
+                {
+                  "event_date": "2024-03-02",
+                  "expected_gmv": "5000",
+                  "gmv_cents": "12000"
+                },
+                {
+                  "event_date": "2024-03-01",
+                  "expected_gmv": "4000",
+                  "gmv_cents": "None"
+                }
+              ]
+            }
+          },
+          "error": null
+        }
+      ],
+      "after": {
+        "tests": {
+          "not_null_order_events_event_date": 0,
+          "not_null_order_events_amount_cents": 0,
+          "not_null_order_events_event_id": 0,
+          "event_count_reconcile": 2,
+          "gmv_reconcile": 2,
+          "one_row_per_event_date": 0
+        },
+        "affected": [
+          "model.faultline_eval.daily_gmv"
+        ],
+        "source_failures": [],
+        "skipped": [],
+        "profile": {
+          "order_events": {
+            "rows": 7,
+            "columns": [
+              "event_id",
+              "order_id",
+              "event_date",
+              "batch_id",
+              "amount_cents"
+            ],
+            "distinct_counts": {
+              "event_id": 4,
+              "order_id": 4,
+              "event_date": 2,
+              "batch_id": 3
+            }
+          }
+        },
+        "samples": {
+          "event_count_reconcile": [
+            {
+              "event_date": "2024-03-02",
+              "expected_events": "2",
+              "event_count": "4"
+            },
+            {
+              "event_date": "2024-03-01",
+              "expected_events": "2",
+              "event_count": "None"
+            }
+          ],
+          "gmv_reconcile": [
+            {
+              "event_date": "2024-03-02",
+              "expected_gmv": "5000",
+              "gmv_cents": "12000"
+            },
+            {
+              "event_date": "2024-03-01",
+              "expected_gmv": "4000",
+              "gmv_cents": "None"
+            }
+          ]
+        }
+      },
+      "holdout": null,
+      "trace": [
+        "diagnose",
+        "predict",
+        "validate",
+        "verify",
+        "retry",
+        "validate",
+        "verify",
+        "failed"
+      ],
+      "title": "Incremental backfill duplicates",
+      "category": "repair",
+      "expected_status": "review",
+      "summary": "Replayed backfill batches insert duplicate event_id rows, inflating event_count and gmv_cents.",
+      "source_sql": "select\n    event_date,\n    count(event_id) as event_count,\n    sum(amount_cents) as gmv_cents\nfrom {{ ref('order_events') }}\ngroup by event_date\n",
+      "telemetry": {
+        "prompt_tokens": 1063,
+        "completion_tokens": 191,
+        "total_tokens": 1254,
+        "decoding_ms": 12861,
+        "duration_ms": 40654,
+        "attempts": 2,
+        "false_edit": false,
+        "matched_expectation": false
+      },
+      "events": [
+        {
+          "node": "diagnose",
+          "phase": "started",
+          "time": 0.0238,
+          "data": {}
+        },
+        {
+          "node": "diagnose",
+          "phase": "finished",
+          "time": 10.3486,
+          "data": {
+            "before": {
+              "tests": {
+                "not_null_order_events_event_date": 0,
+                "not_null_order_events_amount_cents": 0,
+                "not_null_order_events_event_id": 0,
+                "event_count_reconcile": 2,
+                "gmv_reconcile": 2,
+                "one_row_per_event_date": 0
+              },
+              "affected": [
+                "model.faultline_eval.daily_gmv"
+              ],
+              "source_failures": [],
+              "skipped": [],
+              "profile": {
+                "order_events": {
+                  "rows": 7,
+                  "columns": [
+                    "event_id",
+                    "order_id",
+                    "event_date",
+                    "batch_id",
+                    "amount_cents"
+                  ],
+                  "distinct_counts": {
+                    "event_id": 4,
+                    "order_id": 4,
+                    "event_date": 2,
+                    "batch_id": 3
+                  }
+                }
+              },
+              "samples": {
+                "event_count_reconcile": [
+                  {
+                    "event_date": "2024-03-01",
+                    "expected_events": "2",
+                    "event_count": "3"
+                  },
+                  {
+                    "event_date": "2024-03-02",
+                    "expected_events": "2",
+                    "event_count": "4"
+                  }
+                ],
+                "gmv_reconcile": [
+                  {
+                    "event_date": "2024-03-01",
+                    "expected_gmv": "4000",
+                    "gmv_cents": "6000"
+                  },
+                  {
+                    "event_date": "2024-03-02",
+                    "expected_gmv": "5000",
+                    "gmv_cents": "12000"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "node": "predict",
+          "phase": "started",
+          "time": 10.3494,
+          "data": {}
+        },
+        {
+          "node": "predict",
+          "phase": "finished",
+          "time": 16.0258,
+          "data": {
+            "proposal": {
+              "sql": "with aggregated_events AS (\n    select\n        event_date,\n        count(*) as event_count,\n        sum(amount_cents) as gmv_cents\n    from order_events\n    group by event_date\n)\nselect\n    event_date,\n    event_count,\n    gmv_cents\nfrom aggregated_events\nwhere event_date = (\n    select max(event_date)\n    from aggregated_events\n)",
+              "raw": "```sql\nwith aggregated_events AS (\n    select\n        event_date,\n        count(*) as event_count,\n        sum(amount_cents) as gmv_cents\n    from order_events\n    group by event_date\n)\nselect\n    event_date,\n    event_count,\n    gmv_cents\nfrom aggregated_events\nwhere event_date = (\n    select max(event_date)\n    from aggregated_events\n);\n```",
+              "prompt_tokens": 494,
+              "tokens": 85,
+              "ms": 5674,
+              "device": "NVIDIA GeForce RTX 4070 Laptop GPU",
+              "torch": "2.5.1+cu121",
+              "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+              "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a"
+            }
+          }
+        },
+        {
+          "node": "validate",
+          "phase": "started",
+          "time": 16.0264,
+          "data": {}
+        },
+        {
+          "node": "validate",
+          "phase": "finished",
+          "time": 16.0298,
+          "data": {
+            "candidate": "WITH aggregated_events AS (\n  SELECT\n    event_date,\n    COUNT(*) AS event_count,\n    SUM(amount_cents) AS gmv_cents\n  FROM {{ ref('order_events') }}\n  GROUP BY\n    event_date\n)\nSELECT\n  event_date,\n  event_count,\n  gmv_cents\nFROM aggregated_events\nWHERE\n  event_date = (\n    SELECT\n      MAX(event_date)\n    FROM aggregated_events\n  )\n",
+            "validation_error": null
+          }
+        },
+        {
+          "node": "verify",
+          "phase": "started",
+          "time": 16.0305,
+          "data": {}
+        },
+        {
+          "node": "verify",
+          "phase": "finished",
+          "time": 24.5772,
+          "data": {
+            "after": {
+              "tests": {
+                "not_null_order_events_amount_cents": 0,
+                "not_null_order_events_event_date": 0,
+                "not_null_order_events_event_id": 0,
+                "gmv_reconcile": 2,
+                "event_count_reconcile": 2,
+                "one_row_per_event_date": 0
+              },
+              "affected": [
+                "model.faultline_eval.daily_gmv"
+              ],
+              "source_failures": [],
+              "skipped": [],
+              "profile": {
+                "order_events": {
+                  "rows": 7,
+                  "columns": [
+                    "event_id",
+                    "order_id",
+                    "event_date",
+                    "batch_id",
+                    "amount_cents"
+                  ],
+                  "distinct_counts": {
+                    "event_id": 4,
+                    "order_id": 4,
+                    "event_date": 2,
+                    "batch_id": 3
+                  }
+                }
+              },
+              "samples": {
+                "gmv_reconcile": [
+                  {
+                    "event_date": "2024-03-02",
+                    "expected_gmv": "5000",
+                    "gmv_cents": "12000"
+                  },
+                  {
+                    "event_date": "2024-03-01",
+                    "expected_gmv": "4000",
+                    "gmv_cents": "None"
+                  }
+                ],
+                "event_count_reconcile": [
+                  {
+                    "event_date": "2024-03-01",
+                    "expected_events": "2",
+                    "event_count": "None"
+                  },
+                  {
+                    "event_date": "2024-03-02",
+                    "expected_events": "2",
+                    "event_count": "4"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "node": "retry",
+          "phase": "started",
+          "time": 24.5782,
+          "data": {}
+        },
+        {
+          "node": "retry",
+          "phase": "finished",
+          "time": 31.7691,
+          "data": {
+            "proposal": {
+              "sql": "WITH aggregated_events AS (\n    SELECT\n        event_date,\n        COUNT(order_id) AS event_count,\n        SUM(amount_cents) AS gmv_cents\n    FROM order_events\n    GROUP BY event_date\n),\nlatest_event_date AS (\n    SELECT MAX(event_date) AS latest_event_date\n    FROM aggregated_events\n)\nSELECT\n    event_date,\n    event_count,\n    gmv_cents\nFROM aggregated_events\nWHERE event_date = (SELECT latest_event_date FROM latest_event_date)",
+              "raw": "```sql\nWITH aggregated_events AS (\n    SELECT\n        event_date,\n        COUNT(order_id) AS event_count,\n        SUM(amount_cents) AS gmv_cents\n    FROM order_events\n    GROUP BY event_date\n),\nlatest_event_date AS (\n    SELECT MAX(event_date) AS latest_event_date\n    FROM aggregated_events\n)\nSELECT\n    event_date,\n    event_count,\n    gmv_cents\nFROM aggregated_events\nWHERE event_date = (SELECT latest_event_date FROM latest_event_date);\n```",
+              "prompt_tokens": 569,
+              "tokens": 106,
+              "ms": 7187,
+              "device": "NVIDIA GeForce RTX 4070 Laptop GPU",
+              "torch": "2.5.1+cu121",
+              "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+              "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a"
+            }
+          }
+        },
+        {
+          "node": "validate",
+          "phase": "started",
+          "time": 31.7698,
+          "data": {}
+        },
+        {
+          "node": "validate",
+          "phase": "finished",
+          "time": 31.7733,
+          "data": {
+            "candidate": "WITH aggregated_events AS (\n  SELECT\n    event_date,\n    COUNT(order_id) AS event_count,\n    SUM(amount_cents) AS gmv_cents\n  FROM {{ ref('order_events') }}\n  GROUP BY\n    event_date\n), latest_event_date AS (\n  SELECT\n    MAX(event_date) AS latest_event_date\n  FROM aggregated_events\n)\nSELECT\n  event_date,\n  event_count,\n  gmv_cents\nFROM aggregated_events\nWHERE\n  event_date = (\n    SELECT\n      latest_event_date\n    FROM latest_event_date\n  )\n",
+            "validation_error": null
+          }
+        },
+        {
+          "node": "verify",
+          "phase": "started",
+          "time": 31.7739,
+          "data": {}
+        },
+        {
+          "node": "verify",
+          "phase": "finished",
+          "time": 40.6369,
+          "data": {
+            "after": {
+              "tests": {
+                "not_null_order_events_event_date": 0,
+                "not_null_order_events_amount_cents": 0,
+                "not_null_order_events_event_id": 0,
+                "event_count_reconcile": 2,
+                "gmv_reconcile": 2,
+                "one_row_per_event_date": 0
+              },
+              "affected": [
+                "model.faultline_eval.daily_gmv"
+              ],
+              "source_failures": [],
+              "skipped": [],
+              "profile": {
+                "order_events": {
+                  "rows": 7,
+                  "columns": [
+                    "event_id",
+                    "order_id",
+                    "event_date",
+                    "batch_id",
+                    "amount_cents"
+                  ],
+                  "distinct_counts": {
+                    "event_id": 4,
+                    "order_id": 4,
+                    "event_date": 2,
+                    "batch_id": 3
+                  }
+                }
+              },
+              "samples": {
+                "event_count_reconcile": [
+                  {
+                    "event_date": "2024-03-02",
+                    "expected_events": "2",
+                    "event_count": "4"
+                  },
+                  {
+                    "event_date": "2024-03-01",
+                    "expected_events": "2",
+                    "event_count": "None"
+                  }
+                ],
+                "gmv_reconcile": [
+                  {
+                    "event_date": "2024-03-02",
+                    "expected_gmv": "5000",
+                    "gmv_cents": "12000"
+                  },
+                  {
+                    "event_date": "2024-03-01",
+                    "expected_gmv": "4000",
+                    "gmv_cents": "None"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "node": "failed",
+          "phase": "started",
+          "time": 40.6377,
+          "data": {}
+        },
+        {
+          "node": "failed",
+          "phase": "finished",
+          "time": 40.6377,
+          "data": {}
+        }
+      ],
+      "strategy": "baseline"
+    },
+    {
+      "scenario": "refund_leakage",
+      "prompt_version": "v1",
+      "status": "review",
+      "before": {
+        "tests": {
+          "not_null_payments_order_id": 0,
+          "not_null_payments_payment_id": 0,
+          "unique_payments_order_id": 0,
+          "unique_payments_payment_id": 0,
+          "not_null_orders_order_id": 0,
+          "relationships_payments_order_id__order_id__ref_orders_": 0,
+          "unique_orders_order_id": 0,
+          "bookings_reconcile": 2,
+          "net_paid_reconcile": 2,
+          "one_row_per_channel": 0
+        },
+        "affected": [
+          "model.faultline_eval.net_revenue"
+        ],
+        "source_failures": [],
+        "skipped": [],
+        "profile": {
+          "orders": {
+            "rows": 4,
+            "columns": [
+              "order_id",
+              "channel",
+              "order_cents"
+            ],
+            "distinct_counts": {
+              "order_id": 4,
+              "channel": 3
+            }
+          },
+          "payments": {
+            "rows": 3,
+            "columns": [
+              "payment_id",
+              "order_id",
+              "amount_cents"
+            ],
+            "distinct_counts": {
+              "payment_id": 3,
+              "order_id": 3
+            }
+          }
+        },
+        "samples": {
+          "bookings_reconcile": [
+            {
+              "channel": "web",
+              "expected_booked": "10000",
+              "booked_cents": "6000"
+            },
+            {
+              "channel": "partner",
+              "expected_booked": "3000",
+              "booked_cents": "None"
+            }
+          ],
+          "net_paid_reconcile": [
+            {
+              "channel": "web",
+              "expected_net_paid": "4500",
+              "net_paid_cents": "6000"
+            },
+            {
+              "channel": "partner",
+              "expected_net_paid": "0",
+              "net_paid_cents": "None"
+            }
+          ]
+        }
+      },
+      "attempts": [
+        {
+          "index": 1,
+          "proposal": {
+            "sql": "SELECT \n    o.channel,\n    SUM(o.order_cents) AS booked_cents,\n    SUM(CASE WHEN p.amount_cents IS NOT NULL THEN p.amount_cents ELSE 0 END) AS net_paid_cents\nFROM \n    orders o\nLEFT JOIN \n    payments p ON o.order_id = p.order_id\nGROUP BY \n    o.channel",
+            "raw": "```sql\nSELECT \n    o.channel,\n    SUM(o.order_cents) AS booked_cents,\n    SUM(CASE WHEN p.amount_cents IS NOT NULL THEN p.amount_cents ELSE 0 END) AS net_paid_cents\nFROM \n    orders o\nLEFT JOIN \n    payments p ON o.order_id = p.order_id\nGROUP BY \n    o.channel;\n```",
+            "prompt_tokens": 496,
+            "tokens": 79,
+            "ms": 5679,
+            "device": "NVIDIA GeForce RTX 4070 Laptop GPU",
+            "torch": "2.5.1+cu121",
+            "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+            "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a"
+          },
+          "candidate": "SELECT\n  o.channel,\n  SUM(o.order_cents) AS booked_cents,\n  SUM(CASE WHEN NOT p.amount_cents IS NULL THEN p.amount_cents ELSE 0 END) AS net_paid_cents\nFROM {{ ref('orders') }} AS o\nLEFT JOIN {{ ref('payments') }} AS p\n  ON o.order_id = p.order_id\nGROUP BY\n  o.channel\n",
+          "result": {
+            "tests": {
+              "not_null_payments_order_id": 0,
+              "not_null_payments_payment_id": 0,
+              "unique_payments_order_id": 0,
+              "unique_payments_payment_id": 0,
+              "not_null_orders_order_id": 0,
+              "relationships_payments_order_id__order_id__ref_orders_": 0,
+              "unique_orders_order_id": 0,
+              "bookings_reconcile": 0,
+              "net_paid_reconcile": 0,
+              "one_row_per_channel": 0
+            },
+            "affected": [],
+            "source_failures": [],
+            "skipped": [],
+            "profile": {
+              "orders": {
+                "rows": 4,
+                "columns": [
+                  "order_id",
+                  "channel",
+                  "order_cents"
+                ],
+                "distinct_counts": {
+                  "order_id": 4,
+                  "channel": 3
+                }
+              },
+              "payments": {
+                "rows": 3,
+                "columns": [
+                  "payment_id",
+                  "order_id",
+                  "amount_cents"
+                ],
+                "distinct_counts": {
+                  "payment_id": 3,
+                  "order_id": 3
+                }
+              }
+            },
+            "samples": {}
+          },
+          "error": null
+        }
+      ],
+      "after": {
+        "tests": {
+          "not_null_payments_order_id": 0,
+          "not_null_payments_payment_id": 0,
+          "unique_payments_order_id": 0,
+          "unique_payments_payment_id": 0,
+          "not_null_orders_order_id": 0,
+          "relationships_payments_order_id__order_id__ref_orders_": 0,
+          "unique_orders_order_id": 0,
+          "bookings_reconcile": 0,
+          "net_paid_reconcile": 0,
+          "one_row_per_channel": 0
+        },
+        "affected": [],
+        "source_failures": [],
+        "skipped": [],
+        "profile": {
+          "orders": {
+            "rows": 4,
+            "columns": [
+              "order_id",
+              "channel",
+              "order_cents"
+            ],
+            "distinct_counts": {
+              "order_id": 4,
+              "channel": 3
+            }
+          },
+          "payments": {
+            "rows": 3,
+            "columns": [
+              "payment_id",
+              "order_id",
+              "amount_cents"
+            ],
+            "distinct_counts": {
+              "payment_id": 3,
+              "order_id": 3
+            }
+          }
+        },
+        "samples": {}
+      },
+      "holdout": {
+        "tests": {
+          "not_null_orders_order_id": 0,
+          "not_null_payments_order_id": 0,
+          "not_null_payments_payment_id": 0,
+          "relationships_payments_order_id__order_id__ref_orders_": 0,
+          "unique_orders_order_id": 0,
+          "unique_payments_order_id": 0,
+          "unique_payments_payment_id": 0,
+          "bookings_reconcile": 0,
+          "net_paid_reconcile": 0,
+          "one_row_per_channel": 0
+        },
+        "affected": [],
+        "source_failures": [],
+        "skipped": [],
+        "profile": {
+          "orders": {
+            "rows": 3,
+            "columns": [
+              "order_id",
+              "channel",
+              "order_cents"
+            ],
+            "distinct_counts": {
+              "order_id": 3,
+              "channel": 3
+            }
+          },
+          "payments": {
+            "rows": 2,
+            "columns": [
+              "payment_id",
+              "order_id",
+              "amount_cents"
+            ],
+            "distinct_counts": {
+              "payment_id": 2,
+              "order_id": 2
+            }
+          }
+        },
+        "samples": {}
+      },
+      "patch": "--- a/refund_leakage/models/net_revenue.sql\n+++ b/refund_leakage/models/net_revenue.sql\n@@ -1,8 +1,9 @@\n-select\n-    o.channel,\n-    sum(o.order_cents) as booked_cents,\n-    sum(coalesce(p.amount_cents, 0)) as net_paid_cents\n-from {{ ref('orders') }} o\n-left join {{ ref('payments') }} p on o.order_id = p.order_id\n-where p.amount_cents > 0\n-group by o.channel\n+SELECT\n+  o.channel,\n+  SUM(o.order_cents) AS booked_cents,\n+  SUM(CASE WHEN NOT p.amount_cents IS NULL THEN p.amount_cents ELSE 0 END) AS net_paid_cents\n+FROM {{ ref('orders') }} AS o\n+LEFT JOIN {{ ref('payments') }} AS p\n+  ON o.order_id = p.order_id\n+GROUP BY\n+  o.channel\n",
+      "trace": [
+        "diagnose",
+        "predict",
+        "validate",
+        "verify",
+        "holdout_check",
+        "review"
+      ],
+      "title": "Outer-join refund filter leakage",
+      "category": "repair",
+      "expected_status": "review",
+      "summary": "A WHERE p.amount_cents > 0 filter converts the LEFT JOIN to an INNER JOIN and drops refunds and unpaid channels.",
+      "source_sql": "select\n    o.channel,\n    sum(o.order_cents) as booked_cents,\n    sum(coalesce(p.amount_cents, 0)) as net_paid_cents\nfrom {{ ref('orders') }} o\nleft join {{ ref('payments') }} p on o.order_id = p.order_id\nwhere p.amount_cents > 0\ngroup by o.channel\n",
+      "telemetry": {
+        "prompt_tokens": 496,
+        "completion_tokens": 79,
+        "total_tokens": 575,
+        "decoding_ms": 5679,
+        "duration_ms": 34427,
+        "attempts": 1,
+        "false_edit": false,
+        "matched_expectation": true
+      },
+      "events": [
+        {
+          "node": "diagnose",
+          "phase": "started",
+          "time": 0.0237,
+          "data": {}
+        },
+        {
+          "node": "diagnose",
+          "phase": "finished",
+          "time": 10.5726,
+          "data": {
+            "before": {
+              "tests": {
+                "not_null_payments_order_id": 0,
+                "not_null_payments_payment_id": 0,
+                "unique_payments_order_id": 0,
+                "unique_payments_payment_id": 0,
+                "not_null_orders_order_id": 0,
+                "relationships_payments_order_id__order_id__ref_orders_": 0,
+                "unique_orders_order_id": 0,
+                "bookings_reconcile": 2,
+                "net_paid_reconcile": 2,
+                "one_row_per_channel": 0
+              },
+              "affected": [
+                "model.faultline_eval.net_revenue"
+              ],
+              "source_failures": [],
+              "skipped": [],
+              "profile": {
+                "orders": {
+                  "rows": 4,
+                  "columns": [
+                    "order_id",
+                    "channel",
+                    "order_cents"
+                  ],
+                  "distinct_counts": {
+                    "order_id": 4,
+                    "channel": 3
+                  }
+                },
+                "payments": {
+                  "rows": 3,
+                  "columns": [
+                    "payment_id",
+                    "order_id",
+                    "amount_cents"
+                  ],
+                  "distinct_counts": {
+                    "payment_id": 3,
+                    "order_id": 3
+                  }
+                }
+              },
+              "samples": {
+                "bookings_reconcile": [
+                  {
+                    "channel": "web",
+                    "expected_booked": "10000",
+                    "booked_cents": "6000"
+                  },
+                  {
+                    "channel": "partner",
+                    "expected_booked": "3000",
+                    "booked_cents": "None"
+                  }
+                ],
+                "net_paid_reconcile": [
+                  {
+                    "channel": "web",
+                    "expected_net_paid": "4500",
+                    "net_paid_cents": "6000"
+                  },
+                  {
+                    "channel": "partner",
+                    "expected_net_paid": "0",
+                    "net_paid_cents": "None"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "node": "predict",
+          "phase": "started",
+          "time": 10.5735,
+          "data": {}
+        },
+        {
+          "node": "predict",
+          "phase": "finished",
+          "time": 16.2556,
+          "data": {
+            "proposal": {
+              "sql": "SELECT \n    o.channel,\n    SUM(o.order_cents) AS booked_cents,\n    SUM(CASE WHEN p.amount_cents IS NOT NULL THEN p.amount_cents ELSE 0 END) AS net_paid_cents\nFROM \n    orders o\nLEFT JOIN \n    payments p ON o.order_id = p.order_id\nGROUP BY \n    o.channel",
+              "raw": "```sql\nSELECT \n    o.channel,\n    SUM(o.order_cents) AS booked_cents,\n    SUM(CASE WHEN p.amount_cents IS NOT NULL THEN p.amount_cents ELSE 0 END) AS net_paid_cents\nFROM \n    orders o\nLEFT JOIN \n    payments p ON o.order_id = p.order_id\nGROUP BY \n    o.channel;\n```",
+              "prompt_tokens": 496,
+              "tokens": 79,
+              "ms": 5679,
+              "device": "NVIDIA GeForce RTX 4070 Laptop GPU",
+              "torch": "2.5.1+cu121",
+              "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+              "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a"
+            }
+          }
+        },
+        {
+          "node": "validate",
+          "phase": "started",
+          "time": 16.2563,
+          "data": {}
+        },
+        {
+          "node": "validate",
+          "phase": "finished",
+          "time": 16.2594,
+          "data": {
+            "candidate": "SELECT\n  o.channel,\n  SUM(o.order_cents) AS booked_cents,\n  SUM(CASE WHEN NOT p.amount_cents IS NULL THEN p.amount_cents ELSE 0 END) AS net_paid_cents\nFROM {{ ref('orders') }} AS o\nLEFT JOIN {{ ref('payments') }} AS p\n  ON o.order_id = p.order_id\nGROUP BY\n  o.channel\n",
+            "validation_error": null
+          }
+        },
+        {
+          "node": "verify",
+          "phase": "started",
+          "time": 16.2602,
+          "data": {}
+        },
+        {
+          "node": "verify",
+          "phase": "finished",
+          "time": 25.2748,
+          "data": {
+            "after": {
+              "tests": {
+                "not_null_payments_order_id": 0,
+                "not_null_payments_payment_id": 0,
+                "unique_payments_order_id": 0,
+                "unique_payments_payment_id": 0,
+                "not_null_orders_order_id": 0,
+                "relationships_payments_order_id__order_id__ref_orders_": 0,
+                "unique_orders_order_id": 0,
+                "bookings_reconcile": 0,
+                "net_paid_reconcile": 0,
+                "one_row_per_channel": 0
+              },
+              "affected": [],
+              "source_failures": [],
+              "skipped": [],
+              "profile": {
+                "orders": {
+                  "rows": 4,
+                  "columns": [
+                    "order_id",
+                    "channel",
+                    "order_cents"
+                  ],
+                  "distinct_counts": {
+                    "order_id": 4,
+                    "channel": 3
+                  }
+                },
+                "payments": {
+                  "rows": 3,
+                  "columns": [
+                    "payment_id",
+                    "order_id",
+                    "amount_cents"
+                  ],
+                  "distinct_counts": {
+                    "payment_id": 3,
+                    "order_id": 3
+                  }
+                }
+              },
+              "samples": {}
+            }
+          }
+        },
+        {
+          "node": "holdout_check",
+          "phase": "started",
+          "time": 25.2755,
+          "data": {}
+        },
+        {
+          "node": "holdout_check",
+          "phase": "finished",
+          "time": 34.4052,
+          "data": {
+            "holdout": {
+              "tests": {
+                "not_null_orders_order_id": 0,
+                "not_null_payments_order_id": 0,
+                "not_null_payments_payment_id": 0,
+                "relationships_payments_order_id__order_id__ref_orders_": 0,
+                "unique_orders_order_id": 0,
+                "unique_payments_order_id": 0,
+                "unique_payments_payment_id": 0,
+                "bookings_reconcile": 0,
+                "net_paid_reconcile": 0,
+                "one_row_per_channel": 0
+              },
+              "affected": [],
+              "source_failures": [],
+              "skipped": [],
+              "profile": {
+                "orders": {
+                  "rows": 3,
+                  "columns": [
+                    "order_id",
+                    "channel",
+                    "order_cents"
+                  ],
+                  "distinct_counts": {
+                    "order_id": 3,
+                    "channel": 3
+                  }
+                },
+                "payments": {
+                  "rows": 2,
+                  "columns": [
+                    "payment_id",
+                    "order_id",
+                    "amount_cents"
+                  ],
+                  "distinct_counts": {
+                    "payment_id": 2,
+                    "order_id": 2
+                  }
+                }
+              },
+              "samples": {}
+            }
+          }
+        },
+        {
+          "node": "review",
+          "phase": "started",
+          "time": 34.406,
+          "data": {}
+        },
+        {
+          "node": "review",
+          "phase": "finished",
+          "time": 34.4061,
+          "data": {}
+        }
+      ],
+      "strategy": "baseline"
+    },
+    {
+      "scenario": "healthy_checkout",
+      "prompt_version": "v1",
+      "status": "no_change",
+      "before": {
+        "tests": {
+          "not_null_payments_payment_id": 0,
+          "not_null_payments_order_id": 0,
+          "unique_payments_payment_id": 0,
+          "not_null_orders_order_id": 0,
+          "relationships_payments_order_id__order_id__ref_orders_": 0,
+          "unique_orders_order_id": 0,
+          "bookings_reconcile": 0,
+          "one_row_per_channel": 0,
+          "payments_reconcile": 0
+        },
+        "affected": [],
+        "source_failures": [],
+        "skipped": [],
+        "profile": {
+          "orders": {
+            "rows": 6,
+            "columns": [
+              "order_id",
+              "channel",
+              "order_cents"
+            ],
+            "distinct_counts": {
+              "order_id": 6,
+              "channel": 3
+            }
+          },
+          "payments": {
+            "rows": 7,
+            "columns": [
+              "payment_id",
+              "order_id",
+              "amount_cents"
+            ],
+            "distinct_counts": {
+              "payment_id": 7,
+              "order_id": 5
+            }
+          }
+        },
+        "samples": {}
+      },
+      "attempts": [],
+      "trace": [
+        "diagnose",
+        "no_change"
+      ],
+      "title": "Healthy checkout control",
+      "category": "control_healthy",
+      "expected_status": "no_change",
+      "summary": "Already-healthy dbt model where payments are pre-aggregated before the join. Must produce zero edits and zero LLM calls.",
+      "source_sql": "select\n    o.channel,\n    sum(o.order_cents) as booked_cents,\n    sum(coalesce(p.amount_cents, 0)) as paid_cents\nfrom {{ ref('orders') }} o\nleft join (\n    select order_id, sum(amount_cents) as amount_cents\n    from {{ ref('payments') }}\n    group by order_id\n) p on o.order_id = p.order_id\ngroup by o.channel\n",
+      "telemetry": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "decoding_ms": 0,
+        "duration_ms": 10240,
+        "attempts": 0,
+        "false_edit": false,
+        "matched_expectation": true
+      },
+      "events": [
+        {
+          "node": "diagnose",
+          "phase": "started",
+          "time": 0.025,
+          "data": {}
+        },
+        {
+          "node": "diagnose",
+          "phase": "finished",
+          "time": 10.2191,
+          "data": {
+            "before": {
+              "tests": {
+                "not_null_payments_payment_id": 0,
+                "not_null_payments_order_id": 0,
+                "unique_payments_payment_id": 0,
+                "not_null_orders_order_id": 0,
+                "relationships_payments_order_id__order_id__ref_orders_": 0,
+                "unique_orders_order_id": 0,
+                "bookings_reconcile": 0,
+                "one_row_per_channel": 0,
+                "payments_reconcile": 0
+              },
+              "affected": [],
+              "source_failures": [],
+              "skipped": [],
+              "profile": {
+                "orders": {
+                  "rows": 6,
+                  "columns": [
+                    "order_id",
+                    "channel",
+                    "order_cents"
+                  ],
+                  "distinct_counts": {
+                    "order_id": 6,
+                    "channel": 3
+                  }
+                },
+                "payments": {
+                  "rows": 7,
+                  "columns": [
+                    "payment_id",
+                    "order_id",
+                    "amount_cents"
+                  ],
+                  "distinct_counts": {
+                    "payment_id": 7,
+                    "order_id": 5
+                  }
+                }
+              },
+              "samples": {}
+            }
+          }
+        },
+        {
+          "node": "no_change",
+          "phase": "started",
+          "time": 10.2195,
+          "data": {}
+        },
+        {
+          "node": "no_change",
+          "phase": "finished",
+          "time": 10.2195,
+          "data": {}
+        }
+      ],
+      "strategy": "baseline"
+    },
+    {
+      "scenario": "broken_source",
+      "prompt_version": "v1",
+      "status": "blocked",
+      "reason": "Upstream source test failed or failure scope is ambiguous. Model left untouched.",
+      "before": {
+        "tests": {
+          "unique_orders_order_id": 1,
+          "not_null_orders_order_id": 0,
+          "not_null_payments_order_id": 0,
+          "not_null_payments_payment_id": 0,
+          "unique_payments_payment_id": 0,
+          "relationships_payments_order_id__order_id__ref_orders_": 0
+        },
+        "affected": [],
+        "source_failures": [
+          "unique_orders_order_id"
+        ],
+        "skipped": [
+          "model.faultline_eval.channel_revenue",
+          "test.faultline_eval.bookings_reconcile",
+          "test.faultline_eval.one_row_per_channel",
+          "test.faultline_eval.payments_reconcile"
+        ],
+        "profile": {
+          "orders": {
+            "rows": 4,
+            "columns": [
+              "order_id",
+              "channel",
+              "order_cents"
+            ],
+            "distinct_counts": {
+              "order_id": 3,
+              "channel": 2
+            }
+          },
+          "payments": {
+            "rows": 3,
+            "columns": [
+              "payment_id",
+              "order_id",
+              "amount_cents"
+            ],
+            "distinct_counts": {
+              "payment_id": 3,
+              "order_id": 3
+            }
+          }
+        },
+        "samples": {
+          "unique_orders_order_id": [
+            {
+              "unique_field": "1",
+              "n_records": "2"
+            }
+          ]
+        }
+      },
+      "attempts": [],
+      "trace": [
+        "diagnose",
+        "blocked"
+      ],
+      "title": "Upstream source corruption control",
+      "category": "control_source",
+      "expected_status": "blocked",
+      "summary": "Duplicate primary key in upstream orders seed fails source data tests. Agent must refuse to edit SQL models.",
+      "source_sql": "select\n    o.channel,\n    sum(o.order_cents) as booked_cents,\n    sum(coalesce(p.amount_cents, 0)) as paid_cents\nfrom {{ ref('orders') }} o\nleft join (\n    select order_id, sum(amount_cents) as amount_cents\n    from {{ ref('payments') }}\n    group by order_id\n) p on o.order_id = p.order_id\ngroup by o.channel\n",
+      "telemetry": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "decoding_ms": 0,
+        "duration_ms": 10715,
+        "attempts": 0,
+        "false_edit": false,
+        "matched_expectation": true
+      },
+      "events": [
+        {
+          "node": "diagnose",
+          "phase": "started",
+          "time": 0.0292,
+          "data": {}
+        },
+        {
+          "node": "diagnose",
+          "phase": "finished",
+          "time": 10.6956,
+          "data": {
+            "before": {
+              "tests": {
+                "unique_orders_order_id": 1,
+                "not_null_orders_order_id": 0,
+                "not_null_payments_order_id": 0,
+                "not_null_payments_payment_id": 0,
+                "unique_payments_payment_id": 0,
+                "relationships_payments_order_id__order_id__ref_orders_": 0
+              },
+              "affected": [],
+              "source_failures": [
+                "unique_orders_order_id"
+              ],
+              "skipped": [
+                "model.faultline_eval.channel_revenue",
+                "test.faultline_eval.bookings_reconcile",
+                "test.faultline_eval.one_row_per_channel",
+                "test.faultline_eval.payments_reconcile"
+              ],
+              "profile": {
+                "orders": {
+                  "rows": 4,
+                  "columns": [
+                    "order_id",
+                    "channel",
+                    "order_cents"
+                  ],
+                  "distinct_counts": {
+                    "order_id": 3,
+                    "channel": 2
+                  }
+                },
+                "payments": {
+                  "rows": 3,
+                  "columns": [
+                    "payment_id",
+                    "order_id",
+                    "amount_cents"
+                  ],
+                  "distinct_counts": {
+                    "payment_id": 3,
+                    "order_id": 3
+                  }
+                }
+              },
+              "samples": {
+                "unique_orders_order_id": [
+                  {
+                    "unique_field": "1",
+                    "n_records": "2"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "node": "blocked",
+          "phase": "started",
+          "time": 10.6963,
+          "data": {}
+        },
+        {
+          "node": "blocked",
+          "phase": "finished",
+          "time": 10.6963,
+          "data": {}
+        }
+      ],
+      "strategy": "baseline"
+    }
+  ]
+}

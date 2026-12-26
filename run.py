@@ -31,18 +31,18 @@ def load():
     ).to(device).eval()
 
     @torch.inference_mode()
-    def generate(messages):
+    def generate(messages, max_new_tokens=128):
         prompt = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
         inputs = tokenizer(prompt, return_tensors="pt").to(device)
         start = time.perf_counter()
-        output = model.generate(**inputs, max_new_tokens=128, do_sample=False,
+        output = model.generate(**inputs, max_new_tokens=max_new_tokens, do_sample=False,
                                 pad_token_id=tokenizer.eos_token_id)
         tokens = output[0, inputs.input_ids.shape[1]:]
         raw = tokenizer.decode(tokens, skip_special_tokens=True).strip()
         match = re.search(r"```(?:sql)?\s*(.*?)```", raw, re.I | re.S)
         sql = (match.group(1) if match else raw).strip().rstrip(";")
-        return {"sql": sql, "raw": raw, "tokens": len(tokens),
-                "ms": round(1000 * (time.perf_counter() - start))}
+        return {"sql": sql, "raw": raw, "prompt_tokens": int(inputs.input_ids.shape[1]),
+                "tokens": len(tokens), "ms": round(1000 * (time.perf_counter() - start))}
 
     return generate, dict(device=torch.cuda.get_device_name() if device == "cuda" else "CPU",
                           torch=str(torch.__version__), model=NAME, revision=REVISION)
