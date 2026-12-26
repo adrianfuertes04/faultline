@@ -1,5 +1,7 @@
 # Faultline
 
+[Explore the recorded runs](https://adrianfuertes04.github.io/faultline/) · [Evaluation code](grader.py) · [Test workflow](https://github.com/adrianfuertes04/faultline/actions/workflows/test.yml)
+
 **Can a local coding model repair a metric that runs successfully but gives the wrong answer?**
 
 I tested two repair strategies on 12 hand-written SQL bugs and 5,972,150 public New York taxi records. A small model solved seven cases on its first try. Feeding back failing test results alone recovered none. A second strategy that supplied a column catalog, a data profile and a fresh rewrite prompt recovered three more.

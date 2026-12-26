@@ -14,3 +14,24 @@ jobs:
       - run: python -m unittest -v
       - run: python render.py
       - run: git diff --exit-code -- index.html
+      - name: Stage the standalone trace explorer
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: mkdir public && cp index.html public/
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          path: public
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency: github-pages
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment

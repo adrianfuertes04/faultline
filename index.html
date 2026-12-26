@@ -3,10 +3,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Faultline / SQL repair benchmark</title>
+<meta name="description" content="Compare two local LLM repair strategies for 12 silent SQL bugs. Inspect every attempt and its results on 5.97 million taxi records.">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f7f8f6;color:#192929;font:15px "Segoe UI",Arial,sans-serif}
 main{width:min(1120px,94%);margin:auto}header,.row,nav,.legend,.run,.steps,.toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 header{height:74px;border-bottom:1px solid #d5dcda;justify-content:space-between}
+header a{color:#075c48;font-weight:600;font-size:14px;text-decoration:none}
+header a:hover{text-decoration:underline}
 .logo{font-size:23px;font-weight:720;letter-spacing:-1px;display:flex;align-items:center;gap:9px}
 small,.mono,code,pre,.eyebrow{font:13px Consolas,monospace}
 .eyebrow,small{color:#5d6e6c;font-size:12px}.eyebrow{letter-spacing:1px;text-transform:uppercase;font-weight:bold}
@@ -37,7 +40,7 @@ footer{padding:14px 0 34px;font-size:13px;color:#5a6c68;line-height:1.6}
 @media(max-width:740px){.diff{grid-template-columns:1fr}.legend{margin:0}.run{display:flex;gap:6px;justify-content:space-between}.cells{order:3;flex:0 0 100%;gap:3px}.cells button{font-size:12px;padding:8px 0}.box{padding:13px}.meta{margin-left:0}header{height:auto;padding:14px 0}.sql{font-size:13px}.steps button{padding:7px 8px}small{font-size:11px}}
 </style>
 <main>
-<header><div class="logo"><svg width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#103c34"/><path d="M5 18h6l4-11 3 18 4-11h5" stroke="#78f9c5" fill="none" stroke-width="2.4" stroke-linejoin="round"/></svg>Faultline</div><small>Qwen2.5-Coder 1.5B &nbsp; / &nbsp; Recorded runs</small></header>
+<header><div class="logo"><svg width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#103c34"/><path d="M5 18h6l4-11 3 18 4-11h5" stroke="#78f9c5" fill="none" stroke-width="2.4" stroke-linejoin="round"/></svg>Faultline</div><div class="row"><small>Qwen2.5-Coder 1.5B &nbsp; / &nbsp; Recorded runs</small><a href="https://github.com/adrianfuertes04/faultline">View on GitHub ↗</a></div></header>
 <h1>Can a local LLM repair broken SQL?</h1>
 <p>12 deliberately broken metrics · 5,972,150 NYC taxi trips · 3 attempts per case at most</p>
 <section class="box">
