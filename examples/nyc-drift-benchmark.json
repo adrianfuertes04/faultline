@@ -1,0 +1,872 @@
+{
+  "source": {
+    "dataset": "NYC TLC Yellow Taxi Trip Records",
+    "files": {
+      "2024-01": {
+        "raw_rows": 2964624,
+        "filtered_rows": 2964609
+      },
+      "2024-02": {
+        "raw_rows": 3007526,
+        "filtered_rows": 3007522
+      }
+    },
+    "raw_rows": 5972150,
+    "filtered_rows": 5972131,
+    "excluded_rows": 19,
+    "pickup_start_inclusive": "2024-01-01",
+    "pickup_end_exclusive": "2024-03-01",
+    "metric_sql": {
+      "trips": "count(*)",
+      "total_revenue_usd": "sum(total_amount::decimal(18,2))",
+      "avg_fare_usd": "avg(fare_amount::decimal(18,2))",
+      "tip_rate": "sum(tip_amount::decimal(18,2)) filter (where fare_amount > 0) / sum(fare_amount::decimal(18,2)) filter (where fare_amount > 0)",
+      "zero_distance_rate": "countif(trip_distance = 0) / count(*)"
+    }
+  },
+  "isolation_forest_backend": "pure_python_fallback",
+  "method": {
+    "z_threshold": 3.0,
+    "ewma_alpha": 0.3,
+    "incident_days": "Six independent 60-day replays. Monitor each incident's affected KPIs throughout its replay. Any alert on those KPIs counts once per day.",
+    "baseline": "All five KPIs on 60 unmodified days. Any alert counts once per day. Assume no pipeline faults, including holidays.",
+    "latency": "Retrospective days to first flag within each detected incident, averaged over detected incidents only. Null when none detected.",
+    "zero_division": "Undefined precision, recall and F1 are reported as zero."
+  },
+  "holidays": {
+    "2024-01-01": "New Year's Day",
+    "2024-01-15": "Martin Luther King Jr. Day",
+    "2024-02-19": "Presidents' Day"
+  },
+  "incident_days": {
+    "ensemble": {
+      "tp": 4,
+      "fp": 6,
+      "fn": 3,
+      "tn": 347,
+      "precision": 0.4,
+      "recall": 0.5714285714285714,
+      "f1": 0.47058823529411764,
+      "false_positive_rate": 0.0169971671388102,
+      "mean_detection_latency_days": 0.25
+    },
+    "ewma_only": {
+      "tp": 4,
+      "fp": 2,
+      "fn": 3,
+      "tn": 351,
+      "precision": 0.6666666666666666,
+      "recall": 0.5714285714285714,
+      "f1": 0.6153846153846154,
+      "false_positive_rate": 0.0056657223796034,
+      "mean_detection_latency_days": 0.25
+    },
+    "mad_only": {
+      "tp": 4,
+      "fp": 7,
+      "fn": 3,
+      "tn": 346,
+      "precision": 0.36363636363636365,
+      "recall": 0.5714285714285714,
+      "f1": 0.4444444444444444,
+      "false_positive_rate": 0.019830028328611898,
+      "mean_detection_latency_days": 0.25
+    },
+    "isolation_forest_only": {
+      "tp": 4,
+      "fp": 13,
+      "fn": 3,
+      "tn": 340,
+      "precision": 0.23529411764705882,
+      "recall": 0.5714285714285714,
+      "f1": 0.3333333333333333,
+      "false_positive_rate": 0.036827195467422094,
+      "mean_detection_latency_days": 0.25
+    }
+  },
+  "baseline": {
+    "ensemble": {
+      "tp": 0,
+      "fp": 5,
+      "fn": 0,
+      "tn": 55,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "false_positive_rate": 0.08333333333333333,
+      "mean_detection_latency_days": null,
+      "calendar": {
+        "holidays": {
+          "days": 3,
+          "alert_dates": [
+            "2024-01-01"
+          ]
+        },
+        "ordinary_weekdays": {
+          "days": 41,
+          "alert_dates": [
+            "2024-01-02",
+            "2024-02-13",
+            "2024-02-27"
+          ]
+        },
+        "weekends": {
+          "days": 16,
+          "alert_dates": [
+            "2024-02-18"
+          ]
+        }
+      }
+    },
+    "ewma_only": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 0,
+      "tn": 59,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "false_positive_rate": 0.016666666666666666,
+      "mean_detection_latency_days": null,
+      "calendar": {
+        "holidays": {
+          "days": 3,
+          "alert_dates": []
+        },
+        "ordinary_weekdays": {
+          "days": 41,
+          "alert_dates": [
+            "2024-02-13"
+          ]
+        },
+        "weekends": {
+          "days": 16,
+          "alert_dates": []
+        }
+      }
+    },
+    "mad_only": {
+      "tp": 0,
+      "fp": 9,
+      "fn": 0,
+      "tn": 51,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "false_positive_rate": 0.15,
+      "mean_detection_latency_days": null,
+      "calendar": {
+        "holidays": {
+          "days": 3,
+          "alert_dates": [
+            "2024-01-01"
+          ]
+        },
+        "ordinary_weekdays": {
+          "days": 41,
+          "alert_dates": [
+            "2024-01-02",
+            "2024-02-13",
+            "2024-02-26",
+            "2024-02-27",
+            "2024-02-29"
+          ]
+        },
+        "weekends": {
+          "days": 16,
+          "alert_dates": [
+            "2024-02-17",
+            "2024-02-18",
+            "2024-02-25"
+          ]
+        }
+      }
+    },
+    "isolation_forest_only": {
+      "tp": 0,
+      "fp": 8,
+      "fn": 0,
+      "tn": 52,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "false_positive_rate": 0.13333333333333333,
+      "mean_detection_latency_days": null,
+      "calendar": {
+        "holidays": {
+          "days": 3,
+          "alert_dates": [
+            "2024-01-01",
+            "2024-02-19"
+          ]
+        },
+        "ordinary_weekdays": {
+          "days": 41,
+          "alert_dates": [
+            "2024-01-02",
+            "2024-02-13",
+            "2024-02-14",
+            "2024-02-27",
+            "2024-02-29"
+          ]
+        },
+        "weekends": {
+          "days": 16,
+          "alert_dates": [
+            "2024-01-07"
+          ]
+        }
+      }
+    }
+  },
+  "incidents": [
+    {
+      "id": "join_inflation",
+      "dates": [
+        "2024-02-07"
+      ],
+      "metrics": [
+        "total_revenue_usd"
+      ],
+      "factor": 1.35,
+      "cause": "Joining receipts to payment events on trip_id before SUM(total_amount) counts receipts representing 35% of revenue twice.",
+      "alert_dates": {
+        "ensemble": [
+          "2024-02-07",
+          "2024-02-13"
+        ],
+        "ewma_only": [
+          "2024-02-07",
+          "2024-02-13"
+        ],
+        "mad_only": [
+          "2024-02-07"
+        ],
+        "isolation_forest_only": [
+          "2024-02-07",
+          "2024-02-13",
+          "2024-02-14"
+        ]
+      }
+    },
+    {
+      "id": "dropped_late_partition",
+      "dates": [
+        "2024-02-21"
+      ],
+      "metrics": [
+        "trips"
+      ],
+      "factor": 0.72,
+      "cause": "The trip counter filters ingest_date = pickup_date and misses a partition containing 28% of trips loaded the following morning.",
+      "alert_dates": {
+        "ensemble": [],
+        "ewma_only": [],
+        "mad_only": [],
+        "isolation_forest_only": [
+          "2024-01-07",
+          "2024-02-14",
+          "2024-02-22"
+        ]
+      }
+    },
+    {
+      "id": "utc_boundary_shift",
+      "dates": [
+        "2024-01-24",
+        "2024-01-25"
+      ],
+      "metrics": [
+        "trips",
+        "total_revenue_usd"
+      ],
+      "transfer_fraction": 0.22,
+      "cause": "One partition groups by DATE(pickup_utc) instead of New York date. Model the 19:00-24:00 local slice as 22% of Jan 24 trips and revenue transferred to Jan 25.",
+      "alert_dates": {
+        "ensemble": [
+          "2024-01-25",
+          "2024-02-13"
+        ],
+        "ewma_only": [
+          "2024-01-25",
+          "2024-02-13"
+        ],
+        "mad_only": [
+          "2024-01-25"
+        ],
+        "isolation_forest_only": [
+          "2024-01-07",
+          "2024-01-25",
+          "2024-02-13",
+          "2024-02-14"
+        ]
+      }
+    },
+    {
+      "id": "null_fare_coercion",
+      "dates": [
+        "2024-02-22"
+      ],
+      "metrics": [
+        "avg_fare_usd"
+      ],
+      "factor": 0.7,
+      "cause": "A schema rename makes 30% of fare values NULL. AVG(COALESCE(fare_amount, 0)) retains their rows in the denominator, assuming representative fares.",
+      "alert_dates": {
+        "ensemble": [
+          "2024-01-01",
+          "2024-01-02",
+          "2024-02-22"
+        ],
+        "ewma_only": [
+          "2024-02-22"
+        ],
+        "mad_only": [
+          "2024-01-01",
+          "2024-01-02",
+          "2024-02-22",
+          "2024-02-26"
+        ],
+        "isolation_forest_only": [
+          "2024-02-22",
+          "2024-02-23"
+        ]
+      }
+    },
+    {
+      "id": "duplicate_batch_replay",
+      "dates": [
+        "2024-01-31"
+      ],
+      "metrics": [
+        "trips"
+      ],
+      "factor": 1.18,
+      "cause": "A retry uses INSERT INTO instead of MERGE on batch_id, counting an 18% slice twice in the trip count rollup.",
+      "alert_dates": {
+        "ensemble": [],
+        "ewma_only": [],
+        "mad_only": [],
+        "isolation_forest_only": [
+          "2024-01-07",
+          "2024-02-13",
+          "2024-02-14"
+        ]
+      }
+    },
+    {
+      "id": "fare_scale_corruption",
+      "dates": [
+        "2024-02-27"
+      ],
+      "metrics": [
+        "avg_fare_usd"
+      ],
+      "factor": 10.0,
+      "cause": "The fare staging job divides fare_cents by 10 instead of 100. Values remain numeric and pass type and non-null checks.",
+      "alert_dates": {
+        "ensemble": [
+          "2024-01-01",
+          "2024-01-02",
+          "2024-02-27"
+        ],
+        "ewma_only": [
+          "2024-02-27"
+        ],
+        "mad_only": [
+          "2024-01-01",
+          "2024-01-02",
+          "2024-02-13",
+          "2024-02-26",
+          "2024-02-27"
+        ],
+        "isolation_forest_only": [
+          "2024-02-27",
+          "2024-02-28"
+        ]
+      }
+    }
+  ],
+  "series": [
+    {
+      "date": "2024-01-01",
+      "trips": 81013,
+      "total_revenue_usd": 2442843.25,
+      "avg_fare_usd": 21.78802105834866,
+      "tip_rate": 0.14742479289125335,
+      "zero_distance_rate": 0.05312727586930493
+    },
+    {
+      "date": "2024-01-02",
+      "trips": 75519,
+      "total_revenue_usd": 2282196.02,
+      "avg_fare_usd": 20.96707345171414,
+      "tip_rate": 0.16535903565687352,
+      "zero_distance_rate": 0.020405460877395094
+    },
+    {
+      "date": "2024-01-03",
+      "trips": 82427,
+      "total_revenue_usd": 2357588.48,
+      "avg_fare_usd": 19.66402258968542,
+      "tip_rate": 0.16861488160025417,
+      "zero_distance_rate": 0.01736081623739794
+    },
+    {
+      "date": "2024-01-04",
+      "trips": 102901,
+      "total_revenue_usd": 2800511.06,
+      "avg_fare_usd": 18.42131349549567,
+      "tip_rate": 0.17671221175192423,
+      "zero_distance_rate": 0.0149755590324681
+    },
+    {
+      "date": "2024-01-05",
+      "trips": 103178,
+      "total_revenue_usd": 2728672.52,
+      "avg_fare_usd": 17.832454689953284,
+      "tip_rate": 0.17870896364392067,
+      "zero_distance_rate": 0.017464963461202968
+    },
+    {
+      "date": "2024-01-06",
+      "trips": 97117,
+      "total_revenue_usd": 2436272.32,
+      "avg_fare_usd": 17.310473449550543,
+      "tip_rate": 0.17322916532880728,
+      "zero_distance_rate": 0.021973495886405056
+    },
+    {
+      "date": "2024-01-07",
+      "trips": 67543,
+      "total_revenue_usd": 1898102.16,
+      "avg_fare_usd": 19.452978546999688,
+      "tip_rate": 0.17670995196129385,
+      "zero_distance_rate": 0.02105325496350473
+    },
+    {
+      "date": "2024-01-08",
+      "trips": 80034,
+      "total_revenue_usd": 2216447.23,
+      "avg_fare_usd": 18.698506009945774,
+      "tip_rate": 0.17988585566557075,
+      "zero_distance_rate": 0.016780368343454033
+    },
+    {
+      "date": "2024-01-09",
+      "trips": 93962,
+      "total_revenue_usd": 2363882.49,
+      "avg_fare_usd": 16.898261531257315,
+      "tip_rate": 0.1784266282356164,
+      "zero_distance_rate": 0.027266341712607223
+    },
+    {
+      "date": "2024-01-10",
+      "trips": 95000,
+      "total_revenue_usd": 2550418.13,
+      "avg_fare_usd": 17.920641684210526,
+      "tip_rate": 0.18788424945996995,
+      "zero_distance_rate": 0.016052631578947367
+    },
+    {
+      "date": "2024-01-11",
+      "trips": 105010,
+      "total_revenue_usd": 2905318.19,
+      "avg_fare_usd": 18.556641938862967,
+      "tip_rate": 0.18796747481231593,
+      "zero_distance_rate": 0.017207884963336827
+    },
+    {
+      "date": "2024-01-12",
+      "trips": 103655,
+      "total_revenue_usd": 2862882.13,
+      "avg_fare_usd": 18.548339973952054,
+      "tip_rate": 0.18551113279821754,
+      "zero_distance_rate": 0.019198302059717332
+    },
+    {
+      "date": "2024-01-13",
+      "trips": 104758,
+      "total_revenue_usd": 2649939.94,
+      "avg_fare_usd": 17.276198858321084,
+      "tip_rate": 0.18385052920302408,
+      "zero_distance_rate": 0.018108402222264647
+    },
+    {
+      "date": "2024-01-14",
+      "trips": 94420,
+      "total_revenue_usd": 2459841.63,
+      "avg_fare_usd": 17.87027716585469,
+      "tip_rate": 0.17988134587264215,
+      "zero_distance_rate": 0.023024782884981995
+    },
+    {
+      "date": "2024-01-15",
+      "trips": 77033,
+      "total_revenue_usd": 2165047.64,
+      "avg_fare_usd": 19.29800578972648,
+      "tip_rate": 0.1852805093353956,
+      "zero_distance_rate": 0.01834278815572547
+    },
+    {
+      "date": "2024-01-16",
+      "trips": 93057,
+      "total_revenue_usd": 2634860.07,
+      "avg_fare_usd": 19.17202252382948,
+      "tip_rate": 0.18412640397254143,
+      "zero_distance_rate": 0.020062972156850104
+    },
+    {
+      "date": "2024-01-17",
+      "trips": 110365,
+      "total_revenue_usd": 2979925.5,
+      "avg_fare_usd": 18.203946359806096,
+      "tip_rate": 0.18191745677393742,
+      "zero_distance_rate": 0.02443709509355321
+    },
+    {
+      "date": "2024-01-18",
+      "trips": 110358,
+      "total_revenue_usd": 2943299.54,
+      "avg_fare_usd": 17.89597355878142,
+      "tip_rate": 0.18524644986642072,
+      "zero_distance_rate": 0.01999855017307309
+    },
+    {
+      "date": "2024-01-19",
+      "trips": 95951,
+      "total_revenue_usd": 2479618.86,
+      "avg_fare_usd": 17.221129951746203,
+      "tip_rate": 0.1861893444461851,
+      "zero_distance_rate": 0.01847818157184396
+    },
+    {
+      "date": "2024-01-20",
+      "trips": 108768,
+      "total_revenue_usd": 2617354.05,
+      "avg_fare_usd": 16.534302092527213,
+      "tip_rate": 0.17443859789013674,
+      "zero_distance_rate": 0.026046263606943218
+    },
+    {
+      "date": "2024-01-21",
+      "trips": 84502,
+      "total_revenue_usd": 2265160.37,
+      "avg_fare_usd": 18.43072838512698,
+      "tip_rate": 0.17845007026027465,
+      "zero_distance_rate": 0.025301176303519444
+    },
+    {
+      "date": "2024-01-22",
+      "trips": 85650,
+      "total_revenue_usd": 2359736.24,
+      "avg_fare_usd": 18.535876474022185,
+      "tip_rate": 0.18359094640571008,
+      "zero_distance_rate": 0.018458844133099825
+    },
+    {
+      "date": "2024-01-23",
+      "trips": 99891,
+      "total_revenue_usd": 2636942.08,
+      "avg_fare_usd": 17.677200548597973,
+      "tip_rate": 0.18792008304489194,
+      "zero_distance_rate": 0.017759357699892883
+    },
+    {
+      "date": "2024-01-24",
+      "trips": 105120,
+      "total_revenue_usd": 2791643.56,
+      "avg_fare_usd": 17.71617950913242,
+      "tip_rate": 0.1912444903772665,
+      "zero_distance_rate": 0.015039954337899543
+    },
+    {
+      "date": "2024-01-25",
+      "trips": 110318,
+      "total_revenue_usd": 3002982.05,
+      "avg_fare_usd": 18.26344304646567,
+      "tip_rate": 0.18795542387015401,
+      "zero_distance_rate": 0.019325948621258544
+    },
+    {
+      "date": "2024-01-26",
+      "trips": 105804,
+      "total_revenue_usd": 2812237.72,
+      "avg_fare_usd": 17.815411326603908,
+      "tip_rate": 0.18539299837941187,
+      "zero_distance_rate": 0.01745680692601414
+    },
+    {
+      "date": "2024-01-27",
+      "trips": 110515,
+      "total_revenue_usd": 2712188.01,
+      "avg_fare_usd": 16.816794824232005,
+      "tip_rate": 0.18157257779713937,
+      "zero_distance_rate": 0.017427498529611365
+    },
+    {
+      "date": "2024-01-28",
+      "trips": 92837,
+      "total_revenue_usd": 2434776.25,
+      "avg_fare_usd": 18.06974234410849,
+      "tip_rate": 0.1750934896235843,
+      "zero_distance_rate": 0.026056421469888083
+    },
+    {
+      "date": "2024-01-29",
+      "trips": 84547,
+      "total_revenue_usd": 2338564.77,
+      "avg_fare_usd": 18.5438493382379,
+      "tip_rate": 0.18652120009974357,
+      "zero_distance_rate": 0.01737495121056927
+    },
+    {
+      "date": "2024-01-30",
+      "trips": 101233,
+      "total_revenue_usd": 2640791.29,
+      "avg_fare_usd": 17.334327640196378,
+      "tip_rate": 0.19104982058476663,
+      "zero_distance_rate": 0.016061956081514922
+    },
+    {
+      "date": "2024-01-31",
+      "trips": 102131,
+      "total_revenue_usd": 2686155.12,
+      "avg_fare_usd": 17.526060941340045,
+      "tip_rate": 0.19109145903485614,
+      "zero_distance_rate": 0.015822815795400024
+    },
+    {
+      "date": "2024-02-01",
+      "trips": 109997,
+      "total_revenue_usd": 2976410.71,
+      "avg_fare_usd": 18.101746956735184,
+      "tip_rate": 0.18916899465185238,
+      "zero_distance_rate": 0.01696409902088239
+    },
+    {
+      "date": "2024-02-02",
+      "trips": 105470,
+      "total_revenue_usd": 2762938.74,
+      "avg_fare_usd": 17.46916592395942,
+      "tip_rate": 0.1873016411988398,
+      "zero_distance_rate": 0.017417275054517872
+    },
+    {
+      "date": "2024-02-03",
+      "trips": 110603,
+      "total_revenue_usd": 2667324.47,
+      "avg_fare_usd": 16.468620742656167,
+      "tip_rate": 0.18062969491581216,
+      "zero_distance_rate": 0.020731806551359366
+    },
+    {
+      "date": "2024-02-04",
+      "trips": 88091,
+      "total_revenue_usd": 2375520.6,
+      "avg_fare_usd": 18.536322666333678,
+      "tip_rate": 0.18016324961917454,
+      "zero_distance_rate": 0.019536615545288395
+    },
+    {
+      "date": "2024-02-05",
+      "trips": 88421,
+      "total_revenue_usd": 2414957.04,
+      "avg_fare_usd": 18.24876997545832,
+      "tip_rate": 0.1875295279236209,
+      "zero_distance_rate": 0.01677203379287726
+    },
+    {
+      "date": "2024-02-06",
+      "trips": 102152,
+      "total_revenue_usd": 2703775.96,
+      "avg_fare_usd": 17.675142924269714,
+      "tip_rate": 0.19011433698617677,
+      "zero_distance_rate": 0.016250293680006266
+    },
+    {
+      "date": "2024-02-07",
+      "trips": 102971,
+      "total_revenue_usd": 2828436.68,
+      "avg_fare_usd": 18.42155616629925,
+      "tip_rate": 0.1912959732908824,
+      "zero_distance_rate": 0.016626040341455362
+    },
+    {
+      "date": "2024-02-08",
+      "trips": 114063,
+      "total_revenue_usd": 3132263.58,
+      "avg_fare_usd": 18.383148698526252,
+      "tip_rate": 0.1889710895666649,
+      "zero_distance_rate": 0.018077728974338743
+    },
+    {
+      "date": "2024-02-09",
+      "trips": 110502,
+      "total_revenue_usd": 2985393.35,
+      "avg_fare_usd": 18.129200285967674,
+      "tip_rate": 0.18389910806655108,
+      "zero_distance_rate": 0.02114893848075148
+    },
+    {
+      "date": "2024-02-10",
+      "trips": 111655,
+      "total_revenue_usd": 2770666.46,
+      "avg_fare_usd": 17.05815941964086,
+      "tip_rate": 0.17876590035971113,
+      "zero_distance_rate": 0.019399041690922932
+    },
+    {
+      "date": "2024-02-11",
+      "trips": 96566,
+      "total_revenue_usd": 2576780.11,
+      "avg_fare_usd": 18.48553673135472,
+      "tip_rate": 0.17144604891386805,
+      "zero_distance_rate": 0.026707122589731375
+    },
+    {
+      "date": "2024-02-12",
+      "trips": 92090,
+      "total_revenue_usd": 2524848.94,
+      "avg_fare_usd": 18.41473287001846,
+      "tip_rate": 0.1832665134987455,
+      "zero_distance_rate": 0.015419698121402975
+    },
+    {
+      "date": "2024-02-13",
+      "trips": 69067,
+      "total_revenue_usd": 1709898.5,
+      "avg_fare_usd": 16.195395051182185,
+      "tip_rate": 0.19033818868172786,
+      "zero_distance_rate": 0.014884098049719838
+    },
+    {
+      "date": "2024-02-14",
+      "trips": 121771,
+      "total_revenue_usd": 3181668.32,
+      "avg_fare_usd": 17.59577871578619,
+      "tip_rate": 0.18004488026011178,
+      "zero_distance_rate": 0.02105591643330514
+    },
+    {
+      "date": "2024-02-15",
+      "trips": 122956,
+      "total_revenue_usd": 3253400.21,
+      "avg_fare_usd": 17.882939506815447,
+      "tip_rate": 0.1778632064418933,
+      "zero_distance_rate": 0.029848075734409056
+    },
+    {
+      "date": "2024-02-16",
+      "trips": 105841,
+      "total_revenue_usd": 2899482.56,
+      "avg_fare_usd": 18.575816838465244,
+      "tip_rate": 0.17713423246687046,
+      "zero_distance_rate": 0.025566651864589337
+    },
+    {
+      "date": "2024-02-17",
+      "trips": 105811,
+      "total_revenue_usd": 2589790.63,
+      "avg_fare_usd": 16.936819706835774,
+      "tip_rate": 0.16745426879681782,
+      "zero_distance_rate": 0.03323851017380045
+    },
+    {
+      "date": "2024-02-18",
+      "trips": 93788,
+      "total_revenue_usd": 2439219.6,
+      "avg_fare_usd": 18.105460933168423,
+      "tip_rate": 0.16580454727951086,
+      "zero_distance_rate": 0.034236789354714886
+    },
+    {
+      "date": "2024-02-19",
+      "trips": 76073,
+      "total_revenue_usd": 2195158.69,
+      "avg_fare_usd": 19.918882257831292,
+      "tip_rate": 0.1799148415057381,
+      "zero_distance_rate": 0.02134791581770142
+    },
+    {
+      "date": "2024-02-20",
+      "trips": 97086,
+      "total_revenue_usd": 2674752.01,
+      "avg_fare_usd": 18.541992460292935,
+      "tip_rate": 0.1837035710090659,
+      "zero_distance_rate": 0.01716004367262015
+    },
+    {
+      "date": "2024-02-21",
+      "trips": 103545,
+      "total_revenue_usd": 2753920.93,
+      "avg_fare_usd": 17.773697715968904,
+      "tip_rate": 0.1876452474660022,
+      "zero_distance_rate": 0.014834130088367377
+    },
+    {
+      "date": "2024-02-22",
+      "trips": 115608,
+      "total_revenue_usd": 3145599.73,
+      "avg_fare_usd": 18.324826050100338,
+      "tip_rate": 0.1835212997002409,
+      "zero_distance_rate": 0.019237423015708254
+    },
+    {
+      "date": "2024-02-23",
+      "trips": 102442,
+      "total_revenue_usd": 2759636.28,
+      "avg_fare_usd": 18.12459811405478,
+      "tip_rate": 0.1825581071318754,
+      "zero_distance_rate": 0.01780519708713223
+    },
+    {
+      "date": "2024-02-24",
+      "trips": 117831,
+      "total_revenue_usd": 2908565.19,
+      "avg_fare_usd": 17.101005253286488,
+      "tip_rate": 0.17088301094131,
+      "zero_distance_rate": 0.027505495158319966
+    },
+    {
+      "date": "2024-02-25",
+      "trips": 95826,
+      "total_revenue_usd": 2591318.25,
+      "avg_fare_usd": 18.842215369523927,
+      "tip_rate": 0.16898413199963588,
+      "zero_distance_rate": 0.03248596414334314
+    },
+    {
+      "date": "2024-02-26",
+      "trips": 86321,
+      "total_revenue_usd": 2532478.18,
+      "avg_fare_usd": 20.05832091843236,
+      "tip_rate": 0.1788626605842845,
+      "zero_distance_rate": 0.02128103242548163
+    },
+    {
+      "date": "2024-02-27",
+      "trips": 118614,
+      "total_revenue_usd": 3118156.19,
+      "avg_fare_usd": 17.789777260694354,
+      "tip_rate": 0.17380412803141304,
+      "zero_distance_rate": 0.037398620736169425
+    },
+    {
+      "date": "2024-02-28",
+      "trips": 112463,
+      "total_revenue_usd": 3063004.55,
+      "avg_fare_usd": 18.43667766287579,
+      "tip_rate": 0.18133408289107616,
+      "zero_distance_rate": 0.025786258591714607
+    },
+    {
+      "date": "2024-02-29",
+      "trips": 129890,
+      "total_revenue_usd": 3537957.73,
+      "avg_fare_usd": 18.514919239356377,
+      "tip_rate": 0.17602377118522022,
+      "zero_distance_rate": 0.030725998922164908
+    }
+  ]
+}
