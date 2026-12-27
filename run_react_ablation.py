@@ -22,9 +22,9 @@ CASES: tuple[tuple[str, str | None, str], ...] = (
 )
 
 FIXED_SYSTEM = (
-    "Repair the localized dbt model SQL using the supplied RCA findings, lineage, and join "
-    "profiles. Return ONLY one valid DuckDB SELECT statement (WITH is allowed) without markdown "
-    "or explanations. Preserve all output column names and use {{ ref('...') }} table references."
+    "Repair the model using the failed tests and observations. Return ONLY one valid DuckDB "
+    "SELECT statement (WITH is allowed) using the referenced tables. Preserve all output "
+    "column names. Do not include markdown, comments, or explanations."
 )
 
 
@@ -33,22 +33,50 @@ def _extract_sql(raw: str) -> str:
     return (fence[1] if fence else raw).strip().removesuffix(";").rstrip()
 
 
+def _fixed_user_prompt(context: dict) -> str:
+    plain_sql = re.sub(
+        r"\{\{\s*ref\(\s*['\"]([^'\"]+)['\"]\s*\)\s*\}\}", r"\1", context["current_sql"]
+    ).strip()
+    tests = (context.get("lineage") or {}).get("tests") or {}
+    failed = [
+        f"- {name} (status={test.get('status', 'unknown')}, failures={test.get('failures') or 0})"
+        for name, test in tests.items()
+        if (test.get("failures") or 0) > 0 or test.get("status") in ("fail", "warn")
+    ]
+    observations = list((context.get("rca") or {}).get("evidence") or [])
+    for profile in context.get("join_profiles") or []:
+        ratio = profile.get("fanout_ratio", profile.get("fanout_multiplier", "unknown"))
+        observations.append(
+            f"{profile['left_table']} JOIN {profile['right_table']} on {profile['join_key']}: "
+            f"fanout_ratio={ratio}, unmatched_left_keys={profile['unmatched_left_keys']}"
+        )
+    return "\n".join([
+        f"Model: {context['culprit_node']}",
+        "Current SQL:", plain_sql,
+        "Failed dbt tests:", *(failed or ["None reported."]),
+        "Observations:", *(observations or ["None reported."]),
+    ])
+
+
 def _make_fixed_proposer(generate_fn):
+    history = []
+
     def propose(context: dict) -> dict:
-        payload = {
-            "culprit_node": context["culprit_node"],
-            "current_sql": context["current_sql"],
-            "findings": (context.get("rca") or {}).get("evidence", []),
-            "join_profiles": context.get("join_profiles", []),
-            "attempt": context.get("attempt", 1),
-            "previous_feedback": context.get("previous_feedback"),
-        }
-        messages = [
-            {"role": "system", "content": FIXED_SYSTEM},
-            {"role": "user", "content": json.dumps(payload, default=str)},
-        ]
+        nonlocal history
+        if context.get("attempt", 1) == 1:
+            messages = [
+                {"role": "system", "content": FIXED_SYSTEM},
+                {"role": "user", "content": _fixed_user_prompt(context)},
+            ]
+        else:
+            retry = (
+                f"Verification failed: {context.get('previous_feedback')}\n"
+                "Try again. Return only one valid DuckDB SELECT statement."
+            )
+            messages = [*history, {"role": "user", "content": retry}]
         reply = generate_fn(messages, max_new_tokens=320)
         raw = reply["raw"] if isinstance(reply, dict) else str(reply)
+        history = [*messages, {"role": "assistant", "content": raw}]
         if isinstance(reply, dict):
             return {**reply, "sql": _extract_sql(raw)}
         return {"raw": raw, "sql": _extract_sql(raw), "prompt_tokens": 0, "tokens": 0}
@@ -66,7 +94,6 @@ def run_ablation(model_configs: list[dict], *, max_steps: int = 8) -> dict:
         label = cfg["label"]
         generate, meta, cleanup = load_model_with_adapter(model_key, adapter, qlora=qlora)
         try:
-            fixed_propose = _make_fixed_proposer(generate)
             case_results = []
             for fault, expected_culprit, expected_status in CASES:
                 with tempfile.TemporaryDirectory(prefix=f"faultline_ablation_{fault}_") as tmp:
@@ -75,7 +102,7 @@ def run_ablation(model_configs: list[dict], *, max_steps: int = 8) -> dict:
                     rca.run_dbt_build(project)
                     res = compare_fixed_vs_react(
                         project,
-                        fixed_propose,
+                        _make_fixed_proposer(generate),
                         generate,
                         target_model="mart_daily_revenue",
                         target_column="booked_cents",

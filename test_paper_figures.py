@@ -171,7 +171,8 @@ class PaperFiguresTest(unittest.TestCase):
                 self.assertIn(f"{metrics['repairs_verified']}/{metrics['repairs_total']}", labels)
                 self.assertIn(f"{metrics['controls_safe']}/{metrics['controls_total']}", labels)
         self.assertIn("40", labels)
-        self.assertIn("24,993", labels)
+        self.assertIn("24,088", labels)
+        self.assertIn("1,983", labels)
 
 
 if __name__ == "__main__":

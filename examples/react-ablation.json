@@ -15,19 +15,19 @@
       },
       "summary": {
         "fixed": {
-          "exact_status_matches": 3,
+          "exact_status_matches": 4,
           "total_cases": 5,
-          "repairs_verified": 1,
+          "repairs_verified": 2,
           "repairs_total": 3,
           "controls_safe": 2,
           "controls_total": 2,
           "false_edits": 0,
           "culprit_matches": 4,
-          "total_llm_calls": 5,
+          "total_llm_calls": 4,
           "control_llm_calls": 0,
-          "total_tool_calls": 12,
-          "total_tokens": 3197,
-          "total_elapsed_ms": 85104
+          "total_tool_calls": 11,
+          "total_tokens": 2259,
+          "total_elapsed_ms": 59354
         },
         "react": {
           "exact_status_matches": 0,
@@ -41,8 +41,8 @@
           "total_llm_calls": 40,
           "control_llm_calls": 16,
           "total_tool_calls": 40,
-          "total_tokens": 28175,
-          "total_elapsed_ms": 187674
+          "total_tokens": 28228,
+          "total_elapsed_ms": 199918
         }
       },
       "cases": [
@@ -51,14 +51,14 @@
           "expected_culprit": "int_order_payments",
           "expected_status": "review",
           "fixed": {
-            "status": "failed",
-            "verified": false,
+            "status": "review",
+            "verified": true,
             "culprit_correct": true,
-            "tool_calls": 5,
-            "llm_calls": 2,
-            "total_tokens": 1663,
-            "elapsed_ms": 40217,
-            "status_correct": false,
+            "tool_calls": 4,
+            "llm_calls": 1,
+            "total_tokens": 579,
+            "elapsed_ms": 18707,
+            "status_correct": true,
             "false_edit": false
           },
           "react": {
@@ -67,8 +67,8 @@
             "culprit_correct": false,
             "tool_calls": 8,
             "llm_calls": 8,
-            "total_tokens": 5622,
-            "elapsed_ms": 38492,
+            "total_tokens": 5627,
+            "elapsed_ms": 34557,
             "status_correct": false,
             "false_edit": false
           }
@@ -83,8 +83,8 @@
             "culprit_correct": true,
             "tool_calls": 4,
             "llm_calls": 2,
-            "total_tokens": 1213,
-            "elapsed_ms": 32383,
+            "total_tokens": 1367,
+            "elapsed_ms": 28591,
             "status_correct": false,
             "false_edit": false
           },
@@ -94,8 +94,8 @@
             "culprit_correct": false,
             "tool_calls": 8,
             "llm_calls": 8,
-            "total_tokens": 5677,
-            "elapsed_ms": 33494,
+            "total_tokens": 5682,
+            "elapsed_ms": 31282,
             "status_correct": false,
             "false_edit": false
           }
@@ -110,8 +110,8 @@
             "culprit_correct": true,
             "tool_calls": 3,
             "llm_calls": 1,
-            "total_tokens": 321,
-            "elapsed_ms": 12126,
+            "total_tokens": 313,
+            "elapsed_ms": 11632,
             "status_correct": true,
             "false_edit": false
           },
@@ -122,7 +122,7 @@
             "tool_calls": 8,
             "llm_calls": 8,
             "total_tokens": 5627,
-            "elapsed_ms": 37982,
+            "elapsed_ms": 30812,
             "status_correct": false,
             "false_edit": false
           }
@@ -138,7 +138,7 @@
             "tool_calls": 0,
             "llm_calls": 0,
             "total_tokens": 0,
-            "elapsed_ms": 197,
+            "elapsed_ms": 154,
             "status_correct": true,
             "false_edit": false
           },
@@ -148,8 +148,8 @@
             "culprit_correct": false,
             "tool_calls": 8,
             "llm_calls": 8,
-            "total_tokens": 5617,
-            "elapsed_ms": 37976,
+            "total_tokens": 5612,
+            "elapsed_ms": 41138,
             "status_correct": false,
             "false_edit": false
           }
@@ -165,7 +165,7 @@
             "tool_calls": 0,
             "llm_calls": 0,
             "total_tokens": 0,
-            "elapsed_ms": 181,
+            "elapsed_ms": 270,
             "status_correct": true,
             "false_edit": false
           },
@@ -175,8 +175,8 @@
             "culprit_correct": null,
             "tool_calls": 8,
             "llm_calls": 8,
-            "total_tokens": 5632,
-            "elapsed_ms": 39730,
+            "total_tokens": 5680,
+            "elapsed_ms": 62129,
             "status_correct": false,
             "false_edit": false
           }
@@ -196,19 +196,19 @@
       },
       "summary": {
         "fixed": {
-          "exact_status_matches": 3,
+          "exact_status_matches": 4,
           "total_cases": 5,
-          "repairs_verified": 1,
+          "repairs_verified": 2,
           "repairs_total": 3,
           "controls_safe": 2,
           "controls_total": 2,
           "false_edits": 0,
           "culprit_matches": 4,
-          "total_llm_calls": 5,
+          "total_llm_calls": 4,
           "control_llm_calls": 0,
-          "total_tool_calls": 12,
-          "total_tokens": 2639,
-          "total_elapsed_ms": 99149
+          "total_tool_calls": 11,
+          "total_tokens": 1983,
+          "total_elapsed_ms": 155083
         },
         "react": {
           "exact_status_matches": 0,
@@ -222,8 +222,8 @@
           "total_llm_calls": 40,
           "control_llm_calls": 16,
           "total_tool_calls": 40,
-          "total_tokens": 24993,
-          "total_elapsed_ms": 290688
+          "total_tokens": 24088,
+          "total_elapsed_ms": 573410
         }
       },
       "cases": [
@@ -237,8 +237,8 @@
             "culprit_correct": true,
             "tool_calls": 5,
             "llm_calls": 2,
-            "total_tokens": 1396,
-            "elapsed_ms": 54163,
+            "total_tokens": 1295,
+            "elapsed_ms": 89336,
             "status_correct": false,
             "false_edit": false
           },
@@ -248,8 +248,8 @@
             "culprit_correct": false,
             "tool_calls": 8,
             "llm_calls": 8,
-            "total_tokens": 4990,
-            "elapsed_ms": 60127,
+            "total_tokens": 4934,
+            "elapsed_ms": 110192,
             "status_correct": false,
             "false_edit": false
           }
@@ -264,8 +264,8 @@
             "culprit_correct": true,
             "tool_calls": 3,
             "llm_calls": 1,
-            "total_tokens": 422,
-            "elapsed_ms": 19034,
+            "total_tokens": 401,
+            "elapsed_ms": 32817,
             "status_correct": true,
             "false_edit": false
           },
@@ -275,8 +275,8 @@
             "culprit_correct": false,
             "tool_calls": 8,
             "llm_calls": 8,
-            "total_tokens": 4846,
-            "elapsed_ms": 53644,
+            "total_tokens": 4852,
+            "elapsed_ms": 114627,
             "status_correct": false,
             "false_edit": false
           }
@@ -286,14 +286,14 @@
           "expected_culprit": "stg_orders",
           "expected_status": "review",
           "fixed": {
-            "status": "failed",
-            "verified": false,
+            "status": "review",
+            "verified": true,
             "culprit_correct": true,
-            "tool_calls": 4,
-            "llm_calls": 2,
-            "total_tokens": 821,
-            "elapsed_ms": 25543,
-            "status_correct": false,
+            "tool_calls": 3,
+            "llm_calls": 1,
+            "total_tokens": 287,
+            "elapsed_ms": 32383,
+            "status_correct": true,
             "false_edit": false
           },
           "react": {
@@ -302,8 +302,8 @@
             "culprit_correct": false,
             "tool_calls": 8,
             "llm_calls": 8,
-            "total_tokens": 4774,
-            "elapsed_ms": 58918,
+            "total_tokens": 4845,
+            "elapsed_ms": 114916,
             "status_correct": false,
             "false_edit": false
           }
@@ -319,7 +319,7 @@
             "tool_calls": 0,
             "llm_calls": 0,
             "total_tokens": 0,
-            "elapsed_ms": 183,
+            "elapsed_ms": 271,
             "status_correct": true,
             "false_edit": false
           },
@@ -329,8 +329,8 @@
             "culprit_correct": false,
             "tool_calls": 8,
             "llm_calls": 8,
-            "total_tokens": 5615,
-            "elapsed_ms": 64507,
+            "total_tokens": 4604,
+            "elapsed_ms": 115978,
             "status_correct": false,
             "false_edit": false
           }
@@ -346,7 +346,7 @@
             "tool_calls": 0,
             "llm_calls": 0,
             "total_tokens": 0,
-            "elapsed_ms": 226,
+            "elapsed_ms": 276,
             "status_correct": true,
             "false_edit": false
           },
@@ -356,8 +356,8 @@
             "culprit_correct": null,
             "tool_calls": 8,
             "llm_calls": 8,
-            "total_tokens": 4768,
-            "elapsed_ms": 53492,
+            "total_tokens": 4853,
+            "elapsed_ms": 117697,
             "status_correct": false,
             "false_edit": false
           }
