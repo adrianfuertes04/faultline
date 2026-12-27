@@ -12,7 +12,7 @@ WORKDIR /app
 COPY requirements.txt requirements-dbt.txt requirements-api.txt ./
 RUN pip install --no-cache-dir -r requirements-api.txt
 
-COPY anomaly.py benchmark_suite.py cases.py fetch.py grader.py incident.py models.py pr_bot.py pyproject.toml rca.py react_agent.py render.py review_server.py run.py scenarios.py server.py warehouse_scale.py ./
+COPY anomaly.py benchmark_suite.py cases.py fetch.py grader.py incident.py models.py otel_exporter.py pr_bot.py pyproject.toml rca.py react_agent.py render.py review_server.py run.py scenarios.py server.py spark_backend.py warehouse_scale.py ./
 COPY index.html viewer.html ./
 COPY examples ./examples
 COPY fonts ./fonts

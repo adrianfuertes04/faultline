@@ -209,13 +209,15 @@ Using [eval_benchmark.py](eval_benchmark.py) and [rlvr_train.py](rlvr_train.py),
 
 RLVR fine-tuning doubled `Pass@k` over `1.5B` base on completely unseen schemas, **eliminated all speculative false edits (`33.3% → 0.0%`)**, preserved **100% abstention** on ambiguous contracts (while `3B` base dropped to `0%`), and achieved **4× the mean RLVR reward of `1.5B` base (2× `3B` base)**.
 
-## Observability stack & GitHub PR bot
+## Observability stack, PySpark backend & GitHub PR bot
 
 - **OTel + Prometheus + Tempo + Grafana**: launch alongside the API and PostgreSQL with:
   ```sh
   docker compose -f docker-compose.yml -f docker-compose.observability.yml up --build
+  python verify_observability_stack.py --timeout 120
   ```
-  Exports `/metrics` (Prometheus), `/api/runs/{id}/stream` (SSE), and `/api/runs/{id}/trace` (OTLP JSON). Configurations live under [observability/](observability/).
+  Exports `/metrics` (Prometheus), `/api/runs/{id}/stream` (SSE), `/api/runs/{id}/trace` (OTLP JSON), and live OTLP/HTTP JSON traces and metrics via [otel_exporter.py](otel_exporter.py) when `OTEL_EXPORTER_OTLP_ENDPOINT` is set. Configurations live under [observability/](observability/).
+- **PySpark distributed validation backend**: [spark_backend.py](spark_backend.py) ([requirements-spark.txt](requirements-spark.txt)) transpiles DuckDB SQL to Spark SQL (including `QUALIFY` rewrites; all 128 queries across the 64 benchmark scenarios transpile cleanly), checks DuckDB ↔ PySpark verdict parity, and benchmarks Parquet scale against `warehouse_scale.py`. Runs natively on Temurin Java 17 + PySpark in the `pyspark-parity` CI job.
 - **GitHub PR Bot**: [pr_bot.py](pr_bot.py) formats verified repair PR bodies (Mermaid DAG, before/after dbt checks, unified diff, token/USD telemetry) or upstream-blocked incident comments. Trigger manually via [.github/workflows/faultline-pr.yml](.github/workflows/faultline-pr.yml).
 
 ## Production-scale warehouse, ReAct agent & CLI (`src/faultline/`)

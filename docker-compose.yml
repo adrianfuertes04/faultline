@@ -21,6 +21,7 @@ services:
     environment:
       FAULTLINE_HOST: 0.0.0.0
       FAULTLINE_PORT: "8731"
+      FAULTLINE_TRUSTED_HOSTS: api
       FAULTLINE_DATABASE_URL: postgresql+psycopg://faultline:${POSTGRES_PASSWORD:-faultline_local}@postgres:5432/faultline
     ports:
       - "127.0.0.1:8731:8731"

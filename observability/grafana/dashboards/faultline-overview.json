@@ -355,7 +355,7 @@
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "description": "Run duration average and run outcomes breakdown over time.",
+      "description": "Mean run duration across all completed runs and over the last five minutes.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -501,7 +501,7 @@
       ]
     }
   ],
-  "refresh": "15s",
+  "refresh": "5s",
   "schemaVersion": 39,
   "style": "dark",
   "tags": [

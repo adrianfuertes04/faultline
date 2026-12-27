@@ -145,9 +145,55 @@ jobs:
       - run: docker compose config --quiet
       - run: docker compose -f docker-compose.yml -f docker-compose.observability.yml config --quiet
       - run: docker build -t faultline:ci .
+  pyspark-parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: python -m pip install -r requirements-spark.txt
+      - run: python -m unittest test_spark_backend -v
+      - name: Check PySpark parity and benchmark 20,000 rows
+        run: python spark_backend.py --check-parity --limit 16 --benchmark-scale --rows 20000 --out runs/spark-parity.json --markdown-out runs/spark-parity.md
+      - run: cat runs/spark-parity.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spark-parity
+          path: |
+            runs/spark-parity.json
+            runs/spark-parity.md
+          if-no-files-found: error
+  observability-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install requests
+      - run: docker compose config --quiet
+      - run: docker compose -f docker-compose.yml -f docker-compose.observability.yml config --quiet
+      - name: Start the observability stack
+        run: docker compose -f docker-compose.yml -f docker-compose.observability.yml up -d --build
+      - run: python verify_observability_stack.py --timeout 120
+      - name: Show container logs on failure
+        if: failure()
+        run: docker compose -f docker-compose.yml -f docker-compose.observability.yml logs --no-color
+      - name: Tear down the observability stack
+        if: always()
+        run: docker compose -f docker-compose.yml -f docker-compose.observability.yml down -v
   publish:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [test, checkout-incident, dbt-eval-suite, benchmark-and-rca, block1-enterprise, review-tools, api, docker]
+    needs: [test, checkout-incident, dbt-eval-suite, benchmark-and-rca, block1-enterprise, review-tools, api, docker, pyspark-parity, observability-e2e]
     runs-on: ubuntu-latest
     permissions:
       pages: write

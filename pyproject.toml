@@ -21,6 +21,7 @@ api = [
 mcp = ["mcp==1.26.0"]
 model = ["torch==2.5.1", "transformers==4.57.1", "safetensors>=0.5.3,<1"]
 train = ["faultline[model]", "peft>=0.14.0,<1", "accelerate>=1.0.0,<2"]
+spark = ["pyspark>=3.5.0,<4.1"]
 dev = ["faultline[api,mcp]", "build>=1.2", "ruff>=0.9"]
 
 # Keep the original module names and their file-relative replay data available
@@ -30,7 +31,8 @@ package-dir = {faultline = "src/faultline"}
 packages = ["faultline", "examples", "reports", "warehouse", "enterprise_warehouse"]
 py-modules = [
     "rca", "anomaly", "agent_tools", "react_agent", "pr_bot", "warehouse_scale",
-    "benchmark_suite", "eval_benchmark", "server", "review_server",
+    "benchmark_suite", "eval_benchmark", "server", "review_server", "otel_exporter",
+    "spark_backend", "verify_observability_stack",
     "models", "scenarios", "incident", "run", "fetch", "cases", "grader", "rlvr_train",
 ]
 include-package-data = false

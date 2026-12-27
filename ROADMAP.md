@@ -37,8 +37,8 @@ Diagnosis reads committed `HEAD`. Local edits and untracked inputs are excluded.
 3. Target higher Pass@k than the corresponding base model at **0.0% false edits** on controls. Match the attempt budgets and report counts, paired bootstrap confidence intervals and an exact McNemar test for paired outcomes.
 4. Measure a frontier model ceiling under the same evidence, tool limits and verification criteria.
 
-## Block 3 · Planned — live observability and distributed validation
+## Block 3 · Completed — live observability and distributed validation
 
-- Emit live OTLP traces from FastAPI to the OpenTelemetry Collector. Follow a repair from the API request through diagnosis, tool calls and verification.
-- Verify the live Docker Compose stack end to end. Capture Tempo trace and Grafana dashboard screenshots from the same run.
-- Optionally add a PySpark distributed validation backend for the UNIR MVABD TFM. Compare its results against DuckDB on identical fixtures before measuring scale.
+- **Live OTLP/HTTP JSON trace and metric export** ([otel_exporter.py](otel_exporter.py), [server.py](server.py), [test_otel_exporter.py](test_otel_exporter.py)): FastAPI emits canonical OTLP/HTTP JSON traces (`POST /api/runs` server span -> `faultline.run.<scenario>` -> LangGraph step spans, string `intValue` proto3 typing) and metrics (`faultline.otlp.runs`, `tokens.in`, `tokens.out`, `duration_ms`) when `OTEL_EXPORTER_OTLP_ENDPOINT` is configured, and supports exact `FAULTLINE_TRUSTED_HOSTS` for Prometheus container scraping.
+- **Live Docker Compose E2E verifier & CI job** ([verify_observability_stack.py](verify_observability_stack.py), [docker-compose.observability.yml](docker-compose.observability.yml), [test.yml](.github/workflows/test.yml)): `observability-e2e` brings up API + PostgreSQL 16 + OTel Collector + Prometheus (`5s` scrape) + Tempo + Grafana (`uid: faultline-overview`), executes real replay runs, and asserts Prometheus metrics, live Tempo trace ingestion, and provisioned Grafana datasources/dashboards.
+- **PySpark distributed validation backend** ([spark_backend.py](spark_backend.py), [test_spark_backend.py](test_spark_backend.py), [requirements-spark.txt](requirements-spark.txt)): SQLGlot DuckDB → Spark SQL transpiler (including `QUALIFY` rewrites; 128/128 benchmark queries transpiled cleanly), Spark DataFrame source checks + multiset parity verifier, and `pyspark-parity` CI job running Temurin Java 17 + Apache Spark for parity and 20K-row Parquet scale benchmarks.
