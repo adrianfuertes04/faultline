@@ -20,9 +20,10 @@ from pydantic import BaseModel, ConfigDict
 from sqlalchemy import JSON, Column, Float, MetaData, String, Table, create_engine, inspect as sa_inspect, select, text
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+import otel_exporter
 from incident import ROOT, execute
 from models import available_local_models, is_model_cached
-from scenarios import SCENARIOS, build_otel_trace, execute_scenario
+from scenarios import SCENARIOS, execute_scenario
 
 schema = MetaData()
 runs = Table(
@@ -216,7 +217,13 @@ def make_app(url=None, runner=None, probe=capabilities):
         if "*" in https_host:
             raise ValueError("FAULTLINE_HTTPS_HOST must be an exact hostname")
         hosts.append(https_host)
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=hosts)
+    for host in os.getenv("FAULTLINE_TRUSTED_HOSTS", "").split(","):
+        host = host.strip()
+        if "*" in host:
+            raise ValueError("FAULTLINE_TRUSTED_HOSTS must contain only exact hostnames")
+        if host:
+            hosts.append(host)
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=hosts, www_redirect=False)
 
     @app.middleware("http")
     async def local_only(request: Request, call_next):
@@ -239,7 +246,7 @@ def make_app(url=None, runner=None, probe=capabilities):
         with engine.begin() as conn:
             conn.execute(runs.update().where(runs.c.id == key).values(**data))
 
-    def work(key, mode, scenario, model_key):
+    def work(key, mode, scenario, model_key, started):
         events = []
 
         def notify(name, phase, data):
@@ -253,14 +260,23 @@ def make_app(url=None, runner=None, probe=capabilities):
                 report = active_runner(mode == "live", notify, scenario)
             else:
                 report = active_runner(mode == "live", notify)
-            save(key, status=report["status"], ended=time.time(), report=report)
+            status = report["status"]
+            save(key, status=status, ended=time.time(), report=report)
         except Exception:
             logging.exception("Run %s (%s) failed", key, scenario)
             step = events[-1]["node"] if events else "startup"
-            save(key, status="failed", ended=time.time(),
+            status, report = "failed", None
+            save(key, status=status, ended=time.time(),
                  error=f"Stopped at {step}. Check the server log for details.")
         finally:
             lock.release()
+
+        try:
+            result = otel_exporter.export_run_telemetry(key, scenario, started, events, status, report)
+            if result["error"]:
+                logging.warning("OTLP export for run %s: %s", key, result["error"])
+        except Exception:
+            logging.exception("OTLP export failed for run %s", key)
 
     def find(key):
         with engine.connect() as conn:
@@ -303,13 +319,14 @@ def make_app(url=None, runner=None, probe=capabilities):
         if not lock.acquire(blocking=False):
             raise HTTPException(409, "Another run is active.")
         key = uuid4().hex
+        started = time.time()
         try:
             with engine.begin() as conn:
                 conn.execute(runs.insert().values(
                     id=key, scenario=body.scenario, mode=body.mode,
-                    started=time.time(), events=[], status="running",
+                    started=started, events=[], status="running",
                 ))
-            pool.submit(work, key, body.mode, body.scenario, body.model)
+            pool.submit(work, key, body.mode, body.scenario, body.model, started)
         except Exception:
             lock.release()
             raise
@@ -362,7 +379,9 @@ def make_app(url=None, runner=None, probe=capabilities):
     @app.get("/api/runs/{key}/trace")
     def otel_trace(key: str):
         row = find(key)
-        return build_otel_trace(row["id"], row["scenario"], row["started"], row["events"], row["status"])
+        return otel_exporter.build_otlp_trace_payload(
+            row["id"], row["scenario"], row["started"], row["events"], row["status"],
+        )
 
     @app.get("/api/runs/{key}/patch")
     def patch(key: str):

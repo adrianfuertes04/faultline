@@ -153,6 +153,18 @@ class ApiTests(unittest.TestCase):
                 self.assertEqual(response.status_code, status)
             self.assertEqual(web.get("/api/runs", headers={"host": "other.run.app"}).status_code, 400)
 
+    def test_trusted_metrics_hosts(self):
+        with patch.dict(os.environ, FAULTLINE_TRUSTED_HOSTS="api"), self.client(None) as web:
+            self.assertEqual(web.get("/metrics", headers={"host": "api:8731"}).status_code, 200)
+            self.assertEqual(web.get("/metrics", headers={"host": "other:8731"}).status_code, 400)
+            self.assertEqual(web.get("/metrics").status_code, 200)
+        with patch.dict(os.environ, FAULTLINE_TRUSTED_HOSTS="api, proxy "), self.client(None) as web:
+            self.assertEqual(web.get("/metrics", headers={"host": "proxy:8731"}).status_code, 200)
+        for invalid in ("*", "api,*.example.com", "a*pi"):
+            with self.subTest(invalid=invalid), patch.dict(os.environ, FAULTLINE_TRUSTED_HOSTS=invalid):
+                with self.assertRaisesRegex(ValueError, "FAULTLINE_TRUSTED_HOSTS"):
+                    make_app(self.url)
+
     def test_refuse_unknown_requests(self):
         with self.client(None, lambda: {**ready(), "weights": False}) as web:
             self.assertEqual(web.get("/api/runs/missing").status_code, 404)
