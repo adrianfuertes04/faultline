@@ -42,9 +42,10 @@ Diagnosis reads committed `HEAD`. Local edits and untracked inputs are excluded.
   - **4-bit NF4 QLoRA + Online GRPO (`3B`)**: fitted cleanly in **3,370 MB peak VRAM** (less than `1.5B` bf16 LoRA; `1,235 s` on RTX 4070) and achieved **12 / 14 (85.7%)** with **0 / 6 (0.0%) false edits** on `test` (vs Base `3B` 4 / 14: `+57.1 pp`, 95% bootstrap CI `[+28.6%, +85.7%]`, exact McNemar **$p = 0.00781$**; all-scenario exact McNemar **$p = 0.00195$**) and **13 / 14 (92.9%)** with **0 / 6 (0.0%) false edits** and **`+0.960` mean reward** on unseen `eval_v2` (vs Base `3B` 2 / 14: `+78.6 pp`, 95% bootstrap CI `[+57.1%, +100.0%]`, exact McNemar **$p = 0.00098$**; all-scenario exact McNemar **$p = 0.00024$**).
 - **Pinned 7B checkpoint & frontier ceiling runner**: added pinned `qwen-7b` (`Qwen/Qwen2.5-Coder-7B-Instruct`) and `--openai-model` / `--base-url` support in [eval_benchmark.py](eval_benchmark.py) under the exact same frozen prompt, attempt budget and DuckDB holdout verifier (live remote/7B runs require API credentials or fetching the 15 GB checkpoint).
 
-## Future deployment note
+## Future work
 
-- **Lightweight live demo (`Google Antigravity Apps` / Cloud Run Starter Tier)**: optionally expose [server.py](server.py) in lightweight `replay` + RCA + SSE mode (`/api/runs/{id}/stream`, `/api/rca/demo`, `/metrics`) on `0.0.0.0:${PORT:-8080}` with `.cloud.run` in `FAULTLINE_TRUSTED_HOSTS`, keeping [infra/terraform/](infra/terraform/) intact for full production IaC.
+- **Modern 2025/2026 model ceiling comparison**: evaluate a current-generation local small model (e.g., 4-bit `Qwen3-4B` / `Qwen3-8B` on RTX 4070) and/or a frontier API model via `eval_benchmark.py --openai-model` under the exact same frozen prompt, attempt budget, and DuckDB holdout verifier across `test` and `eval_v2` to benchmark `Faultline-Coder-3B` against newer zero-shot baselines.
+- **Live Cloud Run Always Free demo & Hugging Face release**: deploy the serverless Cloud Run stack (`infra/terraform/` + `.github/workflows/deploy-cloudrun.yml`, ~0 EUR/mo, optionally exposing `server.py` in lightweight `replay` + RCA + SSE mode on `*.cloud.run`) and publish the verified `Faultline-Coder-3B-QLoRA-GRPO` adapter via `publish_hf.py --push`.
 
 ## Block 3 · Completed — live observability and distributed validation
 

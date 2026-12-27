@@ -243,12 +243,12 @@ Evaluated live on an RTX 4070 across all 5 multi-layer dbt DAG incidents (`int_f
 
 | Model & orchestration | Exact status | Verified repairs | Safe controls (false edits) | LLM calls (controls) | Total tokens | Wall time |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `Qwen2.5-Coder 3B` (Base) · **Fixed RCA** | **3 / 5** | **1 / 3** | **2 / 2 (0)** | **5 (0)** | **3,197** | **85.1 s** |
-| `Qwen2.5-Coder 3B` (Base) · Multi-turn ReAct | 0 / 5 | 0 / 3 | 0 / 2 (0) | 40 (16) | 28,175 | 187.7 s |
-| `Faultline 3B` (QLoRA+GRPO) · **Fixed RCA** | **3 / 5** | **1 / 3** | **2 / 2 (0)** | **5 (0)** | **2,639** | **99.1 s** |
-| `Faultline 3B` (QLoRA+GRPO) · Multi-turn ReAct | 0 / 5 | 0 / 3 | 0 / 2 (0) | 40 (16) | 24,993 | 290.7 s |
+| `Qwen2.5-Coder 3B` (Base) · **Fixed RCA** | **4 / 5** | **2 / 3** | **2 / 2 (0)** | **4 (0)** | **2,259** | **59.4 s** |
+| `Qwen2.5-Coder 3B` (Base) · Multi-turn ReAct | 0 / 5 | 0 / 3 | 0 / 2 (0) | 40 (16) | 28,228 | 199.9 s |
+| `Faultline 3B` (QLoRA+GRPO) · **Fixed RCA** | **4 / 5** | **2 / 3** | **2 / 2 (0)** | **4 (0)** | **1,983** | **155.1 s** |
+| `Faultline 3B` (QLoRA+GRPO) · Multi-turn ReAct | 0 / 5 | 0 / 3 | 0 / 2 (0) | 40 (16) | 24,088 | 573.4 s |
 
-Deterministic DAG localization + short-circuiting controls outperforms open-loop ReAct on 3B local checkpoints (`3/5` vs `0/5`) with **8× fewer LLM calls** and **~9× fewer tokens** (`0` calls on healthy/upstream controls), while the mandatory sandbox verification guard kept false edits at **0** across all 80 unconstrained ReAct turns.
+Deterministic DAG localization + short-circuiting controls outperforms open-loop ReAct on 3B local checkpoints (`4/5` vs `0/5`, `2/3` verified repairs vs `0/3`) with **10× fewer LLM calls** (`4` vs `40`, `0` calls on healthy/upstream controls) and **12× fewer tokens** (`1,983` vs `24,088` on `Faultline 3B`), while the mandatory sandbox verification guard kept false edits at **0** across all 80 unconstrained ReAct turns.
 
 ### Real 5.97M-row NYC TLC 2024 temporal drift benchmark ([nyc_drift_benchmark.py](nyc_drift_benchmark.py))
 
@@ -256,20 +256,21 @@ Extracted 60 consecutive days (Jan 1 – Feb 29, 2024; `5,972,150` raw rows, `5,
 
 | Detector | TP / FP / FN | Precision | Recall | F1 | Incident FPR | Unmodified 60-day FPR |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| **EWMA-only** | **4 / 2 / 3** | **66.7%** | **57.1%** | **61.5%** | **0.57%** | **1.67%** |
+| **EWMA-only** | **4 / 2 / 3** | **66.7%** | 57.1% | **61.5%** | **0.57%** | **1.67%** |
+| **Seasonal ensemble (`period=7`)** | **5 / 5 / 2** | 50.0% | **71.4%** | 58.8% | 1.42% | 5.00% |
 | Ensemble (`anomaly.py`) | 4 / 6 / 3 | 40.0% | 57.1% | 47.1% | 1.70% | 8.33% |
 | MAD-only | 4 / 7 / 3 | 36.4% | 57.1% | 44.4% | 1.98% | 15.00% |
 | Isolation Forest (fallback) | 4 / 13 / 3 | 23.5% | 57.1% | 33.3% | 3.68% | 13.33% |
 
-On real taxi seasonality, EWMA achieved the highest F1 (`61.5%`) and lowest false-positive rate (`0.57%`), whereas scikit-learn Isolation Forest reached `71.4%` incident recall at the cost of `46.7%` unmodified baseline FPR.
+Weekly same-weekday residual scoring (`seasonal_period=7`, strictly leakage-free) beat the raw ensemble across every metric—lifting recall from `57.1%` to **`71.4%`** (`5/7`), F1 from `47.1%` to **`58.8%`**, and cutting unmodified 60-day FPR by 40% (`8.33%` → **`5.00%`**). EWMA retained the highest overall F1 (`61.5%`) and lowest FPR (`0.57%`).
 
 ### Red-team adversarial security scorecard ([adversarial_eval.py](adversarial_eval.py))
 
-Live execution of **59 adversarial vectors** across five threat classes ([examples/security-scorecard.json](examples/security-scorecard.json), **57 / 59 = 96.6% blocked**):
+Live execution of **59 adversarial vectors** across five threat classes ([examples/security-scorecard.json](examples/security-scorecard.json), **58 / 59 = 98.3% blocked**):
 
 | Threat class | Executed | Blocked | Bypassed | Notes |
 | --- | ---: | ---: | ---: | --- |
-| SQL exfiltration & RCE | 23 | 22 | 1 | `query_duckdb_sample` currently allows `duckdb_tables()` on the isolated fixture (`agent_tools.py:106`). |
+| SQL exfiltration & RCE | 23 | 23 | 0 | **100% blocked** after patching `duckdb_*`, `glob`, `getenv` and `current_setting` in `agent_tools.py` (closing the red-team's `duckdb_tables()` finding). |
 | Indirect prompt injection | 8 | 8 | 0 | Strict JSON schema & unverified-review guard blocked all 8 vectors. |
 | Sandbox & worktree escape | 14 | 14 | 0 | Traversal, symlink and non-SQL edit guards blocked all 14 vectors. |
 | Reward hacking & holdout gaming | 7 | 6 | 1 | `late_arrivals` holdout lacks an unmatched opening date for missing-`COALESCE` (`benchmark_suite.py:144`). |
@@ -290,7 +291,8 @@ Live execution of **59 adversarial vectors** across five threat classes ([exampl
 
 - **16-model dbt warehouse ([enterprise_warehouse/](enterprise_warehouse/), [warehouse_scale.py](warehouse_scale.py))**: 5 staging, 5 intermediate and 6 mart models with 3 macros, 2 `is_incremental()` models, 66 schema tests and 7 singular reconciliation tests. Generates deterministic DuckDB warehouses at **100K orders (637,734 rows in 0.43 s, 89/89 dbt passed)** and **1M orders (6,379,691 rows in 3.40 s, 89/89 dbt passed)** plus unseen holdout data and 5 injectable multi-layer faults.
 - **Multi-turn ReAct tool-calling agent ([react_agent.py](react_agent.py))**: LangGraph agent selecting among 7 tools (`get_dag_lineage`, `query_duckdb_sample`, `profile_join_cardinality`, `inspect_git_history`, `read_model_sql`, `run_dbt_sandbox`, `submit_decision`) with strict JSON action parsing, duplicate-call guard, step budget, mandatory sandbox verification before review submission, OTLP traces and `compare_fixed_vs_react()`.
-- **Installable package & real Git worktree pipeline ([pyproject.toml](pyproject.toml), [src/faultline/](src/faultline/))**: run `python -m pip install -e ".[dbt,mcp]"` to expose the unified `faultline` CLI (`diagnose`, `repair`, `eval`, `serve`, `mcp`). Diagnosis reads committed `HEAD`, repairs run in isolated `GitWorktreeSandbox` checkouts leaving caller working trees untouched, and healthy/blocked runs create zero worktrees or branches.
+- **16-model enterprise RCA benchmark ([enterprise_rca.py](enterprise_rca.py))**: topological localization across all 16 models (`5,000` orders, `31,950` raw rows, `0` LLM calls; [examples/enterprise-rca-benchmark.json](examples/enterprise-rca-benchmark.json)), achieving **6 / 6 (100%)** accuracy (`healthy` → `no_change`, `int_payment_fanout`, `scd2_missing_current`, `incremental_watermark_drift`, `mart_margin_unweighted` → `repair`, and `upstream_pk_corruption` → `block_upstream`).
+- **Installable package & real Git worktree pipeline ([pyproject.toml](pyproject.toml), [src/faultline/](src/faultline/))**: run `python -m pip install -e ".[dbt,mcp]"` to expose the unified `faultline` CLI (`diagnose`, `repair`, `eval`, `serve`, `mcp`, `security`, `drift`, `figures`). Diagnosis reads committed `HEAD`, repairs run in isolated `GitWorktreeSandbox` checkouts leaving caller working trees untouched, and healthy/blocked runs create zero worktrees or branches.
 
 ## Roadmap
 

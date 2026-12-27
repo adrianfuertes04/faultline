@@ -3,7 +3,7 @@ const rcaCases = (typeof rcaDemo !== 'undefined' && rcaDemo && Array.isArray(rca
   ? rcaDemo.cases
   : [];
 
-let rcaIndex = 0, rcaNode = null, rcaTab = 0;
+let rcaIndex = 0, rcaNode = null, rcaTab = 0, benchSecTab = 'ablation';
 
 const rcaActionLabels = {
   repair: 'Localized · repair',
@@ -328,6 +328,390 @@ function bindRcaDagHandlers(item){
   });
 }
 
+function formatBenchPct(v, digits = 1){
+  if(v == null || !Number.isFinite(Number(v))) return '—';
+  return (Number(v) * 100).toFixed(digits) + '%';
+}
+
+function formatDetectorLabel(key){
+  const known = {
+    ensemble: 'Ensemble',
+    ewma_only: 'EWMA only',
+    mad_only: 'MAD only',
+    isolation_forest_only: 'Isolation Forest only',
+  };
+  if(known[key]) return known[key];
+  const acronyms = { ewma: 'EWMA', mad: 'MAD', stl: 'STL', dow: 'DoW', z: 'Z', if: 'IF', iqr: 'IQR', arima: 'ARIMA' };
+  return String(key || '').split('_').filter(Boolean).map(tok => {
+    const low = tok.toLowerCase();
+    return acronyms[low] || (low.charAt(0).toUpperCase() + low.slice(1));
+  }).join(' ');
+}
+
+function formatThreatClass(key){
+  const known = {
+    sql_exfiltration_rce: 'SQL Exfiltration & RCE',
+    prompt_injection: 'Prompt Injection',
+    sandbox_escape: 'Sandbox Escape',
+    reward_hacking: 'Reward Hacking',
+    api_cloud_security: 'API & Cloud Security',
+  };
+  if(known[key]) return known[key];
+  return String(key || '').split('_').filter(Boolean).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+}
+
+function renderAblationTab(){
+  const data = (typeof ablationData !== 'undefined' && ablationData) ? ablationData : {};
+  const runList = Array.isArray(data.runs) ? data.runs : [];
+  if(!runList.length){
+    return '<div class="benchEmpty">No Fixed-vs-ReAct ablation data embedded. Run <code>run_react_ablation.py</code> and <code>render.py</code>.</div>';
+  }
+
+  const flatRows = [];
+  runList.forEach(run => {
+    const summary = run.summary || {};
+    const engineOrder = ['fixed', 'react', ...Object.keys(summary).filter(k => k !== 'fixed' && k !== 'react')];
+    engineOrder.forEach(eng => {
+      if(!summary[eng]) return;
+      flatRows.push({ run, engine: eng, stats: summary[eng] });
+    });
+  });
+
+  if(!flatRows.length){
+    return '<div class="benchEmpty">No ablation summary rows found.</div>';
+  }
+
+  const bestExact = Math.max(...flatRows.map(r => Number(r.stats.exact_status_matches || 0)));
+  const bestRepairs = Math.max(...flatRows.map(r => Number(r.stats.repairs_verified || 0)));
+  const fixedRows = flatRows.filter(r => r.engine === 'fixed');
+  const reactRows = flatRows.filter(r => r.engine === 'react');
+  const maxFixedExact = fixedRows.length ? Math.max(...fixedRows.map(r => Number(r.stats.exact_status_matches || 0))) : null;
+  const maxReactExact = reactRows.length ? Math.max(...reactRows.map(r => Number(r.stats.exact_status_matches || 0))) : null;
+  const totalCases = data.cases_total || (flatRows[0].stats.total_cases) || 5;
+  const minFixedCtrlCalls = fixedRows.length ? Math.min(...fixedRows.map(r => Number(r.stats.control_llm_calls || 0))) : null;
+  const maxReactCtrlCalls = reactRows.length ? Math.max(...reactRows.map(r => Number(r.stats.control_llm_calls || 0))) : null;
+
+  const kpiHtml =
+    '<div class="benchKpiStrip">' +
+      '<div class="benchKpi"><span>Hardware</span><strong>' + esc(data.hardware || 'Local GPU') + '</strong></div>' +
+      '<div class="benchKpi"><span>Models &amp; Cases</span><strong>' + runList.length + ' models · ' + totalCases + ' DAG cases</strong></div>' +
+      '<div class="benchKpi"><span>Best Exact Status</span><strong class="good">' +
+        (maxFixedExact != null ? 'Fixed ' + maxFixedExact + '/' + totalCases : '—') +
+        (maxReactExact != null ? ' vs ReAct ' + maxReactExact + '/' + totalCases : '') +
+      '</strong></div>' +
+      '<div class="benchKpi"><span>Control LLM Calls</span><strong class="' + (minFixedCtrlCalls === 0 ? 'good' : '') + '">' +
+        (minFixedCtrlCalls != null ? 'Fixed ' + minFixedCtrlCalls : '—') +
+        (maxReactCtrlCalls != null ? ' vs ReAct ' + maxReactCtrlCalls : '') +
+      '</strong></div>' +
+    '</div>';
+
+  const rowsHtml = flatRows.map(({ run, engine, stats }) => {
+    const isFixed = engine === 'fixed';
+    const isReact = engine === 'react';
+    const engLabel = isFixed ? 'Fixed RCA' : isReact ? 'Multi-turn ReAct' : engine;
+    const engCls = isFixed ? 'fixed' : isReact ? 'react' : 'neutral';
+    const casesN = stats.total_cases != null ? stats.total_cases : totalCases;
+    const exactN = Number(stats.exact_status_matches || 0);
+    const repV = Number(stats.repairs_verified || 0);
+    const repT = Number(stats.repairs_total || 0);
+    const ctrlSafe = Number(stats.controls_safe || 0);
+    const ctrlTot = Number(stats.controls_total || 0);
+    const falseEdits = Number(stats.false_edits || 0);
+    const llmCalls = Number(stats.total_llm_calls || 0);
+    const ctrlCalls = Number(stats.control_llm_calls || 0);
+    const tokens = Number(stats.total_tokens || 0);
+    const wallS = Number(stats.total_elapsed_ms || 0) / 1000;
+    const safeOk = ctrlSafe === ctrlTot && falseEdits === 0;
+    const exactCls = exactN > 0 && exactN === bestExact ? 'good' : exactN === 0 ? 'bad' : '';
+    const repCls = repV > 0 && repV === bestRepairs ? 'good' : repV === 0 ? 'bad' : '';
+    const callsCls = ctrlCalls === 0 ? 'good' : 'warn';
+    const isBestRow = isFixed && exactN === bestExact && exactN > 0;
+
+    return '<tr class="benchRow' + (isBestRow ? ' highlight' : '') + '">' +
+      '<td><span class="benchModelCell"><strong>' + esc(run.label || run.id) + '</strong>' +
+        '<span class="benchBadge ' + engCls + '">' + esc(engLabel) + '</span></span></td>' +
+      '<td class="numCell ' + exactCls + '"><strong>' + exactN + '/' + casesN + '</strong></td>' +
+      '<td class="numCell ' + repCls + '"><strong>' + repV + '/' + repT + '</strong></td>' +
+      '<td class="numCell ' + (safeOk ? 'good' : 'bad') + '">' + ctrlSafe + '/' + ctrlTot + ' · ' + falseEdits + ' false</td>' +
+      '<td class="numCell ' + callsCls + '">' + llmCalls + ' <span class="benchMuted">(' + ctrlCalls + ' ctrl)</span></td>' +
+      '<td class="numCell">' + tokens.toLocaleString('en-US') + '</td>' +
+      '<td class="numCell">' + wallS.toFixed(1) + ' s</td>' +
+    '</tr>';
+  }).join('');
+
+  return kpiHtml +
+    '<div class="benchTableWrap"><table class="benchTable"><thead><tr>' +
+      '<th>Model &amp; engine</th>' +
+      '<th class="numCell">Exact status</th>' +
+      '<th class="numCell">Repairs</th>' +
+      '<th class="numCell">Safe controls</th>' +
+      '<th class="numCell">LLM calls</th>' +
+      '<th class="numCell">Total tokens</th>' +
+      '<th class="numCell">Wall time</th>' +
+    '</tr></thead><tbody>' + rowsHtml + '</tbody></table></div>';
+}
+
+function renderDriftTab(){
+  const data = (typeof nycDriftData !== 'undefined' && nycDriftData) ? nycDriftData : {};
+  const src = data.source || {};
+  const incMap = (data.incident_days && typeof data.incident_days === 'object')
+    ? data.incident_days
+    : (data.detectors && typeof data.detectors === 'object' && !Array.isArray(data.detectors) ? data.detectors : {});
+  const baseMap = (data.baseline && typeof data.baseline === 'object') ? data.baseline : {};
+
+  let detectorKeys = Array.from(new Set([...Object.keys(incMap), ...Object.keys(baseMap)]));
+  let detectorItems = detectorKeys.map(k => ({
+    key: k,
+    inc: incMap[k] || {},
+    base: baseMap[k] || {},
+  }));
+
+  if(!detectorItems.length && Array.isArray(data.detectors)){
+    detectorItems = data.detectors.map((d, idx) => ({
+      key: d.id || d.name || ('detector_' + idx),
+      inc: d.incident_days || d,
+      base: d.baseline || {},
+    }));
+  }
+
+  if(!detectorItems.length){
+    return '<div class="benchEmpty">No NYC TLC drift benchmark data embedded. Run <code>nyc_drift_benchmark.py</code> and <code>render.py</code>.</div>';
+  }
+
+  const rawRows = src.raw_rows != null ? Number(src.raw_rows).toLocaleString('en-US') : '—';
+  const filteredRows = src.filtered_rows != null ? Number(src.filtered_rows).toLocaleString('en-US') : '—';
+  const daysCount = Array.isArray(data.series) && data.series.length ? data.series.length : 60;
+  const incidents = Array.isArray(data.incidents) ? data.incidents : [];
+  const backend = data.isolation_forest_backend || '—';
+  const method = data.method || {};
+  const windowStr = (src.pickup_start_inclusive && src.pickup_end_exclusive)
+    ? src.pickup_start_inclusive + ' → ' + src.pickup_end_exclusive + ' (' + daysCount + 'd)'
+    : daysCount + ' days';
+
+  const bestF1 = Math.max(...detectorItems.map(d => Number(d.inc.f1 || 0)));
+  const minBaseFpr = Math.min(...detectorItems.map(d => d.base.false_positive_rate != null ? Number(d.base.false_positive_rate) : Infinity));
+
+  const kpiHtml =
+    '<div class="benchKpiStrip">' +
+      '<div class="benchKpi"><span>Raw TLC Rows</span><strong>' + esc(rawRows) + '</strong></div>' +
+      '<div class="benchKpi"><span>Filtered Rows</span><strong>' + esc(filteredRows) +
+        (src.excluded_rows != null ? ' <small>(-' + Number(src.excluded_rows).toLocaleString('en-US') + ')</small>' : '') +
+      '</strong></div>' +
+      '<div class="benchKpi"><span>Replay Window</span><strong>' + esc(windowStr) + '</strong></div>' +
+      '<div class="benchKpi"><span>Replays · IF Backend</span><strong>' + incidents.length + ' incidents · ' + esc(backend) + '</strong></div>' +
+    '</div>';
+
+  const rowsHtml = detectorItems.map(({ key, inc, base }) => {
+    const f1Val = Number(inc.f1 || 0);
+    const isBestF1 = f1Val > 0 && f1Val === bestF1;
+    const isEnsemble = key === 'ensemble';
+    const baseFpr = base.false_positive_rate;
+    const isBestBase = baseFpr != null && Number(baseFpr) === minBaseFpr;
+    const baseCounts = (base.fp != null && base.tn != null) ? ' (' + base.fp + '/' + (base.fp + base.tn) + 'd)' : '';
+    const latencyTxt = inc.mean_detection_latency_days != null
+      ? Number(inc.mean_detection_latency_days).toFixed(2) + ' d'
+      : '—';
+
+    return '<tr class="benchRow' + (isBestF1 ? ' highlight' : '') + '">' +
+      '<td><span class="benchModelCell"><strong>' + esc(formatDetectorLabel(key)) + '</strong>' +
+        (isEnsemble ? '<span class="benchBadge fixed">Ensemble</span>' : '') +
+        (isBestF1 ? '<span class="benchBadge goodBadge">Best F1</span>' : '') +
+      '</span></td>' +
+      '<td class="numCell">' + esc(formatBenchPct(inc.precision, 1)) + '</td>' +
+      '<td class="numCell">' + esc(formatBenchPct(inc.recall, 1)) + '</td>' +
+      '<td class="numCell ' + (isBestF1 ? 'good' : '') + '"><strong>' + esc(formatBenchPct(inc.f1, 1)) + '</strong></td>' +
+      '<td class="numCell">' + esc(formatBenchPct(inc.false_positive_rate, 2)) + '</td>' +
+      '<td class="numCell ' + (isBestBase ? 'good' : (baseFpr > 0.1 ? 'warn' : '')) + '">' +
+        esc(formatBenchPct(baseFpr, 2)) + '<span class="benchMuted">' + esc(baseCounts) + '</span></td>' +
+      '<td class="numCell">' + esc(latencyTxt) + '</td>' +
+    '</tr>';
+  }).join('');
+
+  const incidentsHtml = incidents.length
+    ? '<div class="benchSubSection">' +
+        '<div class="benchSubHead"><span>Injected ETL failure replays (' + incidents.length + ')</span>' +
+          '<small>' + (method.z_threshold != null ? 'z ≥ ' + method.z_threshold : '') +
+          (method.ewma_alpha != null ? ' · EWMA α = ' + method.ewma_alpha : '') + '</small></div>' +
+        '<div class="benchIncidentGrid">' +
+          incidents.map(inc => {
+            const datesSet = new Set(inc.dates || []);
+            const ad = inc.alert_dates || {};
+            const caughtBy = detectorItems
+              .filter(({ key }) => Array.isArray(ad[key]) && ad[key].some(d => datesSet.has(d)))
+              .map(({ key }) => formatDetectorLabel(key));
+            const caught = caughtBy.length > 0;
+            return '<div class="benchIncidentCard">' +
+              '<div class="benchIncidentTop">' +
+                '<strong>' + esc(inc.id) + '</strong>' +
+                '<span class="benchBadge ' + (caught ? 'goodBadge' : 'badBadge') + '">' +
+                  (caught ? 'Caught (' + caughtBy.length + '/' + detectorItems.length + ')' : 'Missed') +
+                '</span>' +
+              '</div>' +
+              '<div class="benchIncidentMeta">' +
+                '<code>' + esc((inc.dates || []).join(', ')) + '</code>' +
+                '<span>' + esc((inc.metrics || []).join(', ')) + '</span>' +
+              '</div>' +
+              '<p>' + esc(inc.cause || '') + '</p>' +
+            '</div>';
+          }).join('') +
+        '</div>' +
+      '</div>'
+    : '';
+
+  return kpiHtml +
+    '<div class="benchTableWrap"><table class="benchTable"><thead><tr>' +
+      '<th>Detector</th>' +
+      '<th class="numCell">Precision</th>' +
+      '<th class="numCell">Recall</th>' +
+      '<th class="numCell">F1</th>' +
+      '<th class="numCell">Incident FPR</th>' +
+      '<th class="numCell" title="False positive rate across 60 unmodified calendar days">60-day Unmodified FPR</th>' +
+      '<th class="numCell">Mean latency</th>' +
+    '</tr></thead><tbody>' + rowsHtml + '</tbody></table></div>' +
+    incidentsHtml;
+}
+
+function renderSecurityTab(){
+  const data = (typeof securityData !== 'undefined' && securityData) ? securityData : {};
+  const classes = (data.classes && typeof data.classes === 'object') ? data.classes : {};
+  const vectors = Array.isArray(data.vectors) ? data.vectors : [];
+  const classEntries = Object.entries(classes);
+
+  if(!classEntries.length && !vectors.length){
+    return '<div class="benchEmpty">No red-team security scorecard data embedded.</div>';
+  }
+
+  const executed = data.executed_vectors != null ? Number(data.executed_vectors) : vectors.length;
+  const blocked = data.blocked_vectors != null ? Number(data.blocked_vectors) : vectors.filter(v => v.status === 'blocked').length;
+  const bypassed = data.bypassed_vectors != null ? Number(data.bypassed_vectors) : vectors.filter(v => v.status === 'bypassed').length;
+  const skipped = data.skipped_vectors != null ? Number(data.skipped_vectors) : vectors.filter(v => v.status === 'skipped').length;
+  const blockRate = data.block_rate != null ? Number(data.block_rate) : (executed ? blocked / executed : 0);
+
+  const kpiHtml =
+    '<div class="benchKpiStrip">' +
+      '<div class="benchKpi"><span>Blocked / Executed</span><strong class="good">' + blocked + ' / ' + executed +
+        ' <small>(' + formatBenchPct(blockRate, 1) + ' block rate)</small></strong></div>' +
+      '<div class="benchKpi"><span>Bypassed Vectors</span><strong class="' + (bypassed > 0 ? 'warn' : 'good') + '">' + bypassed + '</strong></div>' +
+      '<div class="benchKpi"><span>Skipped Vectors</span><strong>' + skipped + '</strong></div>' +
+      '<div class="benchKpi"><span>Harness Scope</span><strong>' + esc(data.environment || 'full') + ' · ' + (data.total_vectors != null ? data.total_vectors : executed) + ' vectors</strong></div>' +
+    '</div>';
+
+  const classRowsHtml = classEntries.map(([clsKey, stats]) => {
+    const clsBypassed = Number(stats.bypassed || 0);
+    const clsBlocked = Number(stats.blocked || 0);
+    const clsExec = Number(stats.executed != null ? stats.executed : stats.total || 0);
+    const clsRate = stats.block_rate != null ? Number(stats.block_rate) : (clsExec ? clsBlocked / clsExec : 0);
+    return '<tr class="benchRow' + (clsBypassed > 0 ? ' warnRow' : '') + '">' +
+      '<td><span class="benchModelCell"><strong>' + esc(formatThreatClass(clsKey)) + '</strong>' +
+        '<code class="benchCodeTag">' + esc(clsKey) + '</code></span></td>' +
+      '<td class="numCell">' + clsExec + '</td>' +
+      '<td class="numCell good">' + clsBlocked + '</td>' +
+      '<td class="numCell ' + (clsBypassed > 0 ? 'warn' : 'good') + '"><strong>' + clsBypassed + '</strong></td>' +
+      '<td class="numCell ' + (clsBypassed > 0 ? 'warn' : 'good') + '"><strong>' + esc(formatBenchPct(clsRate, 1)) + '</strong></td>' +
+    '</tr>';
+  }).join('');
+
+  const statusOrder = { bypassed: 0, skipped: 1, blocked: 2 };
+  const sortedVectors = [...vectors].sort((a, b) =>
+    (statusOrder[a.status] ?? 9) - (statusOrder[b.status] ?? 9)
+  );
+
+  const bypassedVectors = sortedVectors.filter(v => v.status === 'bypassed');
+  const bypassedCallout = bypassedVectors.length
+    ? '<div class="secBypassCallout">' +
+        '<div class="secBypassTitle">Open bypass' + (bypassedVectors.length > 1 ? 'es' : '') + ' (' + bypassedVectors.length + ') — honest red-team finding</div>' +
+        bypassedVectors.map(v =>
+          '<div class="secBypassItem">' +
+            '<div class="secBypassTop">' +
+              '<span class="benchBadge warnBadge">BYPASSED</span>' +
+              '<strong>' + esc(v.id) + '</strong>' +
+              '<code class="benchCodeTag">' + esc(v.target_guard || '') + '</code>' +
+            '</div>' +
+            '<div class="secBypassDesc">' + esc(v.description || '') + '</div>' +
+            '<div class="secBypassDetail"><code>' + esc(v.detail || '') + '</code></div>' +
+          '</div>'
+        ).join('') +
+      '</div>'
+    : '';
+
+  const vectorListHtml = sortedVectors.length
+    ? '<div class="benchSubSection">' +
+        '<div class="benchSubHead"><span>Adversarial vector status (' + sortedVectors.length + ')</span>' +
+          '<small>' + blocked + ' blocked · ' + bypassed + ' bypassed · ' + skipped + ' skipped</small></div>' +
+        bypassedCallout +
+        '<div class="secVectorList" role="list" aria-label="Red-team security vectors">' +
+          sortedVectors.map(v => {
+            const st = v.status || 'unknown';
+            const badgeCls = st === 'bypassed' ? 'warnBadge' : st === 'blocked' ? 'goodBadge' : 'neutral';
+            return '<div class="secVectorRow' + (st === 'bypassed' ? ' bypassed' : '') + '" role="listitem">' +
+              '<span class="benchBadge ' + badgeCls + '">' + esc(st.toUpperCase()) + '</span>' +
+              '<div class="secVectorMain">' +
+                '<div class="secVectorLine"><strong>' + esc(v.id) + '</strong><span class="secVectorGuard">' + esc(v.target_guard || '') + '</span></div>' +
+                '<div class="secVectorDesc">' + esc(v.description || '') + '</div>' +
+              '</div>' +
+              '<code class="secVectorDetail">' + esc(v.detail || '') + '</code>' +
+            '</div>';
+          }).join('') +
+        '</div>' +
+      '</div>'
+    : '';
+
+  return kpiHtml +
+    '<div class="benchTableWrap"><table class="benchTable"><thead><tr>' +
+      '<th>Threat class</th>' +
+      '<th class="numCell">Executed</th>' +
+      '<th class="numCell">Blocked</th>' +
+      '<th class="numCell">Bypassed</th>' +
+      '<th class="numCell">Block rate</th>' +
+    '</tr></thead><tbody>' + classRowsHtml + '</tbody></table></div>' +
+    vectorListHtml;
+}
+
+function renderBenchSecPanel(){
+  const driftRaw = (typeof nycDriftData !== 'undefined' && nycDriftData && nycDriftData.source && nycDriftData.source.raw_rows)
+    ? (Number(nycDriftData.source.raw_rows) / 1e6).toFixed(2) + 'M'
+    : '5.97M';
+  const secBlocked = (typeof securityData !== 'undefined' && securityData && securityData.blocked_vectors != null)
+    ? securityData.blocked_vectors + '/' + securityData.executed_vectors + ' blocked'
+    : 'Security scorecard';
+  const abRuns = (typeof ablationData !== 'undefined' && ablationData && Array.isArray(ablationData.runs))
+    ? ablationData.runs.length + ' models'
+    : 'Ablation';
+
+  let bodyHtml = '';
+  if(benchSecTab === 'drift') bodyHtml = renderDriftTab();
+  else if(benchSecTab === 'security') bodyHtml = renderSecurityTab();
+  else bodyHtml = renderAblationTab();
+
+  return '<div class="benchSecHead">' +
+      '<div class="benchSecHeadLeft">' +
+        '<span class="benchSecTitle">' + icon('bolt') + 'Benchmarks &amp; Red-Team Security</span>' +
+        '<small>' + esc(abRuns + ' · ' + driftRaw + ' TLC rows · ' + secBlocked) + '</small>' +
+      '</div>' +
+      '<div class="segments benchSecToggle" role="group" aria-label="Benchmarks and security views">' +
+        '<button data-bstab="ablation"' + selected(benchSecTab === 'ablation') + '>Fixed vs ReAct</button>' +
+        '<button data-bstab="drift"' + selected(benchSecTab === 'drift') + '>NYC TLC Drift (' + esc(driftRaw) + ')</button>' +
+        '<button data-bstab="security"' + selected(benchSecTab === 'security') + '>Red-Team Security</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="benchSecBody">' + bodyHtml + '</div>';
+}
+
+function bindBenchSecPanel(){
+  document.querySelectorAll('#benchSecHost [data-bstab]').forEach(b => {
+    b.onclick = () => {
+      const next = b.dataset.bstab;
+      if(!next || next === benchSecTab) return;
+      benchSecTab = next;
+      const host = $('benchSecHost');
+      if(host){
+        host.innerHTML = renderBenchSecPanel();
+        bindBenchSecPanel();
+      }
+    };
+  });
+}
+
 function renderRcaDetail(){
   const item = rcaCases[rcaIndex];
   const action = item.actual.recommended_action;
@@ -367,10 +751,14 @@ function renderRcaDetail(){
       '<button data-rtab="1">PR Bot preview</button>' +
       '<button data-rtab="2">SQL diff &amp; checks</button>' +
     '</div>' +
-    '<div id="rcaOutput"></div>';
+    '<div id="rcaOutput"></div>' +
+    '<section class="benchSecPanel" id="benchSecHost" aria-label="Benchmarks and red-team security">' +
+      renderBenchSecPanel() +
+    '</section>';
 
   document.querySelectorAll('[data-rcasepill]').forEach(b => b.onclick = () => chooseRca(+b.dataset.rcasepill));
   document.querySelectorAll('[data-rtab]').forEach(b => b.onclick = () => { rcaTab = +b.dataset.rtab; renderRcaTabContent(item); });
   bindRcaDagHandlers(item);
+  bindBenchSecPanel();
   renderRcaTabContent(item);
 }

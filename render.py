@@ -31,6 +31,14 @@ if __name__ == "__main__":
     rlvr_v2_path = ROOT / "examples/rlvr-v2-summary.json"
     rlvr_v2 = json.loads(rlvr_v2_path.read_text(encoding="utf-8")) if rlvr_v2_path.is_file() else {}
     source = source.replace("/*RLVR_V2*/", json.dumps(rlvr_v2, separators=(",", ":")).replace("<", "\\u003c"))
+    for placeholder, rel_path in [
+        ("/*ABLATION*/", "examples/react-ablation.json"),
+        ("/*NYC_DRIFT*/", "examples/nyc-drift-benchmark.json"),
+        ("/*SECURITY*/", "examples/security-scorecard.json"),
+    ]:
+        data_path = ROOT / rel_path
+        data_obj = json.loads(data_path.read_text(encoding="utf-8")) if data_path.is_file() else {}
+        source = source.replace(placeholder, json.dumps(data_obj, separators=(",", ":")).replace("<", "\\u003c"))
     for font in ["geist", "geist-mono"]:
         data = (ROOT / "fonts" / f"{font}.woff2").read_bytes()
         license_text = (ROOT / "fonts" / f"{font}-OFL.txt").read_text(encoding="utf-8")
