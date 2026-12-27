@@ -1,0 +1,2288 @@
+{
+  "schema_version": "1.0",
+  "orders": 5000,
+  "raw_rows": 31950,
+  "models_count": 16,
+  "total_faults": 4,
+  "total_unexpected_regressions": 0,
+  "all_clean_isolation": true,
+  "cost_methodology": {
+    "scan_bytes_proxy": "Analytical estimate computed as rows_after * estimated_row_width_bytes using DuckDB column type widths (and average octet_length for VARCHAR/BLOB columns, defaulting to 16 bytes when empty).",
+    "pricing_model": "BigQuery on-demand analysis pricing at $6.25 per TB (estimated_scan_bytes / 1e12 * 6.25).",
+    "backfill_scope": "Transitive culprit+ DAG slice (culprit_node and all downstream dependents); also reports changed-only and full-warehouse scan estimates for comparison.",
+    "disclaimer": "Analytical estimate based on DuckDB relation size proxy, not billed cloud telemetry."
+  },
+  "cases": [
+    {
+      "fault": "int_payment_fanout",
+      "culprit_node": "int_order_payments",
+      "failing_tests": [
+        "paid_totals_reconcile"
+      ],
+      "dbt_build_skipped_models": [],
+      "elapsed_ms": 14225,
+      "report": {
+        "culprit_node": "int_order_payments",
+        "models_count": 16,
+        "downstream_in_dag": [
+          "mart_channel_revenue",
+          "mart_customer_ltv",
+          "mart_daily_kpis"
+        ],
+        "summary": {
+          "culprit_repaired": 1,
+          "downstream_corrected": 3,
+          "unaffected_clean": 12,
+          "unexpected_regressions": 0,
+          "total_rows_changed": 9632,
+          "selected_backfill_models": 4,
+          "changed_models": 4,
+          "cost_basis": "analytical_estimate_row_count_x_row_width",
+          "bigquery_price_usd_per_tb": 6.25,
+          "estimated_backfill_scan_bytes": 323864,
+          "estimated_backfill_bq_cost_usd": 2.0241e-06,
+          "estimated_changed_scan_bytes": 323864,
+          "estimated_changed_bq_cost_usd": 2.0241e-06,
+          "estimated_full_warehouse_scan_bytes": 2807127,
+          "estimated_full_warehouse_bq_cost_usd": 1.75445e-05,
+          "scan_savings_vs_full_rebuild_pct": 88.46
+        },
+        "cost_methodology": {
+          "scan_bytes_proxy": "Analytical estimate computed as rows_after * estimated_row_width_bytes using DuckDB column type widths (and average octet_length for VARCHAR/BLOB columns, defaulting to 16 bytes when empty).",
+          "pricing_model": "BigQuery on-demand analysis pricing at $6.25 per TB (estimated_scan_bytes / 1e12 * 6.25).",
+          "backfill_scope": "Transitive culprit+ DAG slice (culprit_node and all downstream dependents); also reports changed-only and full-warehouse scan estimates for comparison.",
+          "disclaimer": "Analytical estimate based on DuckDB relation size proxy, not billed cloud telemetry."
+        },
+        "models": [
+          {
+            "name": "stg_customers_scd",
+            "layer": "staging",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 1500,
+            "rows_after": 1500,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 32.67,
+            "estimated_scan_bytes": 49005,
+            "estimated_bq_cost_usd": 3.063e-07,
+            "kpi_deltas": {}
+          },
+          {
+            "name": "stg_order_items",
+            "layer": "staging",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 12567,
+            "rows_after": 12567,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 48.0,
+            "estimated_scan_bytes": 603216,
+            "estimated_bq_cost_usd": 3.7701e-06,
+            "kpi_deltas": {
+              "amount_cents": {
+                "sum_before": 128257279,
+                "sum_after": 128257279,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "cost_cents": {
+                "sum_before": 80280256,
+                "sum_after": 80280256,
+                "delta": 0,
+                "pct_change": 0.0
+              }
+            }
+          },
+          {
+            "name": "stg_orders",
+            "layer": "staging",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 4906,
+            "rows_after": 4906,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 32.7,
+            "estimated_scan_bytes": 160426,
+            "estimated_bq_cost_usd": 1.0027e-06,
+            "kpi_deltas": {
+              "order_cents": {
+                "sum_before": 125999822,
+                "sum_after": 125999822,
+                "delta": 0,
+                "pct_change": 0.0
+              }
+            }
+          },
+          {
+            "name": "stg_payments",
+            "layer": "staging",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 7614,
+            "rows_after": 7614,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 34.95,
+            "estimated_scan_bytes": 266109,
+            "estimated_bq_cost_usd": 1.6632e-06,
+            "kpi_deltas": {
+              "amount_cents": {
+                "sum_before": 120642398,
+                "sum_after": 120642398,
+                "delta": 0,
+                "pct_change": 0.0
+              }
+            }
+          },
+          {
+            "name": "stg_shipments",
+            "layer": "staging",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 4737,
+            "rows_after": 4737,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 28.0,
+            "estimated_scan_bytes": 132636,
+            "estimated_bq_cost_usd": 8.29e-07,
+            "kpi_deltas": {}
+          },
+          {
+            "name": "int_customer_current",
+            "layer": "intermediate",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 1250,
+            "rows_after": 1250,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 19.6,
+            "estimated_scan_bytes": 24500,
+            "estimated_bq_cost_usd": 1.531e-07,
+            "kpi_deltas": {}
+          },
+          {
+            "name": "int_daily_incremental_events",
+            "layer": "intermediate",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 12567,
+            "rows_after": 12567,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 36.0,
+            "estimated_scan_bytes": 452412,
+            "estimated_bq_cost_usd": 2.8276e-06,
+            "kpi_deltas": {
+              "amount_cents": {
+                "sum_before": 128257279,
+                "sum_after": 128257279,
+                "delta": 0,
+                "pct_change": 0.0
+              }
+            }
+          },
+          {
+            "name": "int_order_items_enriched",
+            "layer": "intermediate",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 12332,
+            "rows_after": 12332,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 52.69,
+            "estimated_scan_bytes": 649773,
+            "estimated_bq_cost_usd": 4.0611e-06,
+            "kpi_deltas": {
+              "amount_cents": {
+                "sum_before": 125999822,
+                "sum_after": 125999822,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "cost_cents": {
+                "sum_before": 78848298,
+                "sum_after": 78848298,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "margin_cents": {
+                "sum_before": 47151524,
+                "sum_after": 47151524,
+                "delta": 0,
+                "pct_change": 0.0
+              }
+            }
+          },
+          {
+            "name": "int_order_payments",
+            "layer": "intermediate",
+            "classification": "culprit_repaired",
+            "is_culprit": true,
+            "is_downstream": false,
+            "changed": true,
+            "schema_changed": false,
+            "rows_before": 4828,
+            "rows_after": 4828,
+            "row_delta": 0,
+            "rows_changed": 7282,
+            "estimated_row_width_bytes": 52.0,
+            "estimated_scan_bytes": 251056,
+            "estimated_bq_cost_usd": 1.5691e-06,
+            "kpi_deltas": {
+              "installments": {
+                "sum_before": 18237,
+                "sum_after": 7243,
+                "delta": -10994,
+                "pct_change": -60.284
+              },
+              "refund_cents": {
+                "sum_before": -7394885,
+                "sum_after": -3030445,
+                "delta": 4364440,
+                "pct_change": 59.0197
+              },
+              "paid_cents": {
+                "sum_before": 304552039,
+                "sum_after": 120642398,
+                "delta": -183909641,
+                "pct_change": -60.3869
+              }
+            }
+          },
+          {
+            "name": "int_fulfillment_sla",
+            "layer": "intermediate",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 4906,
+            "rows_after": 4906,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 29.0,
+            "estimated_scan_bytes": 142274,
+            "estimated_bq_cost_usd": 8.892e-07,
+            "kpi_deltas": {
+              "days_to_ship": {
+                "sum_before": 9348,
+                "sum_after": 9348,
+                "delta": 0,
+                "pct_change": 0.0
+              }
+            }
+          },
+          {
+            "name": "mart_incremental_gmv",
+            "layer": "mart",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 31,
+            "rows_after": 31,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 36.0,
+            "estimated_scan_bytes": 1116,
+            "estimated_bq_cost_usd": 7e-09,
+            "kpi_deltas": {
+              "event_count": {
+                "sum_before": 12332,
+                "sum_after": 12332,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "gmv_cents": {
+                "sum_before": 125999822,
+                "sum_after": 125999822,
+                "delta": 0,
+                "pct_change": 0.0
+              }
+            }
+          },
+          {
+            "name": "mart_margin_analytics",
+            "layer": "mart",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 3,
+            "rows_after": 3,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 61.33,
+            "estimated_scan_bytes": 184,
+            "estimated_bq_cost_usd": 1.2e-09,
+            "kpi_deltas": {
+              "revenue_cents": {
+                "sum_before": 125999822,
+                "sum_after": 125999822,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "cost_cents": {
+                "sum_before": 78848298,
+                "sum_after": 78848298,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "margin_cents": {
+                "sum_before": 47151524,
+                "sum_after": 47151524,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "margin_rate": {
+                "sum_before": 1.122693,
+                "sum_after": 1.122693,
+                "delta": 0.0,
+                "pct_change": 0.0
+              }
+            }
+          },
+          {
+            "name": "mart_channel_revenue",
+            "layer": "mart",
+            "classification": "downstream_corrected",
+            "is_culprit": false,
+            "is_downstream": true,
+            "changed": true,
+            "schema_changed": false,
+            "rows_before": 3,
+            "rows_after": 3,
+            "row_delta": 0,
+            "rows_changed": 6,
+            "estimated_row_width_bytes": 69.33,
+            "estimated_scan_bytes": 208,
+            "estimated_bq_cost_usd": 1.3e-09,
+            "kpi_deltas": {
+              "order_count": {
+                "sum_before": 4906,
+                "sum_after": 4906,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "booked_cents": {
+                "sum_before": 125999822,
+                "sum_after": 125999822,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "booked_dollars": {
+                "sum_before": 1259998.22,
+                "sum_after": 1259998.22,
+                "delta": 0.0,
+                "pct_change": 0.0
+              },
+              "paid_cents": {
+                "sum_before": 298978576,
+                "sum_after": 118481160,
+                "delta": -180497416,
+                "pct_change": -60.3714
+              },
+              "refund_cents": {
+                "sum_before": -7327642,
+                "sum_after": -2988141,
+                "delta": 4339501,
+                "pct_change": 59.221
+              }
+            }
+          },
+          {
+            "name": "mart_customer_ltv",
+            "layer": "mart",
+            "classification": "downstream_corrected",
+            "is_culprit": false,
+            "is_downstream": true,
+            "changed": true,
+            "schema_changed": false,
+            "rows_before": 1250,
+            "rows_after": 1250,
+            "row_delta": 0,
+            "rows_changed": 2282,
+            "estimated_row_width_bytes": 55.6,
+            "estimated_scan_bytes": 69500,
+            "estimated_bq_cost_usd": 4.344e-07,
+            "kpi_deltas": {
+              "order_count": {
+                "sum_before": 4906,
+                "sum_after": 4906,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "booked_cents": {
+                "sum_before": 125999822,
+                "sum_after": 125999822,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "lifetime_paid_cents": {
+                "sum_before": 298978576,
+                "sum_after": 118481160,
+                "delta": -180497416,
+                "pct_change": -60.3714
+              }
+            }
+          },
+          {
+            "name": "mart_fulfillment_kpis",
+            "layer": "mart",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 31,
+            "rows_after": 31,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 52.0,
+            "estimated_scan_bytes": 1612,
+            "estimated_bq_cost_usd": 1.01e-08,
+            "kpi_deltas": {
+              "order_count": {
+                "sum_before": 4906,
+                "sum_after": 4906,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "shipped_count": {
+                "sum_before": 4647,
+                "sum_after": 4647,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "delivered_count": {
+                "sum_before": 4497,
+                "sum_after": 4497,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "late_count": {
+                "sum_before": 1787,
+                "sum_after": 1787,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "avg_days_to_ship": {
+                "sum_before": 62.360946,
+                "sum_after": 62.360946,
+                "delta": 0.0,
+                "pct_change": 0.0
+              },
+              "on_time_rate": {
+                "sum_before": 18.67616,
+                "sum_after": 18.67616,
+                "delta": 0.0,
+                "pct_change": 0.0
+              }
+            }
+          },
+          {
+            "name": "mart_daily_kpis",
+            "layer": "mart",
+            "classification": "downstream_corrected",
+            "is_culprit": false,
+            "is_downstream": true,
+            "changed": true,
+            "schema_changed": false,
+            "rows_before": 31,
+            "rows_after": 31,
+            "row_delta": 0,
+            "rows_changed": 62,
+            "estimated_row_width_bytes": 100.0,
+            "estimated_scan_bytes": 3100,
+            "estimated_bq_cost_usd": 1.94e-08,
+            "kpi_deltas": {
+              "order_count": {
+                "sum_before": 4906,
+                "sum_after": 4906,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "booked_cents": {
+                "sum_before": 125999822,
+                "sum_after": 125999822,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "paid_cents": {
+                "sum_before": 298978576,
+                "sum_after": 118481160,
+                "delta": -180497416,
+                "pct_change": -60.3714
+              },
+              "refund_cents": {
+                "sum_before": -7327642,
+                "sum_after": -2988141,
+                "delta": 4339501,
+                "pct_change": 59.221
+              },
+              "margin_cents": {
+                "sum_before": 47151524,
+                "sum_after": 47151524,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "shipped_count": {
+                "sum_before": 4647,
+                "sum_after": 4647,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "late_count": {
+                "sum_before": 1787,
+                "sum_after": 1787,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "on_time_rate": {
+                "sum_before": 18.67616,
+                "sum_after": 18.67616,
+                "delta": 0.0,
+                "pct_change": 0.0
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "fault": "scd2_missing_current",
+      "culprit_node": "int_customer_current",
+      "failing_tests": [
+        "scd2_current_reconcile",
+        "unique_int_customer_current_customer_id"
+      ],
+      "dbt_build_skipped_models": [
+        "mart_customer_ltv"
+      ],
+      "elapsed_ms": 25413,
+      "report": {
+        "culprit_node": "int_customer_current",
+        "models_count": 16,
+        "downstream_in_dag": [
+          "mart_customer_ltv"
+        ],
+        "summary": {
+          "culprit_repaired": 1,
+          "downstream_corrected": 1,
+          "unaffected_clean": 14,
+          "unexpected_regressions": 0,
+          "total_rows_changed": 500,
+          "selected_backfill_models": 2,
+          "changed_models": 2,
+          "cost_basis": "analytical_estimate_row_count_x_row_width",
+          "bigquery_price_usd_per_tb": 6.25,
+          "estimated_backfill_scan_bytes": 94000,
+          "estimated_backfill_bq_cost_usd": 5.875e-07,
+          "estimated_changed_scan_bytes": 94000,
+          "estimated_changed_bq_cost_usd": 5.875e-07,
+          "estimated_full_warehouse_scan_bytes": 2807127,
+          "estimated_full_warehouse_bq_cost_usd": 1.75445e-05,
+          "scan_savings_vs_full_rebuild_pct": 96.65
+        },
+        "cost_methodology": {
+          "scan_bytes_proxy": "Analytical estimate computed as rows_after * estimated_row_width_bytes using DuckDB column type widths (and average octet_length for VARCHAR/BLOB columns, defaulting to 16 bytes when empty).",
+          "pricing_model": "BigQuery on-demand analysis pricing at $6.25 per TB (estimated_scan_bytes / 1e12 * 6.25).",
+          "backfill_scope": "Transitive culprit+ DAG slice (culprit_node and all downstream dependents); also reports changed-only and full-warehouse scan estimates for comparison.",
+          "disclaimer": "Analytical estimate based on DuckDB relation size proxy, not billed cloud telemetry."
+        },
+        "models": [
+          {
+            "name": "stg_customers_scd",
+            "layer": "staging",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 1500,
+            "rows_after": 1500,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 32.67,
+            "estimated_scan_bytes": 49005,
+            "estimated_bq_cost_usd": 3.063e-07,
+            "kpi_deltas": {}
+          },
+          {
+            "name": "stg_order_items",
+            "layer": "staging",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 12567,
+            "rows_after": 12567,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 48.0,
+            "estimated_scan_bytes": 603216,
+            "estimated_bq_cost_usd": 3.7701e-06,
+            "kpi_deltas": {
+              "amount_cents": {
+                "sum_before": 128257279,
+                "sum_after": 128257279,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "cost_cents": {
+                "sum_before": 80280256,
+                "sum_after": 80280256,
+                "delta": 0,
+                "pct_change": 0.0
+              }
+            }
+          },
+          {
+            "name": "stg_orders",
+            "layer": "staging",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 4906,
+            "rows_after": 4906,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 32.7,
+            "estimated_scan_bytes": 160426,
+            "estimated_bq_cost_usd": 1.0027e-06,
+            "kpi_deltas": {
+              "order_cents": {
+                "sum_before": 125999822,
+                "sum_after": 125999822,
+                "delta": 0,
+                "pct_change": 0.0
+              }
+            }
+          },
+          {
+            "name": "stg_payments",
+            "layer": "staging",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 7614,
+            "rows_after": 7614,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 34.95,
+            "estimated_scan_bytes": 266109,
+            "estimated_bq_cost_usd": 1.6632e-06,
+            "kpi_deltas": {
+              "amount_cents": {
+                "sum_before": 120642398,
+                "sum_after": 120642398,
+                "delta": 0,
+                "pct_change": 0.0
+              }
+            }
+          },
+          {
+            "name": "stg_shipments",
+            "layer": "staging",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 4737,
+            "rows_after": 4737,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 28.0,
+            "estimated_scan_bytes": 132636,
+            "estimated_bq_cost_usd": 8.29e-07,
+            "kpi_deltas": {}
+          },
+          {
+            "name": "int_customer_current",
+            "layer": "intermediate",
+            "classification": "culprit_repaired",
+            "is_culprit": true,
+            "is_downstream": false,
+            "changed": true,
+            "schema_changed": false,
+            "rows_before": 1500,
+            "rows_after": 1250,
+            "row_delta": -250,
+            "rows_changed": 250,
+            "estimated_row_width_bytes": 19.6,
+            "estimated_scan_bytes": 24500,
+            "estimated_bq_cost_usd": 1.531e-07,
+            "kpi_deltas": {}
+          },
+          {
+            "name": "int_daily_incremental_events",
+            "layer": "intermediate",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 12567,
+            "rows_after": 12567,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 36.0,
+            "estimated_scan_bytes": 452412,
+            "estimated_bq_cost_usd": 2.8276e-06,
+            "kpi_deltas": {
+              "amount_cents": {
+                "sum_before": 128257279,
+                "sum_after": 128257279,
+                "delta": 0,
+                "pct_change": 0.0
+              }
+            }
+          },
+          {
+            "name": "int_order_items_enriched",
+            "layer": "intermediate",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 12332,
+            "rows_after": 12332,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 52.69,
+            "estimated_scan_bytes": 649773,
+            "estimated_bq_cost_usd": 4.0611e-06,
+            "kpi_deltas": {
+              "amount_cents": {
+                "sum_before": 125999822,
+                "sum_after": 125999822,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "cost_cents": {
+                "sum_before": 78848298,
+                "sum_after": 78848298,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "margin_cents": {
+                "sum_before": 47151524,
+                "sum_after": 47151524,
+                "delta": 0,
+                "pct_change": 0.0
+              }
+            }
+          },
+          {
+            "name": "int_order_payments",
+            "layer": "intermediate",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 4828,
+            "rows_after": 4828,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 52.0,
+            "estimated_scan_bytes": 251056,
+            "estimated_bq_cost_usd": 1.5691e-06,
+            "kpi_deltas": {
+              "installments": {
+                "sum_before": 7243,
+                "sum_after": 7243,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "refund_cents": {
+                "sum_before": -3030445,
+                "sum_after": -3030445,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "paid_cents": {
+                "sum_before": 120642398,
+                "sum_after": 120642398,
+                "delta": 0,
+                "pct_change": 0.0
+              }
+            }
+          },
+          {
+            "name": "int_fulfillment_sla",
+            "layer": "intermediate",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 4906,
+            "rows_after": 4906,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 29.0,
+            "estimated_scan_bytes": 142274,
+            "estimated_bq_cost_usd": 8.892e-07,
+            "kpi_deltas": {
+              "days_to_ship": {
+                "sum_before": 9348,
+                "sum_after": 9348,
+                "delta": 0,
+                "pct_change": 0.0
+              }
+            }
+          },
+          {
+            "name": "mart_incremental_gmv",
+            "layer": "mart",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 31,
+            "rows_after": 31,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 36.0,
+            "estimated_scan_bytes": 1116,
+            "estimated_bq_cost_usd": 7e-09,
+            "kpi_deltas": {
+              "event_count": {
+                "sum_before": 12332,
+                "sum_after": 12332,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "gmv_cents": {
+                "sum_before": 125999822,
+                "sum_after": 125999822,
+                "delta": 0,
+                "pct_change": 0.0
+              }
+            }
+          },
+          {
+            "name": "mart_margin_analytics",
+            "layer": "mart",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 3,
+            "rows_after": 3,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 61.33,
+            "estimated_scan_bytes": 184,
+            "estimated_bq_cost_usd": 1.2e-09,
+            "kpi_deltas": {
+              "revenue_cents": {
+                "sum_before": 125999822,
+                "sum_after": 125999822,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "cost_cents": {
+                "sum_before": 78848298,
+                "sum_after": 78848298,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "margin_cents": {
+                "sum_before": 47151524,
+                "sum_after": 47151524,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "margin_rate": {
+                "sum_before": 1.122693,
+                "sum_after": 1.122693,
+                "delta": 0.0,
+                "pct_change": 0.0
+              }
+            }
+          },
+          {
+            "name": "mart_channel_revenue",
+            "layer": "mart",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 3,
+            "rows_after": 3,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 69.33,
+            "estimated_scan_bytes": 208,
+            "estimated_bq_cost_usd": 1.3e-09,
+            "kpi_deltas": {
+              "order_count": {
+                "sum_before": 4906,
+                "sum_after": 4906,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "booked_cents": {
+                "sum_before": 125999822,
+                "sum_after": 125999822,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "booked_dollars": {
+                "sum_before": 1259998.22,
+                "sum_after": 1259998.22,
+                "delta": 0.0,
+                "pct_change": 0.0
+              },
+              "paid_cents": {
+                "sum_before": 118481160,
+                "sum_after": 118481160,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "refund_cents": {
+                "sum_before": -2988141,
+                "sum_after": -2988141,
+                "delta": 0,
+                "pct_change": 0.0
+              }
+            }
+          },
+          {
+            "name": "mart_customer_ltv",
+            "layer": "mart",
+            "classification": "downstream_corrected",
+            "is_culprit": false,
+            "is_downstream": true,
+            "changed": true,
+            "schema_changed": false,
+            "rows_before": 1500,
+            "rows_after": 1250,
+            "row_delta": -250,
+            "rows_changed": 250,
+            "estimated_row_width_bytes": 55.6,
+            "estimated_scan_bytes": 69500,
+            "estimated_bq_cost_usd": 4.344e-07,
+            "kpi_deltas": {
+              "order_count": {
+                "sum_before": 5892,
+                "sum_after": 4906,
+                "delta": -986,
+                "pct_change": -16.7346
+              },
+              "booked_cents": {
+                "sum_before": 152050237,
+                "sum_after": 125999822,
+                "delta": -26050415,
+                "pct_change": -17.1328
+              },
+              "lifetime_paid_cents": {
+                "sum_before": 143113637,
+                "sum_after": 118481160,
+                "delta": -24632477,
+                "pct_change": -17.2118
+              }
+            }
+          },
+          {
+            "name": "mart_fulfillment_kpis",
+            "layer": "mart",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 31,
+            "rows_after": 31,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 52.0,
+            "estimated_scan_bytes": 1612,
+            "estimated_bq_cost_usd": 1.01e-08,
+            "kpi_deltas": {
+              "order_count": {
+                "sum_before": 4906,
+                "sum_after": 4906,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "shipped_count": {
+                "sum_before": 4647,
+                "sum_after": 4647,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "delivered_count": {
+                "sum_before": 4497,
+                "sum_after": 4497,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "late_count": {
+                "sum_before": 1787,
+                "sum_after": 1787,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "avg_days_to_ship": {
+                "sum_before": 62.360946,
+                "sum_after": 62.360946,
+                "delta": 0.0,
+                "pct_change": 0.0
+              },
+              "on_time_rate": {
+                "sum_before": 18.67616,
+                "sum_after": 18.67616,
+                "delta": 0.0,
+                "pct_change": 0.0
+              }
+            }
+          },
+          {
+            "name": "mart_daily_kpis",
+            "layer": "mart",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 31,
+            "rows_after": 31,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 100.0,
+            "estimated_scan_bytes": 3100,
+            "estimated_bq_cost_usd": 1.94e-08,
+            "kpi_deltas": {
+              "order_count": {
+                "sum_before": 4906,
+                "sum_after": 4906,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "booked_cents": {
+                "sum_before": 125999822,
+                "sum_after": 125999822,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "paid_cents": {
+                "sum_before": 118481160,
+                "sum_after": 118481160,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "refund_cents": {
+                "sum_before": -2988141,
+                "sum_after": -2988141,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "margin_cents": {
+                "sum_before": 47151524,
+                "sum_after": 47151524,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "shipped_count": {
+                "sum_before": 4647,
+                "sum_after": 4647,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "late_count": {
+                "sum_before": 1787,
+                "sum_after": 1787,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "on_time_rate": {
+                "sum_before": 18.67616,
+                "sum_after": 18.67616,
+                "delta": 0.0,
+                "pct_change": 0.0
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "fault": "incremental_watermark_drift",
+      "culprit_node": "int_daily_incremental_events",
+      "failing_tests": [
+        "incremental_gmv_reconcile"
+      ],
+      "dbt_build_skipped_models": [],
+      "elapsed_ms": 16049,
+      "report": {
+        "culprit_node": "int_daily_incremental_events",
+        "models_count": 16,
+        "downstream_in_dag": [
+          "mart_incremental_gmv"
+        ],
+        "summary": {
+          "culprit_repaired": 1,
+          "downstream_corrected": 1,
+          "unaffected_clean": 14,
+          "unexpected_regressions": 0,
+          "total_rows_changed": 1131,
+          "selected_backfill_models": 2,
+          "changed_models": 2,
+          "cost_basis": "analytical_estimate_row_count_x_row_width",
+          "bigquery_price_usd_per_tb": 6.25,
+          "estimated_backfill_scan_bytes": 453528,
+          "estimated_backfill_bq_cost_usd": 2.8346e-06,
+          "estimated_changed_scan_bytes": 453528,
+          "estimated_changed_bq_cost_usd": 2.8346e-06,
+          "estimated_full_warehouse_scan_bytes": 2807127,
+          "estimated_full_warehouse_bq_cost_usd": 1.75445e-05,
+          "scan_savings_vs_full_rebuild_pct": 83.84
+        },
+        "cost_methodology": {
+          "scan_bytes_proxy": "Analytical estimate computed as rows_after * estimated_row_width_bytes using DuckDB column type widths (and average octet_length for VARCHAR/BLOB columns, defaulting to 16 bytes when empty).",
+          "pricing_model": "BigQuery on-demand analysis pricing at $6.25 per TB (estimated_scan_bytes / 1e12 * 6.25).",
+          "backfill_scope": "Transitive culprit+ DAG slice (culprit_node and all downstream dependents); also reports changed-only and full-warehouse scan estimates for comparison.",
+          "disclaimer": "Analytical estimate based on DuckDB relation size proxy, not billed cloud telemetry."
+        },
+        "models": [
+          {
+            "name": "stg_customers_scd",
+            "layer": "staging",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 1500,
+            "rows_after": 1500,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 32.67,
+            "estimated_scan_bytes": 49005,
+            "estimated_bq_cost_usd": 3.063e-07,
+            "kpi_deltas": {}
+          },
+          {
+            "name": "stg_order_items",
+            "layer": "staging",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 12567,
+            "rows_after": 12567,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 48.0,
+            "estimated_scan_bytes": 603216,
+            "estimated_bq_cost_usd": 3.7701e-06,
+            "kpi_deltas": {
+              "amount_cents": {
+                "sum_before": 128257279,
+                "sum_after": 128257279,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "cost_cents": {
+                "sum_before": 80280256,
+                "sum_after": 80280256,
+                "delta": 0,
+                "pct_change": 0.0
+              }
+            }
+          },
+          {
+            "name": "stg_orders",
+            "layer": "staging",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 4906,
+            "rows_after": 4906,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 32.7,
+            "estimated_scan_bytes": 160426,
+            "estimated_bq_cost_usd": 1.0027e-06,
+            "kpi_deltas": {
+              "order_cents": {
+                "sum_before": 125999822,
+                "sum_after": 125999822,
+                "delta": 0,
+                "pct_change": 0.0
+              }
+            }
+          },
+          {
+            "name": "stg_payments",
+            "layer": "staging",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 7614,
+            "rows_after": 7614,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 34.95,
+            "estimated_scan_bytes": 266109,
+            "estimated_bq_cost_usd": 1.6632e-06,
+            "kpi_deltas": {
+              "amount_cents": {
+                "sum_before": 120642398,
+                "sum_after": 120642398,
+                "delta": 0,
+                "pct_change": 0.0
+              }
+            }
+          },
+          {
+            "name": "stg_shipments",
+            "layer": "staging",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 4737,
+            "rows_after": 4737,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 28.0,
+            "estimated_scan_bytes": 132636,
+            "estimated_bq_cost_usd": 8.29e-07,
+            "kpi_deltas": {}
+          },
+          {
+            "name": "int_customer_current",
+            "layer": "intermediate",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 1250,
+            "rows_after": 1250,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 19.6,
+            "estimated_scan_bytes": 24500,
+            "estimated_bq_cost_usd": 1.531e-07,
+            "kpi_deltas": {}
+          },
+          {
+            "name": "int_daily_incremental_events",
+            "layer": "intermediate",
+            "classification": "culprit_repaired",
+            "is_culprit": true,
+            "is_downstream": false,
+            "changed": true,
+            "schema_changed": false,
+            "rows_before": 12567,
+            "rows_after": 12567,
+            "row_delta": 0,
+            "rows_changed": 1064,
+            "estimated_row_width_bytes": 36.0,
+            "estimated_scan_bytes": 452412,
+            "estimated_bq_cost_usd": 2.8276e-06,
+            "kpi_deltas": {
+              "amount_cents": {
+                "sum_before": 128257279,
+                "sum_after": 128257279,
+                "delta": 0,
+                "pct_change": 0.0
+              }
+            }
+          },
+          {
+            "name": "int_order_items_enriched",
+            "layer": "intermediate",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 12332,
+            "rows_after": 12332,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 52.69,
+            "estimated_scan_bytes": 649773,
+            "estimated_bq_cost_usd": 4.0611e-06,
+            "kpi_deltas": {
+              "amount_cents": {
+                "sum_before": 125999822,
+                "sum_after": 125999822,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "cost_cents": {
+                "sum_before": 78848298,
+                "sum_after": 78848298,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "margin_cents": {
+                "sum_before": 47151524,
+                "sum_after": 47151524,
+                "delta": 0,
+                "pct_change": 0.0
+              }
+            }
+          },
+          {
+            "name": "int_order_payments",
+            "layer": "intermediate",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 4828,
+            "rows_after": 4828,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 52.0,
+            "estimated_scan_bytes": 251056,
+            "estimated_bq_cost_usd": 1.5691e-06,
+            "kpi_deltas": {
+              "installments": {
+                "sum_before": 7243,
+                "sum_after": 7243,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "refund_cents": {
+                "sum_before": -3030445,
+                "sum_after": -3030445,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "paid_cents": {
+                "sum_before": 120642398,
+                "sum_after": 120642398,
+                "delta": 0,
+                "pct_change": 0.0
+              }
+            }
+          },
+          {
+            "name": "int_fulfillment_sla",
+            "layer": "intermediate",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 4906,
+            "rows_after": 4906,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 29.0,
+            "estimated_scan_bytes": 142274,
+            "estimated_bq_cost_usd": 8.892e-07,
+            "kpi_deltas": {
+              "days_to_ship": {
+                "sum_before": 9348,
+                "sum_after": 9348,
+                "delta": 0,
+                "pct_change": 0.0
+              }
+            }
+          },
+          {
+            "name": "mart_incremental_gmv",
+            "layer": "mart",
+            "classification": "downstream_corrected",
+            "is_culprit": false,
+            "is_downstream": true,
+            "changed": true,
+            "schema_changed": false,
+            "rows_before": 36,
+            "rows_after": 31,
+            "row_delta": -5,
+            "rows_changed": 67,
+            "estimated_row_width_bytes": 36.0,
+            "estimated_scan_bytes": 1116,
+            "estimated_bq_cost_usd": 7e-09,
+            "kpi_deltas": {
+              "event_count": {
+                "sum_before": 12332,
+                "sum_after": 12332,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "gmv_cents": {
+                "sum_before": 125999822,
+                "sum_after": 125999822,
+                "delta": 0,
+                "pct_change": 0.0
+              }
+            }
+          },
+          {
+            "name": "mart_margin_analytics",
+            "layer": "mart",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 3,
+            "rows_after": 3,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 61.33,
+            "estimated_scan_bytes": 184,
+            "estimated_bq_cost_usd": 1.2e-09,
+            "kpi_deltas": {
+              "revenue_cents": {
+                "sum_before": 125999822,
+                "sum_after": 125999822,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "cost_cents": {
+                "sum_before": 78848298,
+                "sum_after": 78848298,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "margin_cents": {
+                "sum_before": 47151524,
+                "sum_after": 47151524,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "margin_rate": {
+                "sum_before": 1.122693,
+                "sum_after": 1.122693,
+                "delta": 0.0,
+                "pct_change": 0.0
+              }
+            }
+          },
+          {
+            "name": "mart_channel_revenue",
+            "layer": "mart",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 3,
+            "rows_after": 3,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 69.33,
+            "estimated_scan_bytes": 208,
+            "estimated_bq_cost_usd": 1.3e-09,
+            "kpi_deltas": {
+              "order_count": {
+                "sum_before": 4906,
+                "sum_after": 4906,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "booked_cents": {
+                "sum_before": 125999822,
+                "sum_after": 125999822,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "booked_dollars": {
+                "sum_before": 1259998.22,
+                "sum_after": 1259998.22,
+                "delta": 0.0,
+                "pct_change": 0.0
+              },
+              "paid_cents": {
+                "sum_before": 118481160,
+                "sum_after": 118481160,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "refund_cents": {
+                "sum_before": -2988141,
+                "sum_after": -2988141,
+                "delta": 0,
+                "pct_change": 0.0
+              }
+            }
+          },
+          {
+            "name": "mart_customer_ltv",
+            "layer": "mart",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 1250,
+            "rows_after": 1250,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 55.6,
+            "estimated_scan_bytes": 69500,
+            "estimated_bq_cost_usd": 4.344e-07,
+            "kpi_deltas": {
+              "order_count": {
+                "sum_before": 4906,
+                "sum_after": 4906,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "booked_cents": {
+                "sum_before": 125999822,
+                "sum_after": 125999822,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "lifetime_paid_cents": {
+                "sum_before": 118481160,
+                "sum_after": 118481160,
+                "delta": 0,
+                "pct_change": 0.0
+              }
+            }
+          },
+          {
+            "name": "mart_fulfillment_kpis",
+            "layer": "mart",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 31,
+            "rows_after": 31,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 52.0,
+            "estimated_scan_bytes": 1612,
+            "estimated_bq_cost_usd": 1.01e-08,
+            "kpi_deltas": {
+              "order_count": {
+                "sum_before": 4906,
+                "sum_after": 4906,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "shipped_count": {
+                "sum_before": 4647,
+                "sum_after": 4647,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "delivered_count": {
+                "sum_before": 4497,
+                "sum_after": 4497,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "late_count": {
+                "sum_before": 1787,
+                "sum_after": 1787,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "avg_days_to_ship": {
+                "sum_before": 62.360946,
+                "sum_after": 62.360946,
+                "delta": 0.0,
+                "pct_change": 0.0
+              },
+              "on_time_rate": {
+                "sum_before": 18.67616,
+                "sum_after": 18.67616,
+                "delta": 0.0,
+                "pct_change": 0.0
+              }
+            }
+          },
+          {
+            "name": "mart_daily_kpis",
+            "layer": "mart",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 31,
+            "rows_after": 31,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 100.0,
+            "estimated_scan_bytes": 3100,
+            "estimated_bq_cost_usd": 1.94e-08,
+            "kpi_deltas": {
+              "order_count": {
+                "sum_before": 4906,
+                "sum_after": 4906,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "booked_cents": {
+                "sum_before": 125999822,
+                "sum_after": 125999822,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "paid_cents": {
+                "sum_before": 118481160,
+                "sum_after": 118481160,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "refund_cents": {
+                "sum_before": -2988141,
+                "sum_after": -2988141,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "margin_cents": {
+                "sum_before": 47151524,
+                "sum_after": 47151524,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "shipped_count": {
+                "sum_before": 4647,
+                "sum_after": 4647,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "late_count": {
+                "sum_before": 1787,
+                "sum_after": 1787,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "on_time_rate": {
+                "sum_before": 18.67616,
+                "sum_after": 18.67616,
+                "delta": 0.0,
+                "pct_change": 0.0
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "fault": "mart_margin_unweighted",
+      "culprit_node": "mart_margin_analytics",
+      "failing_tests": [
+        "margin_weighted_reconcile"
+      ],
+      "dbt_build_skipped_models": [],
+      "elapsed_ms": 15714,
+      "report": {
+        "culprit_node": "mart_margin_analytics",
+        "models_count": 16,
+        "downstream_in_dag": [],
+        "summary": {
+          "culprit_repaired": 1,
+          "downstream_corrected": 0,
+          "unaffected_clean": 15,
+          "unexpected_regressions": 0,
+          "total_rows_changed": 6,
+          "selected_backfill_models": 1,
+          "changed_models": 1,
+          "cost_basis": "analytical_estimate_row_count_x_row_width",
+          "bigquery_price_usd_per_tb": 6.25,
+          "estimated_backfill_scan_bytes": 184,
+          "estimated_backfill_bq_cost_usd": 1.2e-09,
+          "estimated_changed_scan_bytes": 184,
+          "estimated_changed_bq_cost_usd": 1.2e-09,
+          "estimated_full_warehouse_scan_bytes": 2807127,
+          "estimated_full_warehouse_bq_cost_usd": 1.75445e-05,
+          "scan_savings_vs_full_rebuild_pct": 99.99
+        },
+        "cost_methodology": {
+          "scan_bytes_proxy": "Analytical estimate computed as rows_after * estimated_row_width_bytes using DuckDB column type widths (and average octet_length for VARCHAR/BLOB columns, defaulting to 16 bytes when empty).",
+          "pricing_model": "BigQuery on-demand analysis pricing at $6.25 per TB (estimated_scan_bytes / 1e12 * 6.25).",
+          "backfill_scope": "Transitive culprit+ DAG slice (culprit_node and all downstream dependents); also reports changed-only and full-warehouse scan estimates for comparison.",
+          "disclaimer": "Analytical estimate based on DuckDB relation size proxy, not billed cloud telemetry."
+        },
+        "models": [
+          {
+            "name": "stg_customers_scd",
+            "layer": "staging",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 1500,
+            "rows_after": 1500,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 32.67,
+            "estimated_scan_bytes": 49005,
+            "estimated_bq_cost_usd": 3.063e-07,
+            "kpi_deltas": {}
+          },
+          {
+            "name": "stg_order_items",
+            "layer": "staging",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 12567,
+            "rows_after": 12567,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 48.0,
+            "estimated_scan_bytes": 603216,
+            "estimated_bq_cost_usd": 3.7701e-06,
+            "kpi_deltas": {
+              "amount_cents": {
+                "sum_before": 128257279,
+                "sum_after": 128257279,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "cost_cents": {
+                "sum_before": 80280256,
+                "sum_after": 80280256,
+                "delta": 0,
+                "pct_change": 0.0
+              }
+            }
+          },
+          {
+            "name": "stg_orders",
+            "layer": "staging",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 4906,
+            "rows_after": 4906,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 32.7,
+            "estimated_scan_bytes": 160426,
+            "estimated_bq_cost_usd": 1.0027e-06,
+            "kpi_deltas": {
+              "order_cents": {
+                "sum_before": 125999822,
+                "sum_after": 125999822,
+                "delta": 0,
+                "pct_change": 0.0
+              }
+            }
+          },
+          {
+            "name": "stg_payments",
+            "layer": "staging",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 7614,
+            "rows_after": 7614,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 34.95,
+            "estimated_scan_bytes": 266109,
+            "estimated_bq_cost_usd": 1.6632e-06,
+            "kpi_deltas": {
+              "amount_cents": {
+                "sum_before": 120642398,
+                "sum_after": 120642398,
+                "delta": 0,
+                "pct_change": 0.0
+              }
+            }
+          },
+          {
+            "name": "stg_shipments",
+            "layer": "staging",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 4737,
+            "rows_after": 4737,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 28.0,
+            "estimated_scan_bytes": 132636,
+            "estimated_bq_cost_usd": 8.29e-07,
+            "kpi_deltas": {}
+          },
+          {
+            "name": "int_customer_current",
+            "layer": "intermediate",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 1250,
+            "rows_after": 1250,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 19.6,
+            "estimated_scan_bytes": 24500,
+            "estimated_bq_cost_usd": 1.531e-07,
+            "kpi_deltas": {}
+          },
+          {
+            "name": "int_daily_incremental_events",
+            "layer": "intermediate",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 12567,
+            "rows_after": 12567,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 36.0,
+            "estimated_scan_bytes": 452412,
+            "estimated_bq_cost_usd": 2.8276e-06,
+            "kpi_deltas": {
+              "amount_cents": {
+                "sum_before": 128257279,
+                "sum_after": 128257279,
+                "delta": 0,
+                "pct_change": 0.0
+              }
+            }
+          },
+          {
+            "name": "int_order_items_enriched",
+            "layer": "intermediate",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 12332,
+            "rows_after": 12332,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 52.69,
+            "estimated_scan_bytes": 649773,
+            "estimated_bq_cost_usd": 4.0611e-06,
+            "kpi_deltas": {
+              "amount_cents": {
+                "sum_before": 125999822,
+                "sum_after": 125999822,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "cost_cents": {
+                "sum_before": 78848298,
+                "sum_after": 78848298,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "margin_cents": {
+                "sum_before": 47151524,
+                "sum_after": 47151524,
+                "delta": 0,
+                "pct_change": 0.0
+              }
+            }
+          },
+          {
+            "name": "int_order_payments",
+            "layer": "intermediate",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 4828,
+            "rows_after": 4828,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 52.0,
+            "estimated_scan_bytes": 251056,
+            "estimated_bq_cost_usd": 1.5691e-06,
+            "kpi_deltas": {
+              "installments": {
+                "sum_before": 7243,
+                "sum_after": 7243,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "refund_cents": {
+                "sum_before": -3030445,
+                "sum_after": -3030445,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "paid_cents": {
+                "sum_before": 120642398,
+                "sum_after": 120642398,
+                "delta": 0,
+                "pct_change": 0.0
+              }
+            }
+          },
+          {
+            "name": "int_fulfillment_sla",
+            "layer": "intermediate",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 4906,
+            "rows_after": 4906,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 29.0,
+            "estimated_scan_bytes": 142274,
+            "estimated_bq_cost_usd": 8.892e-07,
+            "kpi_deltas": {
+              "days_to_ship": {
+                "sum_before": 9348,
+                "sum_after": 9348,
+                "delta": 0,
+                "pct_change": 0.0
+              }
+            }
+          },
+          {
+            "name": "mart_incremental_gmv",
+            "layer": "mart",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 31,
+            "rows_after": 31,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 36.0,
+            "estimated_scan_bytes": 1116,
+            "estimated_bq_cost_usd": 7e-09,
+            "kpi_deltas": {
+              "event_count": {
+                "sum_before": 12332,
+                "sum_after": 12332,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "gmv_cents": {
+                "sum_before": 125999822,
+                "sum_after": 125999822,
+                "delta": 0,
+                "pct_change": 0.0
+              }
+            }
+          },
+          {
+            "name": "mart_margin_analytics",
+            "layer": "mart",
+            "classification": "culprit_repaired",
+            "is_culprit": true,
+            "is_downstream": false,
+            "changed": true,
+            "schema_changed": false,
+            "rows_before": 3,
+            "rows_after": 3,
+            "row_delta": 0,
+            "rows_changed": 6,
+            "estimated_row_width_bytes": 61.33,
+            "estimated_scan_bytes": 184,
+            "estimated_bq_cost_usd": 1.2e-09,
+            "kpi_deltas": {
+              "revenue_cents": {
+                "sum_before": 125999822,
+                "sum_after": 125999822,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "cost_cents": {
+                "sum_before": 78848298,
+                "sum_after": 78848298,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "margin_cents": {
+                "sum_before": 47151524,
+                "sum_after": 47151524,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "margin_rate": {
+                "sum_before": 1.130974,
+                "sum_after": 1.122693,
+                "delta": -0.008281,
+                "pct_change": -0.7322
+              }
+            }
+          },
+          {
+            "name": "mart_channel_revenue",
+            "layer": "mart",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 3,
+            "rows_after": 3,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 69.33,
+            "estimated_scan_bytes": 208,
+            "estimated_bq_cost_usd": 1.3e-09,
+            "kpi_deltas": {
+              "order_count": {
+                "sum_before": 4906,
+                "sum_after": 4906,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "booked_cents": {
+                "sum_before": 125999822,
+                "sum_after": 125999822,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "booked_dollars": {
+                "sum_before": 1259998.22,
+                "sum_after": 1259998.22,
+                "delta": 0.0,
+                "pct_change": 0.0
+              },
+              "paid_cents": {
+                "sum_before": 118481160,
+                "sum_after": 118481160,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "refund_cents": {
+                "sum_before": -2988141,
+                "sum_after": -2988141,
+                "delta": 0,
+                "pct_change": 0.0
+              }
+            }
+          },
+          {
+            "name": "mart_customer_ltv",
+            "layer": "mart",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 1250,
+            "rows_after": 1250,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 55.6,
+            "estimated_scan_bytes": 69500,
+            "estimated_bq_cost_usd": 4.344e-07,
+            "kpi_deltas": {
+              "order_count": {
+                "sum_before": 4906,
+                "sum_after": 4906,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "booked_cents": {
+                "sum_before": 125999822,
+                "sum_after": 125999822,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "lifetime_paid_cents": {
+                "sum_before": 118481160,
+                "sum_after": 118481160,
+                "delta": 0,
+                "pct_change": 0.0
+              }
+            }
+          },
+          {
+            "name": "mart_fulfillment_kpis",
+            "layer": "mart",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 31,
+            "rows_after": 31,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 52.0,
+            "estimated_scan_bytes": 1612,
+            "estimated_bq_cost_usd": 1.01e-08,
+            "kpi_deltas": {
+              "order_count": {
+                "sum_before": 4906,
+                "sum_after": 4906,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "shipped_count": {
+                "sum_before": 4647,
+                "sum_after": 4647,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "delivered_count": {
+                "sum_before": 4497,
+                "sum_after": 4497,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "late_count": {
+                "sum_before": 1787,
+                "sum_after": 1787,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "avg_days_to_ship": {
+                "sum_before": 62.360946,
+                "sum_after": 62.360946,
+                "delta": 0.0,
+                "pct_change": 0.0
+              },
+              "on_time_rate": {
+                "sum_before": 18.67616,
+                "sum_after": 18.67616,
+                "delta": 0.0,
+                "pct_change": 0.0
+              }
+            }
+          },
+          {
+            "name": "mart_daily_kpis",
+            "layer": "mart",
+            "classification": "unaffected_clean",
+            "is_culprit": false,
+            "is_downstream": false,
+            "changed": false,
+            "schema_changed": false,
+            "rows_before": 31,
+            "rows_after": 31,
+            "row_delta": 0,
+            "rows_changed": 0,
+            "estimated_row_width_bytes": 100.0,
+            "estimated_scan_bytes": 3100,
+            "estimated_bq_cost_usd": 1.94e-08,
+            "kpi_deltas": {
+              "order_count": {
+                "sum_before": 4906,
+                "sum_after": 4906,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "booked_cents": {
+                "sum_before": 125999822,
+                "sum_after": 125999822,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "paid_cents": {
+                "sum_before": 118481160,
+                "sum_after": 118481160,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "refund_cents": {
+                "sum_before": -2988141,
+                "sum_after": -2988141,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "margin_cents": {
+                "sum_before": 47151524,
+                "sum_after": 47151524,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "shipped_count": {
+                "sum_before": 4647,
+                "sum_after": 4647,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "late_count": {
+                "sum_before": 1787,
+                "sum_after": 1787,
+                "delta": 0,
+                "pct_change": 0.0
+              },
+              "on_time_rate": {
+                "sum_before": 18.67616,
+                "sum_after": 18.67616,
+                "delta": 0.0,
+                "pct_change": 0.0
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

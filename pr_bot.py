@@ -418,6 +418,37 @@ def format_pr_body(report: dict[str, Any]) -> str:
         lines.append(f"- {summary_note}")
         lines.append("")
 
+    blast_radius_report = report.get("blast_radius")
+    if isinstance(blast_radius_report, dict) and blast_radius_report.get("models"):
+        from blast_radius import format_blast_radius_markdown
+
+        lines.extend([
+            "### Blast Radius & KPI Impact",
+            "",
+            format_blast_radius_markdown(blast_radius_report).strip(),
+            "",
+        ])
+
+    contract = report.get("synthesized_contract")
+    if isinstance(contract, dict) and contract.get("sql"):
+        test_name = str(contract.get("test_name") or "synthesized_regression_test")
+        pattern = str(contract.get("pattern") or "ast_invariant")
+        b_fail = contract.get("broken_failures")
+        f_fail = contract.get("fixed_failures")
+        h_fail = contract.get("holdout_failures")
+        verified = bool(contract.get("mutation_verified"))
+        lines.extend([
+            "### Synthesized Regression Contract",
+            "",
+            f"- **Test:** `{test_name}` (`{pattern}` · mutation verified: `{verified}`)",
+            f"- **Mutation gates:** broken `{b_fail}` failures · fixed primary `{f_fail}` failures · holdout `{h_fail}` failures",
+            "",
+            "```sql",
+            str(contract["sql"]).strip(),
+            "```",
+            "",
+        ])
+
     lines.extend(_format_telemetry_section(info["telemetry"], zero_calls=False))
     return "\n".join(lines).strip() + "\n"
 

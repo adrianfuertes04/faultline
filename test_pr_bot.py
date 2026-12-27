@@ -204,6 +204,65 @@ class PrBotTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 pr_bot.create_github_pr(report, repo="owner/repo", head="fix/branch", dry_run=False)
 
+    def test_format_pr_body_includes_optional_blast_radius_and_contract(self):
+        report = {
+            "status": "review",
+            "fault": "int_payment_fanout",
+            "culprit_node": "int_order_payments",
+            "culprit_type": "model",
+            "recommended_action": "repair",
+            "confidence": 1.0,
+            "patch": "--- a/x.sql\n+++ b/x.sql\n@@ -1 +1 @@\n-a\n+b\n",
+            "blast_radius": {
+                "culprit_node": "int_order_payments",
+                "models_count": 2,
+                "summary": {
+                    "culprit_repaired": 1,
+                    "downstream_corrected": 1,
+                    "unaffected_clean": 0,
+                    "unexpected_regressions": 0,
+                    "total_rows_changed": 12,
+                    "selected_backfill_models": 2,
+                    "bigquery_price_usd_per_tb": 6.25,
+                    "estimated_backfill_scan_bytes": 1024,
+                    "estimated_backfill_bq_cost_usd": 0.00000001,
+                    "estimated_full_warehouse_scan_bytes": 2048,
+                    "estimated_full_warehouse_bq_cost_usd": 0.00000002,
+                    "scan_savings_vs_full_rebuild_pct": 50.0,
+                },
+                "models": [
+                    {
+                        "name": "int_order_payments",
+                        "layer": "intermediate",
+                        "classification": "culprit_repaired",
+                        "rows_before": 10,
+                        "rows_after": 8,
+                        "row_delta": -2,
+                        "rows_changed": 10,
+                        "kpi_deltas": {"paid_cents": {"sum_before": 200, "sum_after": 100, "delta": -100, "pct_change": -50.0}},
+                        "estimated_scan_bytes": 512,
+                        "estimated_bq_cost_usd": 0.000000005,
+                    },
+                ],
+            },
+            "synthesized_contract": {
+                "test_name": "contract_int_order_payments_grain",
+                "pattern": "join_removed_grain_preserved",
+                "broken_failures": 14,
+                "fixed_failures": 0,
+                "holdout_failures": 0,
+                "mutation_verified": True,
+                "sql": "select order_id from {{ ref('int_order_payments') }} group by order_id having count(*) > 1",
+            },
+        }
+        body = pr_bot.format_pr_body(report)
+        self.assertIn("### Blast Radius & KPI Impact", body)
+        self.assertIn("int_order_payments", body)
+        self.assertIn("### Synthesized Regression Contract", body)
+        self.assertIn("contract_int_order_payments_grain", body)
+        self.assertIn("broken `14` failures", body)
+        self.assertIn("```sql", body)
+
 
 if __name__ == "__main__":
     unittest.main()
