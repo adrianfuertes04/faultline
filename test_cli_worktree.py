@@ -25,7 +25,8 @@ HAS_AGENT_TOOLS = all(importlib.util.find_spec(m) for m in ("agent_tools", "mcp"
 class CliTests(unittest.TestCase):
     def test_help_without_site_packages(self):
         for command in ([], ["diagnose"], ["repair"], ["eval"], ["security"], ["drift"], ["figures"],
-                        ["serve"], ["mcp"]):
+                        ["enterprise-repair"], ["monitor"], ["fuzz"], ["blast-radius"],
+                        ["synthesize-tests"], ["compound-repair"], ["serve"], ["mcp"]):
             with self.subTest(command=command):
                 proc = subprocess.run(
                     [sys.executable, "-S", "-m", "faultline.cli", *command, "--help"],
@@ -34,6 +35,34 @@ class CliTests(unittest.TestCase):
                 self.assertEqual(proc.returncode, 0, proc.stderr)
                 self.assertIn("usage: faultline", proc.stdout)
                 self.assertEqual(proc.stderr, "")
+
+    def test_extension_offline_commands(self):
+        for cmd in ("enterprise-repair", "monitor", "fuzz", "blast-radius", "synthesize-tests", "compound-repair"):
+            with self.subTest(command=cmd):
+                out = json.loads(self.run_cli(cmd, "--offline"))
+                self.assertIsInstance(out, dict)
+                self.assertTrue(out)
+
+    def test_extension_mock_dispatch(self):
+        fuzz_report = {
+            "reference_evaluation": {"total_references": 1, "passed": 1, "false_rejections": 0},
+            "mutant_evaluation": {"total_mutants": 1, "caught": 1, "missed": 0, "catch_rate": 1.0,
+                                  "reward_dates_caught": True},
+        }
+        fuzz_mod = Mock()
+        fuzz_mod.evaluate_fuzzer_suite.return_value = fuzz_report
+        with patch.dict(sys.modules, holdout_fuzzer=fuzz_mod):
+            summary = json.loads(self.run_cli("fuzz"))
+            fuzz_mod.evaluate_fuzzer_suite.assert_called_once_with()
+            self.assertEqual(summary["mutant_evaluation"]["caught"], 1)
+
+        mon_report = {"summary": {"days_monitored": 21, "false_alert_days": 0}}
+        mon_mod = Mock()
+        mon_mod.run_drift_monitor_demo.return_value = mon_report
+        with patch.dict(sys.modules, drift_monitor=mon_mod):
+            summary = json.loads(self.run_cli("monitor", "--orders", "100", "--days", "7"))
+            mon_mod.run_drift_monitor_demo.assert_called_once()
+            self.assertEqual(summary["days_monitored"], 21)
 
     def test_parser(self):
         parse = build_parser().parse_args

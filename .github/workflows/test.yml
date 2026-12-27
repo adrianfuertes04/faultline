@@ -134,9 +134,15 @@ jobs:
           cache: pip
           cache-dependency-path: requirements*.txt
       - run: python -m pip install -r requirements-dbt.txt -r requirements-mcp.txt
-      - run: python -m pip install --no-deps -e .
+      - run: python -m pip install --no-deps .
       - run: faultline --help
-      - run: python -m unittest test_enterprise_warehouse test_react_agent test_cli_worktree -v
+      - name: Replay packaged reports outside the checkout
+        working-directory: ${{ runner.temp }}
+        run: |
+          for command in enterprise-repair monitor fuzz blast-radius synthesize-tests compound-repair; do
+            faultline "$command" --offline
+          done
+      - run: python -m unittest test_enterprise_warehouse test_enterprise_rca test_enterprise_repair test_drift_monitor test_holdout_fuzzer test_blast_radius test_contract_synthesis test_compound_repair test_react_agent test_cli_worktree -v
   docker:
     runs-on: ubuntu-latest
     timeout-minutes: 10

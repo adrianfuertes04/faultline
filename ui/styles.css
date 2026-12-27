@@ -251,6 +251,7 @@ p{color:#b4b6bf;line-height:1.58;margin:10px 0}
 .benchSecHeadLeft{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
 .benchSecTitle{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:580;color:var(--text)}
 .benchSecTitle svg{width:14px;height:14px;color:var(--brand)}
+.benchSecToggle{display:flex;flex-wrap:wrap;gap:2px;max-width:100%}
 .benchSecToggle button{padding:5px 10px;font-size:11.5px;white-space:nowrap}
 .benchSecBody{min-width:0}
 .benchEmpty{padding:16px 15px;font-size:12.5px;color:var(--muted)}

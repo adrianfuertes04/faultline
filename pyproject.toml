@@ -31,7 +31,9 @@ package-dir = {faultline = "src/faultline"}
 packages = ["faultline", "examples", "reports", "warehouse", "enterprise_warehouse"]
 py-modules = [
     "rca", "anomaly", "agent_tools", "react_agent", "run_react_ablation", "pr_bot", "warehouse_scale",
-    "enterprise_rca", "benchmark_suite", "benchmark_eval_v2", "eval_benchmark", "stats_eval",
+    "enterprise_rca", "enterprise_repair", "drift_monitor", "holdout_fuzzer",
+    "blast_radius", "contract_synthesis", "compound_repair",
+    "benchmark_suite", "benchmark_eval_v2", "eval_benchmark", "stats_eval",
     "paper_figures", "nyc_drift_benchmark", "adversarial_eval",
     "bigquery_demo", "publish_hf",
     "server", "review_server", "otel_exporter",

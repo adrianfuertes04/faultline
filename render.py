@@ -35,6 +35,12 @@ if __name__ == "__main__":
         ("/*ABLATION*/", "examples/react-ablation.json"),
         ("/*NYC_DRIFT*/", "examples/nyc-drift-benchmark.json"),
         ("/*SECURITY*/", "examples/security-scorecard.json"),
+        ("/*ENTERPRISE_REPAIR*/", "examples/enterprise-repair-benchmark.json"),
+        ("/*DRIFT_MONITOR*/", "examples/drift-monitor-run.json"),
+        ("/*FUZZER*/", "examples/holdout-fuzzer-report.json"),
+        ("/*BLAST_RADIUS*/", "examples/blast-radius-report.json"),
+        ("/*CONTRACTS*/", "examples/contract-synthesis-report.json"),
+        ("/*COMPOUND*/", "examples/compound-repair-report.json"),
     ]:
         data_path = ROOT / rel_path
         data_obj = json.loads(data_path.read_text(encoding="utf-8")) if data_path.is_file() else {}

@@ -60,7 +60,7 @@
   <p>Train-only RLVR v2 study across 44 training, 20 frozen test, and 20 completely unseen <code>eval_v2</code> domain scenarios with zero train/eval overlap. Compares length-normalized DPO against online GRPO with Schulman k3 KL regularization and 4-bit NF4 QLoRA on a single RTX 4070 8 GB GPU. Statistical significance is evaluated via exact two-sided McNemar tests and 10,000-resample paired bootstrap 95% confidence intervals.</p>
   <h3>DAG &amp; RCA</h3>
   <p>Multi-layer dbt DAG root cause analysis across 6 nodes (raw → staging → intermediate → mart). Combines dbt manifest/test topology, SQLGlot column lineage, DuckDB layer invariant probes, and AST anti-pattern checks to pinpoint the earliest diverging model or block upstream source corruption with 0 false edits.</p>
-  <p>The Benchmarks &amp; Red-Team Security panel below the DAG inspector compares GPU Fixed-vs-ReAct ablation runs, replays the 5.97M-row NYC TLC drift benchmark across anomaly detectors, and reports the 59-vector adversarial security scorecard.</p>
+  <p>The Benchmarks &amp; Red-Team Security panel below the DAG inspector compares GPU Fixed-vs-ReAct ablation runs, replays the 5.97M-row NYC TLC drift benchmark across anomaly detectors, reports the 59-vector adversarial security scorecard, and surfaces the 16-model enterprise autonomous loop (worktree repairs, 21-day drift monitor, adversarial holdout fuzzer, blast radius FinOps, mutation-verified dbt contracts, and multi-layer compound repairs).</p>
   <h3>Agent runs</h3>
   <p>The published trace records a full local run, including model loading and dbt builds. The local server can replay saved proposals or generate new SQL for any bundled scenario, and exports OpenTelemetry OTLP traces.</p>
   <h3>Keyboard</h3>
@@ -68,7 +68,7 @@
   <a href="https://github.com/adrianfuertes04/faultline#reproduce">Reproduce the benchmark ↗</a>
 </dialog>
 <div id="notice" role="status"></div>
-<script>const runs=/*RUNS*/;const checkout=/*CHECKOUT*/;const sample=/*SAMPLE*/;const suites=/*SUITES*/;const scaling=/*SCALING*/;const rcaDemo=/*RCA_DEMO*/;const rlvrV2=/*RLVR_V2*/;const ablationData=/*ABLATION*/;const nycDriftData=/*NYC_DRIFT*/;const securityData=/*SECURITY*/;</script>
+<script>const runs=/*RUNS*/;const checkout=/*CHECKOUT*/;const sample=/*SAMPLE*/;const suites=/*SUITES*/;const scaling=/*SCALING*/;const rcaDemo=/*RCA_DEMO*/;const rlvrV2=/*RLVR_V2*/;const ablationData=/*ABLATION*/;const nycDriftData=/*NYC_DRIFT*/;const securityData=/*SECURITY*/;const enterpriseRepairData=/*ENTERPRISE_REPAIR*/;const driftMonitorData=/*DRIFT_MONITOR*/;const fuzzerData=/*FUZZER*/;const blastRadiusData=/*BLAST_RADIUS*/;const contractsData=/*CONTRACTS*/;const compoundData=/*COMPOUND*/;</script>
 <script>/*SUITE*/</script>
 <script>/*RCA*/</script>
 <script>/*RUNNER*/</script>

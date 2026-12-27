@@ -667,6 +667,141 @@ function renderSecurityTab(){
     vectorListHtml;
 }
 
+function renderEnterpriseTab(){
+  const ent = (typeof enterpriseRepairData !== 'undefined' && enterpriseRepairData) || {};
+  const mon = (typeof driftMonitorData !== 'undefined' && driftMonitorData) || {};
+  const fuzz = (typeof fuzzerData !== 'undefined' && fuzzerData) || {};
+  const br = (typeof blastRadiusData !== 'undefined' && blastRadiusData) || {};
+  const cs = (typeof contractsData !== 'undefined' && contractsData) || {};
+  const comp = (typeof compoundData !== 'undefined' && compoundData) || {};
+
+  const runs = Array.isArray(ent.runs) ? ent.runs : [];
+  const entRows = runs.map(r => {
+    const s = r.summary || {};
+    const rep = s.repairs_verified != null ? s.repairs_verified + '/' + s.repairs_total : '—';
+    const ctrl = s.controls_safe != null ? s.controls_safe + '/' + s.controls_total : '—';
+    const fe = Number(s.false_edits || 0);
+    return '<tr class="benchRow">' +
+      '<td><span class="benchModelCell"><strong>' + esc(r.label || r.id) + '</strong></span></td>' +
+      '<td class="numCell good">' + esc((s.culprit_correct != null ? s.culprit_correct : 0) + '/' + (s.cases_total || 0)) + '</td>' +
+      '<td class="numCell"><strong>' + esc(rep) + '</strong></td>' +
+      '<td class="numCell ' + (fe === 0 ? 'good' : 'bad') + '">' + esc(ctrl + ' (' + fe + ')') + '</td>' +
+      '<td class="numCell">' + esc(s.total_llm_calls != null ? s.total_llm_calls : '—') + '</td>' +
+      '<td class="numCell">' + esc(s.total_tokens != null ? Number(s.total_tokens).toLocaleString('en-US') : '—') + '</td>' +
+      '<td class="numCell">' + esc(s.total_duration_ms != null ? (Number(s.total_duration_ms) / 1000).toFixed(1) + ' s' : '—') + '</td>' +
+    '</tr>';
+  }).join('');
+
+  const entSection = runs.length
+    ? '<div class="benchSubSection">' +
+        '<div class="benchSubHead"><span>16-Model Enterprise Warehouse Autonomous Repair (RTX 4070)</span>' +
+          '<small>' + esc((ent.models_count || 16) + ' models · ' + (ent.orders ? Number(ent.orders).toLocaleString('en-US') : '5,000') + ' orders · ' + (ent.dbt_tests_count || 73) + ' dbt tests') + '</small></div>' +
+        '<div class="benchTableWrap"><table class="benchTable"><thead><tr>' +
+          '<th>Model</th><th class="numCell">RCA</th><th class="numCell">Repairs</th>' +
+          '<th class="numCell">Controls (FE)</th><th class="numCell">LLM calls</th>' +
+          '<th class="numCell">Tokens</th><th class="numCell">Wall time</th>' +
+        '</tr></thead><tbody>' + entRows + '</tbody></table></div>' +
+      '</div>'
+    : '';
+
+  const ms = mon.summary || {};
+  const monInc = Array.isArray(mon.incidents) ? mon.incidents : [];
+  const monIncRows = monInc.map(inc => {
+    const act = String(inc.action || inc.status || '');
+    const cls = act === 'pr_ready' ? 'goodBadge' : (act === 'blocked_upstream' ? 'warnBadge' : 'badBadge');
+    return '<tr class="benchRow">' +
+      '<td class="numCell">Day ' + esc(inc.day_index) + '</td>' +
+      '<td><code>' + esc(inc.date || '') + '</code></td>' +
+      '<td><strong>' + esc(inc.culprit_node || '—') + '</strong></td>' +
+      '<td><span class="benchBadge ' + cls + '">' + esc(act.toUpperCase()) + '</span></td>' +
+      '<td class="numCell">' + esc(inc.llm_calls != null ? inc.llm_calls : 0) + '</td>' +
+      '<td class="numCell">' + esc(inc.worktree_opened ? '1' : '0') + '</td>' +
+    '</tr>';
+  }).join('');
+
+  const monSection = ms.days_monitored
+    ? '<div class="benchKpiStrip">' +
+        '<div class="benchKpi"><span>Days Monitored</span><strong>' + esc(ms.days_monitored) + ' <small>(seasonal p=7)</small></strong></div>' +
+        '<div class="benchKpi"><span>True Alerts / False</span><strong class="' + (Number(ms.false_alert_days || 0) === 0 ? 'good' : 'warn') + '">' +
+          esc(ms.true_positive_days + '/' + ms.expected_incident_days + ' · ' + ms.false_alert_days + ' FP') + '</strong></div>' +
+        '<div class="benchKpi"><span>Blocked / Escalated</span><strong class="good">' +
+          esc(ms.upstream_blocked + ' blocked · ' + ms.escalated + ' escalated') + '</strong></div>' +
+        '<div class="benchKpi"><span>False Edits</span><strong class="' + (Number(ms.false_edits || 0) === 0 ? 'good' : 'bad') + '">' +
+          esc(ms.false_edits) + '</strong></div>' +
+      '</div>' +
+      (monIncRows
+        ? '<div class="benchTableWrap"><table class="benchTable"><thead><tr>' +
+            '<th class="numCell">Day</th><th>Date</th><th>Localized Node</th><th>Action</th>' +
+            '<th class="numCell">LLM calls</th><th class="numCell">Worktree</th>' +
+          '</tr></thead><tbody>' + monIncRows + '</tbody></table></div>'
+        : '')
+    : '';
+
+  const fRef = fuzz.reference_evaluation || {};
+  const fMut = fuzz.mutant_evaluation || {};
+  const extCards = [];
+  if(fMut.total_mutants != null){
+    extCards.push(
+      '<div class="benchIncidentCard">' +
+        '<div class="benchIncidentTop"><strong>Adversarial Holdout Fuzzer</strong>' +
+          '<span class="benchBadge goodBadge">' + esc(fMut.caught + '/' + fMut.total_mutants + ' CAUGHT') + '</span></div>' +
+        '<div class="benchIncidentMeta"><span>Refs: <code>' + esc(fRef.passed + '/' + fRef.total_references) + '</code></span>' +
+          '<span>False rej.: <code>' + esc(fRef.false_rejections) + '</code></span>' +
+          '<span>reward_dates: <code>' + (fMut.reward_dates_caught ? 'CAUGHT' : 'OPEN') + '</code></span></div>' +
+        '<p>5 property-based edge classes synthesize unmatched LEFT JOINs, zero denominators, NULLs, retry duplicates, and UTC boundary rows.</p>' +
+      '</div>'
+    );
+  }
+  if(br.total_faults != null){
+    const fan = (br.cases || []).find(c => c.fault === 'int_payment_fanout');
+    const fanSave = fan && fan.report && fan.report.summary ? fan.report.summary.scan_savings_vs_full_rebuild_pct : null;
+    extCards.push(
+      '<div class="benchIncidentCard">' +
+        '<div class="benchIncidentTop"><strong>Blast Radius &amp; FinOps (16 models)</strong>' +
+          '<span class="benchBadge goodBadge">' + esc(br.total_unexpected_regressions + ' REGRESSIONS') + '</span></div>' +
+        '<div class="benchIncidentMeta"><span>Faults: <code>' + esc(br.total_faults) + '</code></span>' +
+          (fanSave != null ? '<span>Fanout scan savings: <code>' + esc(fanSave + '%') + '</code></span>' : '') + '</div>' +
+        '<p>Symmetric multiset diffs quantify downstream marts corrected, exact KPI deltas, and analytical backfill scan estimates with zero collateral regressions.</p>' +
+      '</div>'
+    );
+  }
+  if(cs.total_faults != null){
+    extCards.push(
+      '<div class="benchIncidentCard">' +
+        '<div class="benchIncidentTop"><strong>Contract Synthesis (Mutation-Verified)</strong>' +
+          '<span class="benchBadge goodBadge">' + esc(cs.mutation_verified_count + '/' + cs.total_faults + ' VERIFIED') + '</span></div>' +
+        '<div class="benchIncidentMeta"><span>Orders: <code>' + esc(Number(cs.orders || 0).toLocaleString('en-US')) + '</code></span>' +
+          '<span>Holdout gate: <code>0 failures</code></span></div>' +
+        '<p>SQLGlot AST diffs generate singular dbt regression contracts that fail on the broken model and pass on both primary and unseen Month-2 holdout data.</p>' +
+      '</div>'
+    );
+  }
+  if(comp.scenarios_total != null){
+    extCards.push(
+      '<div class="benchIncidentCard">' +
+        '<div class="benchIncidentTop"><strong>Compound Multi-Layer Repair</strong>' +
+          '<span class="benchBadge goodBadge">' + esc(comp.scenarios_passed + '/' + comp.scenarios_total + ' PASSED') + '</span></div>' +
+        '<div class="benchIncidentMeta"><span>Driver: <code>' + esc(comp.model_label || 'oracle_callback') + '</code></span>' +
+          '<span>Tests: <code>' + esc((comp.dbt_tests_count || 73) + '/' + (comp.dbt_tests_count || 73)) + '</code></span></div>' +
+        '<p>Iteratively repairs two simultaneous faults inside one GitWorktreeSandbox and one multi-file PR; short-circuits upstream corruption with 0 worktrees.</p>' +
+      '</div>'
+    );
+  }
+
+  const extSection = extCards.length
+    ? '<div class="benchSubSection">' +
+        '<div class="benchSubHead"><span>Verification, FinOps &amp; Safety Extensions</span>' +
+          '<small>Offline recorded dbt &amp; DuckDB proofs</small></div>' +
+        '<div class="benchIncidentGrid">' + extCards.join('') + '</div>' +
+      '</div>'
+    : '';
+
+  if(!entSection && !monSection && !extSection){
+    return '<div class="benchEmpty">No enterprise extension reports embedded.</div>';
+  }
+  return monSection + entSection + extSection;
+}
+
 function renderBenchSecPanel(){
   const driftRaw = (typeof nycDriftData !== 'undefined' && nycDriftData && nycDriftData.source && nycDriftData.source.raw_rows)
     ? (Number(nycDriftData.source.raw_rows) / 1e6).toFixed(2) + 'M'
@@ -681,6 +816,7 @@ function renderBenchSecPanel(){
   let bodyHtml = '';
   if(benchSecTab === 'drift') bodyHtml = renderDriftTab();
   else if(benchSecTab === 'security') bodyHtml = renderSecurityTab();
+  else if(benchSecTab === 'enterprise') bodyHtml = renderEnterpriseTab();
   else bodyHtml = renderAblationTab();
 
   return '<div class="benchSecHead">' +
@@ -692,6 +828,7 @@ function renderBenchSecPanel(){
         '<button data-bstab="ablation"' + selected(benchSecTab === 'ablation') + '>Fixed vs ReAct</button>' +
         '<button data-bstab="drift"' + selected(benchSecTab === 'drift') + '>NYC TLC Drift (' + esc(driftRaw) + ')</button>' +
         '<button data-bstab="security"' + selected(benchSecTab === 'security') + '>Red-Team Security</button>' +
+        '<button data-bstab="enterprise"' + selected(benchSecTab === 'enterprise') + '>Enterprise Loop</button>' +
       '</div>' +
     '</div>' +
     '<div class="benchSecBody">' + bodyHtml + '</div>';

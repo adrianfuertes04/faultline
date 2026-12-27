@@ -45,6 +45,38 @@ def build_parser():
         command.add_argument("--out", type=Path, help="Write the full JSON report instead of printing a summary")
     figures = commands.add_parser("figures", help="Generate the six paper figures as SVGs")
     figures.add_argument("--out-dir", type=Path, default=Path("docs/figures"), help="Output directory (default: %(default)s)")
+    ent_repair = commands.add_parser("enterprise-repair", help="Benchmark worktree repair across the 16-model warehouse")
+    ent_repair.add_argument("--orders", type=int, default=5000)
+    ent_repair.add_argument("--max-attempts", type=int, default=3)
+    ent_repair.add_argument("--model", default="qwen-3b")
+    ent_repair.add_argument("--adapter", type=Path)
+    ent_repair.add_argument("--qlora", action="store_true")
+    ent_repair.add_argument("--default-matrix", action="store_true")
+    ent_repair.add_argument("--offline", action="store_true", help="Print the recorded benchmark summary")
+    ent_repair.add_argument("--out", type=Path)
+    monitor = commands.add_parser("monitor", help="Run the 21-day continuous drift monitor to auto-RCA and PR")
+    monitor.add_argument("--orders", type=int, default=5000)
+    monitor.add_argument("--days", type=int, default=21)
+    monitor.add_argument("--model", default="qwen-3b")
+    monitor.add_argument("--adapter", type=Path)
+    monitor.add_argument("--qlora", action="store_true")
+    monitor.add_argument("--offline", action="store_true", help="Print the recorded monitor summary")
+    monitor.add_argument("--out", type=Path)
+    fuzz = commands.add_parser("fuzz", help="Run the property-based adversarial holdout fuzzer")
+    fuzz.add_argument("--offline", action="store_true", help="Print the recorded fuzzer report summary")
+    fuzz.add_argument("--out", type=Path)
+    blast = commands.add_parser("blast-radius", help="Compute 16-model blast radius and FinOps backfill impact")
+    blast.add_argument("--orders", type=int, default=5000)
+    blast.add_argument("--offline", action="store_true", help="Print the recorded blast radius summary")
+    blast.add_argument("--out", type=Path)
+    synth = commands.add_parser("synthesize-tests", help="Synthesize and mutation-verify dbt regression contracts")
+    synth.add_argument("--orders", type=int, default=2000)
+    synth.add_argument("--offline", action="store_true", help="Print the recorded contract synthesis summary")
+    synth.add_argument("--out", type=Path)
+    compound = commands.add_parser("compound-repair", help="Run iterative multi-layer compound worktree repairs")
+    compound.add_argument("--orders", type=int, default=2000)
+    compound.add_argument("--offline", action="store_true", help="Print the recorded compound repair summary")
+    compound.add_argument("--out", type=Path)
     serve = commands.add_parser("serve", help="Start the FastAPI runner")
     serve.add_argument("--host", default=os.environ.get("FAULTLINE_HOST", "127.0.0.1"))
     serve.add_argument("--port", type=int, default=os.environ.get("FAULTLINE_PORT", "8731"))
@@ -135,12 +167,117 @@ def _repository(args, parser):
     )
 
 
+def _extension(args):
+    # Wheels install examples alongside faultline, the checkout uses src/faultline.
+    package_root = Path(__file__).resolve().parents[1]
+    examples = (package_root.parent if package_root.name == "src" else package_root) / "examples"
+    mapping = {
+        "enterprise-repair": (
+            examples / "enterprise-repair-benchmark.json",
+            lambda r: {
+                "models_count": r["models_count"],
+                "orders": r["orders"],
+                "dbt_tests_count": r["dbt_tests_count"],
+                "runs": [{k: run[k] for k in ("id", "label", "summary")} for run in r["runs"]],
+            },
+        ),
+        "monitor": (examples / "drift-monitor-run.json", lambda r: r["summary"]),
+        "fuzz": (
+            examples / "holdout-fuzzer-report.json",
+            lambda r: {
+                "reference_evaluation": {
+                    k: r["reference_evaluation"][k] for k in ("total_references", "passed", "false_rejections")
+                },
+                "mutant_evaluation": {
+                    k: r["mutant_evaluation"][k]
+                    for k in ("total_mutants", "caught", "missed", "catch_rate", "reward_dates_caught")
+                },
+            },
+        ),
+        "blast-radius": (
+            examples / "blast-radius-report.json",
+            lambda r: {
+                "orders": r["orders"],
+                "models_count": r["models_count"],
+                "total_unexpected_regressions": r["total_unexpected_regressions"],
+                "all_clean_isolation": r["all_clean_isolation"],
+            },
+        ),
+        "synthesize-tests": (
+            examples / "contract-synthesis-report.json",
+            lambda r: {
+                k: r[k] for k in ("total_faults", "mutation_verified_count", "verification_rate", "orders")
+            },
+        ),
+        "compound-repair": (
+            examples / "compound-repair-report.json",
+            lambda r: {
+                k: r[k] for k in ("models_count", "orders", "scenarios_total", "scenarios_passed", "all_passed")
+            },
+        ),
+    }
+    rec_path, summarize = mapping[args.command]
+    if args.offline:
+        report = json.loads(rec_path.read_text(encoding="utf-8"))
+        print(json.dumps(summarize(report), indent=2, allow_nan=False))
+        return 0
+
+    if args.command == "enterprise-repair":
+        from enterprise_repair import evaluate_enterprise_repair
+
+        if args.default_matrix:
+            configs = [
+                {"id": "base-3b", "label": "Qwen2.5-Coder 3B (Base)", "model_key": "qwen-3b",
+                 "adapter": None, "qlora": False},
+                {"id": "qlora-grpo-3b", "label": "Faultline 3B · 4-bit QLoRA+GRPO", "model_key": "qwen-3b",
+                 "adapter": ".cache/adapters/faultline-coder-3b-qlora-grpo", "qlora": True},
+            ]
+        else:
+            configs = [{"id": args.model, "label": args.model, "model_key": args.model,
+                        "adapter": str(args.adapter) if args.adapter else None, "qlora": args.qlora}]
+        report = evaluate_enterprise_repair(configs, orders=args.orders, max_attempts=args.max_attempts)
+    elif args.command == "monitor":
+        from drift_monitor import run_drift_monitor_demo
+
+        report = run_drift_monitor_demo(
+            days=args.days, orders=args.orders, model_key=args.model,
+            adapter=str(args.adapter) if args.adapter else None, qlora=args.qlora,
+        )
+    elif args.command == "fuzz":
+        from holdout_fuzzer import evaluate_fuzzer_suite
+
+        report = evaluate_fuzzer_suite()
+    elif args.command == "blast-radius":
+        from blast_radius import evaluate_enterprise_blast_radius
+
+        report = evaluate_enterprise_blast_radius(orders=args.orders)
+    elif args.command == "synthesize-tests":
+        from contract_synthesis import evaluate_contract_synthesis
+
+        report = evaluate_contract_synthesis(orders=args.orders)
+    else:
+        from compound_repair import evaluate_compound_repair
+
+        report = evaluate_compound_repair(orders=args.orders)
+
+    if args.out:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf-8", newline="\n")
+        return 0
+    print(json.dumps(summarize(report), indent=2, allow_nan=False))
+    return 0
+
+
 def main(argv=None):
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
         if args.command == "eval":
             return _evaluate(args, parser)
+        if args.command in (
+            "enterprise-repair", "monitor", "fuzz", "blast-radius", "synthesize-tests", "compound-repair"
+        ):
+            return _extension(args)
         if args.command in ("security", "drift"):
             _benchmark(args)
         elif args.command == "figures":
