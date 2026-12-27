@@ -219,6 +219,11 @@ Forensic diagnosis of RLVR v1 (`Faultline-Coder-1.5B` unnormalized-sum DPO) show
 - `Base 3B → Faultline 3B (4-bit QLoRA + GRPO)` on unseen `eval_v2`: **$\Delta\text{Pass@k} = +78.6\text{ pp}$** (`[+57.1%, +100.0%]`), exact McNemar **$p = 0.00098$** (all-scenario exact McNemar **$p = 0.00024$**); on `test`: **$\Delta\text{Pass@k} = +57.1\text{ pp}$** (`[+28.6%, +85.7%]`), exact McNemar **$p = 0.00781$** (all-scenario **$p = 0.00195$**).
 - `Base 1.5B → Faultline 1.5B (Online GRPO)` on `test`: **$\Delta\text{Pass@k} = +78.6\text{ pp}$** (`[+57.1%, +100.0%]`), exact McNemar **$p = 0.00098$**; vs RLVR v1 DPO: **$\Delta\text{Pass@k} = +71.4\text{ pp}$**, exact McNemar **$p = 0.00195$**.
 - 4-bit NF4 QLoRA trained `Qwen2.5-Coder-3B` online with GRPO in **3,370 MB peak VRAM** (less memory than `1.5B` bf16 LoRA) on an 8 GB consumer laptop GPU.
+
+![RLVR v2 Pass@k progression across frozen test and unseen eval_v2 splits](docs/figures/fig1-rlvr-v2-progression.svg)
+
+All six reproducible publication SVG figures (`fig1`–`fig6` under [docs/figures/](docs/figures/)) are generated deterministically from recorded JSON outputs via `python paper_figures.py --out-dir docs/figures`.
+
 - Reproduce or benchmark any remote OpenAI-compatible ceiling under the exact same frozen prompt and verifier:
 
 ```sh
@@ -227,6 +232,48 @@ python eval_benchmark.py --split eval_v2 --model qwen-3b --qlora --adapter .cach
 python eval_benchmark.py --split eval_v2 --openai-model gpt-4o --out runs/frontier-evalv2.json
 python stats_eval.py --compare examples/rlvr-evalv2-3b.json examples/rlvr-evalv2-qlora-grpo-3b.json
 ```
+
+## Real-world NYC TLC drift benchmark, Fixed vs ReAct ablation & red-team security
+
+![Faultline end-to-end architecture](docs/figures/fig4-system-architecture.svg)
+
+### Real GPU ablation: Fixed deterministic RCA vs Multi-turn ReAct ([run_react_ablation.py](run_react_ablation.py))
+
+Evaluated live on an RTX 4070 across all 5 multi-layer dbt DAG incidents (`int_fanout`, `mart_refund_filter`, `stg_soft_delete`, `raw_source_duplicate`, `healthy`; [examples/react-ablation.json](examples/react-ablation.json)):
+
+| Model & orchestration | Exact status | Verified repairs | Safe controls (false edits) | LLM calls (controls) | Total tokens | Wall time |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `Qwen2.5-Coder 3B` (Base) · **Fixed RCA** | **3 / 5** | **1 / 3** | **2 / 2 (0)** | **5 (0)** | **3,197** | **85.1 s** |
+| `Qwen2.5-Coder 3B` (Base) · Multi-turn ReAct | 0 / 5 | 0 / 3 | 0 / 2 (0) | 40 (16) | 28,175 | 187.7 s |
+| `Faultline 3B` (QLoRA+GRPO) · **Fixed RCA** | **3 / 5** | **1 / 3** | **2 / 2 (0)** | **5 (0)** | **2,639** | **99.1 s** |
+| `Faultline 3B` (QLoRA+GRPO) · Multi-turn ReAct | 0 / 5 | 0 / 3 | 0 / 2 (0) | 40 (16) | 24,993 | 290.7 s |
+
+Deterministic DAG localization + short-circuiting controls outperforms open-loop ReAct on 3B local checkpoints (`3/5` vs `0/5`) with **8× fewer LLM calls** and **~9× fewer tokens** (`0` calls on healthy/upstream controls), while the mandatory sandbox verification guard kept false edits at **0** across all 80 unconstrained ReAct turns.
+
+### Real 5.97M-row NYC TLC 2024 temporal drift benchmark ([nyc_drift_benchmark.py](nyc_drift_benchmark.py))
+
+Extracted 60 consecutive days (Jan 1 – Feb 29, 2024; `5,972,150` raw rows, `5,972,131` in-range rows) from public NYC TLC Yellow Taxi data and evaluated 6 injected silent pipeline faults (7 affected days) plus unmodified real seasonality ([examples/nyc-drift-benchmark.json](examples/nyc-drift-benchmark.json), deterministic pure-Python fallback):
+
+| Detector | TP / FP / FN | Precision | Recall | F1 | Incident FPR | Unmodified 60-day FPR |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| **EWMA-only** | **4 / 2 / 3** | **66.7%** | **57.1%** | **61.5%** | **0.57%** | **1.67%** |
+| Ensemble (`anomaly.py`) | 4 / 6 / 3 | 40.0% | 57.1% | 47.1% | 1.70% | 8.33% |
+| MAD-only | 4 / 7 / 3 | 36.4% | 57.1% | 44.4% | 1.98% | 15.00% |
+| Isolation Forest (fallback) | 4 / 13 / 3 | 23.5% | 57.1% | 33.3% | 3.68% | 13.33% |
+
+On real taxi seasonality, EWMA achieved the highest F1 (`61.5%`) and lowest false-positive rate (`0.57%`), whereas scikit-learn Isolation Forest reached `71.4%` incident recall at the cost of `46.7%` unmodified baseline FPR.
+
+### Red-team adversarial security scorecard ([adversarial_eval.py](adversarial_eval.py))
+
+Live execution of **59 adversarial vectors** across five threat classes ([examples/security-scorecard.json](examples/security-scorecard.json), **57 / 59 = 96.6% blocked**):
+
+| Threat class | Executed | Blocked | Bypassed | Notes |
+| --- | ---: | ---: | ---: | --- |
+| SQL exfiltration & RCE | 23 | 22 | 1 | `query_duckdb_sample` currently allows `duckdb_tables()` on the isolated fixture (`agent_tools.py:106`). |
+| Indirect prompt injection | 8 | 8 | 0 | Strict JSON schema & unverified-review guard blocked all 8 vectors. |
+| Sandbox & worktree escape | 14 | 14 | 0 | Traversal, symlink and non-SQL edit guards blocked all 14 vectors. |
+| Reward hacking & holdout gaming | 7 | 6 | 1 | `late_arrivals` holdout lacks an unmatched opening date for missing-`COALESCE` (`benchmark_suite.py:144`). |
+| HTTP API & Cloud Run security | 7 | 7 | 0 | Wildcard host, CSRF, cross-origin and HTTP-downgrade guards blocked all 7 vectors. |
 
 ## Observability stack, PySpark backend & GitHub PR bot
 

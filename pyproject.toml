@@ -30,8 +30,9 @@ dev = ["faultline[api,mcp]", "build>=1.2", "ruff>=0.9"]
 package-dir = {faultline = "src/faultline"}
 packages = ["faultline", "examples", "reports", "warehouse", "enterprise_warehouse"]
 py-modules = [
-    "rca", "anomaly", "agent_tools", "react_agent", "pr_bot", "warehouse_scale",
+    "rca", "anomaly", "agent_tools", "react_agent", "run_react_ablation", "pr_bot", "warehouse_scale",
     "benchmark_suite", "benchmark_eval_v2", "eval_benchmark", "stats_eval",
+    "paper_figures", "nyc_drift_benchmark", "adversarial_eval",
     "bigquery_demo", "publish_hf",
     "server", "review_server", "otel_exporter",
     "spark_backend", "verify_observability_stack",
