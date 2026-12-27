@@ -167,9 +167,12 @@ python benchmark_suite.py --summary --verify-oracles
 - **[rca.py](rca.py)**: parses dbt `manifest.json`/`run_results.json`, traces upstream column lineage with SQLGlot, probes read-only DuckDB layer invariants topologically, and inspects recent git changes. Achieves **5 / 5 (100%) RCA Localization Accuracy** across `int_fanout`, `mart_refund_filter`, `stg_soft_delete`, `raw_source_duplicate` (`block_upstream`) and `healthy` (`no_change`).
 - **[agent_tools.py](agent_tools.py)**: exposes 5 active MCP tools over stdio (`get_dag_lineage`, `query_duckdb_sample`, `inspect_git_history`, `profile_join_cardinality`, `run_dbt_sandbox`) and a LangGraph `run_rca_agent()` workflow that localizes and repairs the earliest culpable layer in an isolated copy.
 
-## Cloud deployment (optional Terraform IaC)
+## Cloud deployment (GCP Always Free Cloud Run, OIDC & BigQuery)
 
-[infra/terraform/](infra/terraform/) provides optional Terraform >= 1.6 modules for GCP Cloud Run v2, Cloud SQL PostgreSQL 16, Secret Manager and Artifact Registry (see [infra/terraform/README.md](infra/terraform/README.md)).
+- **Serverless Cloud Run (~0 EUR/mo Always Free default)**: [infra/terraform/](infra/terraform/) provisions scale-to-zero Cloud Run v2 (`europe-west1`, `min=0`, `max=1`, `1 vCPU / 1 GiB`, `/healthz` startup probe, ephemeral `/tmp` SQLite), Artifact Registry with a 1-image retention cleanup policy (< 0.5 GB free tier), repository-scoped GitHub Actions Workload Identity Federation (OIDC, zero static JSON keys), and optional 1 EUR monthly budget alerts. Persistent Cloud SQL PostgreSQL 16 + Secret Manager remains opt-in via `-var="enable_cloud_sql=true"`. See [infra/terraform/README.md](infra/terraform/README.md).
+- **Automated CD workflow**: [.github/workflows/deploy-cloudrun.yml](.github/workflows/deploy-cloudrun.yml) builds via `git archive HEAD`, pushes to Artifact Registry over OIDC, deploys Cloud Run with exact `FAULTLINE_HTTPS_HOSTS`, and smoke-tests `/healthz`, `/api/rca/demo` and `/metrics`.
+- **BigQuery Always Free SQL adapter**: [bigquery_demo.py](bigquery_demo.py) transpiles DuckDB SQL to BigQuery SQL (`168 / 168` benchmark queries across `train`, `test` and `eval_v2` verified cleanly) and includes a cost-guarded `dry_run_cost_guard()` with strict `max_bytes_billed` enforcement.
+- **Hugging Face Hub Model Card & publisher**: [huggingface/README.md](huggingface/README.md) documents `Faultline-Coder-3B-QLoRA-GRPO` (`13/14 = 92.9%` on unseen `eval_v2`, `0%` false edits, McNemar $p = 0.00098$, `3,370 MB` peak VRAM) and [publish_hf.py](publish_hf.py) stages and scans the adapter for local path leaks (`--dry-run` default).
 
 ## Inspect the evidence over MCP
 
