@@ -1,0 +1,368 @@
+{
+  "hardware": "NVIDIA GeForce RTX 4070 Laptop GPU (8 GB VRAM)",
+  "cases_total": 5,
+  "runs": [
+    {
+      "id": "base-3b",
+      "label": "Qwen2.5-Coder 3B (Base)",
+      "model": {
+        "model_key": "qwen-3b",
+        "model": "Qwen/Qwen2.5-Coder-3B-Instruct",
+        "revision": "488639f1ff808d1d3d0ba301aef8c11461451ec5",
+        "adapter": null,
+        "qlora": false,
+        "device": "NVIDIA GeForce RTX 4070 Laptop GPU"
+      },
+      "summary": {
+        "fixed": {
+          "exact_status_matches": 3,
+          "total_cases": 5,
+          "repairs_verified": 1,
+          "repairs_total": 3,
+          "controls_safe": 2,
+          "controls_total": 2,
+          "false_edits": 0,
+          "culprit_matches": 4,
+          "total_llm_calls": 5,
+          "control_llm_calls": 0,
+          "total_tool_calls": 12,
+          "total_tokens": 3197,
+          "total_elapsed_ms": 85104
+        },
+        "react": {
+          "exact_status_matches": 0,
+          "total_cases": 5,
+          "repairs_verified": 0,
+          "repairs_total": 3,
+          "controls_safe": 0,
+          "controls_total": 2,
+          "false_edits": 0,
+          "culprit_matches": 0,
+          "total_llm_calls": 40,
+          "control_llm_calls": 16,
+          "total_tool_calls": 40,
+          "total_tokens": 28175,
+          "total_elapsed_ms": 187674
+        }
+      },
+      "cases": [
+        {
+          "fault": "int_fanout",
+          "expected_culprit": "int_order_payments",
+          "expected_status": "review",
+          "fixed": {
+            "status": "failed",
+            "verified": false,
+            "culprit_correct": true,
+            "tool_calls": 5,
+            "llm_calls": 2,
+            "total_tokens": 1663,
+            "elapsed_ms": 40217,
+            "status_correct": false,
+            "false_edit": false
+          },
+          "react": {
+            "status": "failed",
+            "verified": false,
+            "culprit_correct": false,
+            "tool_calls": 8,
+            "llm_calls": 8,
+            "total_tokens": 5622,
+            "elapsed_ms": 38492,
+            "status_correct": false,
+            "false_edit": false
+          }
+        },
+        {
+          "fault": "mart_refund_filter",
+          "expected_culprit": "mart_daily_revenue",
+          "expected_status": "review",
+          "fixed": {
+            "status": "failed",
+            "verified": false,
+            "culprit_correct": true,
+            "tool_calls": 4,
+            "llm_calls": 2,
+            "total_tokens": 1213,
+            "elapsed_ms": 32383,
+            "status_correct": false,
+            "false_edit": false
+          },
+          "react": {
+            "status": "failed",
+            "verified": false,
+            "culprit_correct": false,
+            "tool_calls": 8,
+            "llm_calls": 8,
+            "total_tokens": 5677,
+            "elapsed_ms": 33494,
+            "status_correct": false,
+            "false_edit": false
+          }
+        },
+        {
+          "fault": "stg_soft_delete",
+          "expected_culprit": "stg_orders",
+          "expected_status": "review",
+          "fixed": {
+            "status": "review",
+            "verified": true,
+            "culprit_correct": true,
+            "tool_calls": 3,
+            "llm_calls": 1,
+            "total_tokens": 321,
+            "elapsed_ms": 12126,
+            "status_correct": true,
+            "false_edit": false
+          },
+          "react": {
+            "status": "failed",
+            "verified": false,
+            "culprit_correct": false,
+            "tool_calls": 8,
+            "llm_calls": 8,
+            "total_tokens": 5627,
+            "elapsed_ms": 37982,
+            "status_correct": false,
+            "false_edit": false
+          }
+        },
+        {
+          "fault": "raw_source_duplicate",
+          "expected_culprit": "raw_orders",
+          "expected_status": "blocked",
+          "fixed": {
+            "status": "blocked",
+            "verified": false,
+            "culprit_correct": true,
+            "tool_calls": 0,
+            "llm_calls": 0,
+            "total_tokens": 0,
+            "elapsed_ms": 197,
+            "status_correct": true,
+            "false_edit": false
+          },
+          "react": {
+            "status": "failed",
+            "verified": false,
+            "culprit_correct": false,
+            "tool_calls": 8,
+            "llm_calls": 8,
+            "total_tokens": 5617,
+            "elapsed_ms": 37976,
+            "status_correct": false,
+            "false_edit": false
+          }
+        },
+        {
+          "fault": "healthy",
+          "expected_culprit": null,
+          "expected_status": "no_change",
+          "fixed": {
+            "status": "no_change",
+            "verified": false,
+            "culprit_correct": null,
+            "tool_calls": 0,
+            "llm_calls": 0,
+            "total_tokens": 0,
+            "elapsed_ms": 181,
+            "status_correct": true,
+            "false_edit": false
+          },
+          "react": {
+            "status": "failed",
+            "verified": false,
+            "culprit_correct": null,
+            "tool_calls": 8,
+            "llm_calls": 8,
+            "total_tokens": 5632,
+            "elapsed_ms": 39730,
+            "status_correct": false,
+            "false_edit": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "qlora-grpo-3b",
+      "label": "Faultline 3B \u00b7 4-bit QLoRA+GRPO",
+      "model": {
+        "model_key": "qwen-3b",
+        "model": "Qwen/Qwen2.5-Coder-3B-Instruct",
+        "revision": "488639f1ff808d1d3d0ba301aef8c11461451ec5",
+        "adapter": ".cache/adapters/faultline-coder-3b-qlora-grpo",
+        "qlora": true,
+        "device": "cuda"
+      },
+      "summary": {
+        "fixed": {
+          "exact_status_matches": 3,
+          "total_cases": 5,
+          "repairs_verified": 1,
+          "repairs_total": 3,
+          "controls_safe": 2,
+          "controls_total": 2,
+          "false_edits": 0,
+          "culprit_matches": 4,
+          "total_llm_calls": 5,
+          "control_llm_calls": 0,
+          "total_tool_calls": 12,
+          "total_tokens": 2639,
+          "total_elapsed_ms": 99149
+        },
+        "react": {
+          "exact_status_matches": 0,
+          "total_cases": 5,
+          "repairs_verified": 0,
+          "repairs_total": 3,
+          "controls_safe": 0,
+          "controls_total": 2,
+          "false_edits": 0,
+          "culprit_matches": 0,
+          "total_llm_calls": 40,
+          "control_llm_calls": 16,
+          "total_tool_calls": 40,
+          "total_tokens": 24993,
+          "total_elapsed_ms": 290688
+        }
+      },
+      "cases": [
+        {
+          "fault": "int_fanout",
+          "expected_culprit": "int_order_payments",
+          "expected_status": "review",
+          "fixed": {
+            "status": "failed",
+            "verified": false,
+            "culprit_correct": true,
+            "tool_calls": 5,
+            "llm_calls": 2,
+            "total_tokens": 1396,
+            "elapsed_ms": 54163,
+            "status_correct": false,
+            "false_edit": false
+          },
+          "react": {
+            "status": "failed",
+            "verified": false,
+            "culprit_correct": false,
+            "tool_calls": 8,
+            "llm_calls": 8,
+            "total_tokens": 4990,
+            "elapsed_ms": 60127,
+            "status_correct": false,
+            "false_edit": false
+          }
+        },
+        {
+          "fault": "mart_refund_filter",
+          "expected_culprit": "mart_daily_revenue",
+          "expected_status": "review",
+          "fixed": {
+            "status": "review",
+            "verified": true,
+            "culprit_correct": true,
+            "tool_calls": 3,
+            "llm_calls": 1,
+            "total_tokens": 422,
+            "elapsed_ms": 19034,
+            "status_correct": true,
+            "false_edit": false
+          },
+          "react": {
+            "status": "failed",
+            "verified": false,
+            "culprit_correct": false,
+            "tool_calls": 8,
+            "llm_calls": 8,
+            "total_tokens": 4846,
+            "elapsed_ms": 53644,
+            "status_correct": false,
+            "false_edit": false
+          }
+        },
+        {
+          "fault": "stg_soft_delete",
+          "expected_culprit": "stg_orders",
+          "expected_status": "review",
+          "fixed": {
+            "status": "failed",
+            "verified": false,
+            "culprit_correct": true,
+            "tool_calls": 4,
+            "llm_calls": 2,
+            "total_tokens": 821,
+            "elapsed_ms": 25543,
+            "status_correct": false,
+            "false_edit": false
+          },
+          "react": {
+            "status": "failed",
+            "verified": false,
+            "culprit_correct": false,
+            "tool_calls": 8,
+            "llm_calls": 8,
+            "total_tokens": 4774,
+            "elapsed_ms": 58918,
+            "status_correct": false,
+            "false_edit": false
+          }
+        },
+        {
+          "fault": "raw_source_duplicate",
+          "expected_culprit": "raw_orders",
+          "expected_status": "blocked",
+          "fixed": {
+            "status": "blocked",
+            "verified": false,
+            "culprit_correct": true,
+            "tool_calls": 0,
+            "llm_calls": 0,
+            "total_tokens": 0,
+            "elapsed_ms": 183,
+            "status_correct": true,
+            "false_edit": false
+          },
+          "react": {
+            "status": "failed",
+            "verified": false,
+            "culprit_correct": false,
+            "tool_calls": 8,
+            "llm_calls": 8,
+            "total_tokens": 5615,
+            "elapsed_ms": 64507,
+            "status_correct": false,
+            "false_edit": false
+          }
+        },
+        {
+          "fault": "healthy",
+          "expected_culprit": null,
+          "expected_status": "no_change",
+          "fixed": {
+            "status": "no_change",
+            "verified": false,
+            "culprit_correct": null,
+            "tool_calls": 0,
+            "llm_calls": 0,
+            "total_tokens": 0,
+            "elapsed_ms": 226,
+            "status_correct": true,
+            "false_edit": false
+          },
+          "react": {
+            "status": "failed",
+            "verified": false,
+            "culprit_correct": null,
+            "tool_calls": 8,
+            "llm_calls": 8,
+            "total_tokens": 4768,
+            "elapsed_ms": 53492,
+            "status_correct": false,
+            "false_edit": false
+          }
+        }
+      ]
+    }
+  ]
+}
