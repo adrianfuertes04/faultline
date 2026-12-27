@@ -1,4 +1,4 @@
-"""Local, single-process API for running bundled dbt incidents with OTel-compatible traces."""
+"""Single-process API for running bundled dbt incidents with OTel-compatible traces."""
 import asyncio
 import importlib.util
 import inspect
@@ -6,10 +6,12 @@ import json
 import logging
 import os
 import shutil
+import tempfile
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Literal
 from uuid import uuid4
 
@@ -181,14 +183,44 @@ def _format_prometheus_metrics(rows):
     return "\n".join(lines) + "\n"
 
 
+def resolve_bind_config(environ=None) -> tuple[str, int]:
+    env = os.environ if environ is None else environ
+    host = env.get("FAULTLINE_HOST") or ("0.0.0.0" if env.get("PORT") else "127.0.0.1")
+    port = int(env.get("FAULTLINE_PORT") or env.get("PORT") or "8731")
+    if not 1 <= port <= 65535:
+        raise ValueError("Port must be in the range 1..65535")
+    return host, port
+
+
+def _cloud_demo(env) -> bool:
+    return bool(env.get("K_SERVICE")) or env.get("FAULTLINE_CLOUD_DEMO") == "1"
+
+
+def resolve_database_url(url=None, environ=None) -> str:
+    env = os.environ if environ is None else environ
+    if url is not None:
+        return url
+    if env.get("FAULTLINE_DATABASE_URL"):
+        return env["FAULTLINE_DATABASE_URL"]
+    storage = Path(tempfile.gettempdir()) / "faultline" if _cloud_demo(env) else ROOT / "runs"
+    storage.mkdir(exist_ok=True)
+    return f"sqlite:///{(storage / 'history.sqlite3').as_posix()}"
+
+
+def _exact_hosts(name):
+    value = os.getenv(name, "")
+    if "*" in value:
+        raise ValueError(f"{name} must contain only exact hostnames")
+    entries = [value] if name == "FAULTLINE_HTTPS_HOST" else value.split(",")
+    return {host.strip() for host in entries if host.strip()}
+
+
 def make_app(url=None, runner=None, probe=capabilities):
+    https_hosts = _exact_hosts("FAULTLINE_HTTPS_HOST") | _exact_hosts("FAULTLINE_HTTPS_HOSTS")
+    hosts = {"localhost", "127.0.0.1"} | https_hosts | _exact_hosts("FAULTLINE_TRUSTED_HOSTS")
     active_runner = _default_runner if runner is None else runner
     runner_arity = len(inspect.signature(active_runner).parameters) if callable(active_runner) else 2
-    storage = ROOT / "runs"
-    storage.mkdir(exist_ok=True)
-    engine = create_engine(url or os.environ.get("FAULTLINE_DATABASE_URL")
-                           or f"sqlite:///{(storage / 'history.sqlite3').as_posix()}",
-                           pool_pre_ping=True)
+    engine = create_engine(resolve_database_url(url), pool_pre_ping=True)
     lock = threading.Lock()
     pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="faultline")
 
@@ -211,27 +243,15 @@ def make_app(url=None, runner=None, probe=capabilities):
             engine.dispose()
 
     app = FastAPI(title="Faultline", version="2", lifespan=lifespan, docs_url=None, redoc_url=None)
-    https_host = os.getenv("FAULTLINE_HTTPS_HOST")
-    hosts = ["localhost", "127.0.0.1"]
-    if https_host:
-        if "*" in https_host:
-            raise ValueError("FAULTLINE_HTTPS_HOST must be an exact hostname")
-        hosts.append(https_host)
-    for host in os.getenv("FAULTLINE_TRUSTED_HOSTS", "").split(","):
-        host = host.strip()
-        if "*" in host:
-            raise ValueError("FAULTLINE_TRUSTED_HOSTS must contain only exact hostnames")
-        if host:
-            hosts.append(host)
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=hosts, www_redirect=False)
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=sorted(hosts), www_redirect=False)
 
     @app.middleware("http")
     async def local_only(request: Request, call_next):
         origin = request.headers.get("origin")
         # Cloud Run terminates TLS before forwarding to the container.
         expected = str(request.base_url).rstrip("/")
-        if https_host and request.url.hostname == https_host:
-            expected = f"https://{https_host}"
+        if request.url.hostname in https_hosts:
+            expected = f"https://{request.url.hostname}"
         if origin and origin != expected:
             return Response(status_code=403)
         if request.method == "POST" and request.headers.get("x-faultline") != "local":
@@ -284,6 +304,15 @@ def make_app(url=None, runner=None, probe=capabilities):
         if row is None:
             raise HTTPException(404, "Run not found")
         return dict(row)
+
+    @app.get("/healthz")
+    def health():
+        return {
+            "status": "ok",
+            "service": os.getenv("K_SERVICE") or "faultline-local",
+            "mode": "cloud_demo" if _cloud_demo(os.environ) else "local",
+            "dbt": bool(probe().get("dbt")),
+        }
 
     @app.get("/", response_class=HTMLResponse)
     def home():
@@ -396,7 +425,17 @@ def make_app(url=None, runner=None, probe=capabilities):
     return app
 
 
+class _JsonFormatter(logging.Formatter):
+    def format(self, record):
+        return json.dumps({"severity": record.levelname, "message": super().format(record)})
+
+
 if __name__ == "__main__":
-    host = os.environ.get("FAULTLINE_HOST", "127.0.0.1")
-    port = int(os.environ.get("FAULTLINE_PORT", "8731"))
-    uvicorn.run(make_app(), host=host, port=port, proxy_headers=False)
+    host, port = resolve_bind_config()
+    log_config = uvicorn.config.LOGGING_CONFIG
+    if os.getenv("K_SERVICE") or os.getenv("FAULTLINE_JSON_LOGS") == "1":
+        handler = logging.StreamHandler()
+        handler.setFormatter(_JsonFormatter())
+        logging.basicConfig(level=logging.INFO, handlers=[handler], force=True)
+        log_config = None  # Let Uvicorn use the same JSON handler as application logs.
+    uvicorn.run(make_app(), host=host, port=port, proxy_headers=False, log_config=log_config)

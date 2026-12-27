@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from server import make_app
+from server import ROOT, make_app, resolve_bind_config, resolve_database_url
 
 HEADERS = {"X-Faultline": "local"}
 BASE = "http://127.0.0.1:8731"
@@ -27,6 +27,34 @@ def finish(client, key):
             return row
         time.sleep(.02)
     raise AssertionError("Worker did not finish")
+
+
+class RuntimeConfigTests(unittest.TestCase):
+    def test_bind_config(self):
+        self.assertEqual(resolve_bind_config({}), ("127.0.0.1", 8731))
+        self.assertEqual(resolve_bind_config({"PORT": "8080"}), ("0.0.0.0", 8080))
+        self.assertEqual(resolve_bind_config({"FAULTLINE_PORT": "9000"}), ("127.0.0.1", 9000))
+        env = {"PORT": "8080", "FAULTLINE_HOST": "localhost", "FAULTLINE_PORT": "8731"}
+        self.assertEqual(resolve_bind_config(env), ("localhost", 8731))
+        env.update(FAULTLINE_HOST="", FAULTLINE_PORT="")
+        self.assertEqual(resolve_bind_config(env), ("0.0.0.0", 8080))
+        for port in ("0", "-1", "65536", "8080.5", "invalid"):
+            with self.subTest(port=port), self.assertRaises(ValueError):
+                resolve_bind_config({"FAULTLINE_PORT": port, "PORT": "8080"})
+
+    def test_database_url(self):
+        configured = "postgresql+psycopg://postgres/faultline"
+        env = {"K_SERVICE": "faultline", "FAULTLINE_DATABASE_URL": configured}
+        self.assertEqual(resolve_database_url("sqlite://", env), "sqlite://")
+        self.assertEqual(resolve_database_url(environ=env), configured)
+        local = ROOT / "runs" / "history.sqlite3"
+        self.assertEqual(resolve_database_url(environ={}), f"sqlite:///{local.as_posix()}")
+        with tempfile.TemporaryDirectory() as tmp, patch("tempfile.gettempdir", return_value=tmp):
+            history = Path(tmp) / "faultline" / "history.sqlite3"
+            for env in ({"K_SERVICE": "faultline"}, {"FAULTLINE_CLOUD_DEMO": "1"}):
+                with self.subTest(env=env):
+                    self.assertEqual(resolve_database_url(environ=env), f"sqlite:///{history.as_posix()}")
+                    self.assertTrue(history.parent.is_dir())
 
 
 class ApiTests(unittest.TestCase):
@@ -153,6 +181,43 @@ class ApiTests(unittest.TestCase):
                 response = web.get("/api/runs", headers={"host": host, "origin": origin})
                 self.assertEqual(response.status_code, status)
             self.assertEqual(web.get("/api/runs", headers={"host": "other.run.app"}).status_code, 400)
+
+    def test_multiple_https_hosts(self):
+        primary = "faultline-123.europe-west1.run.app"
+        custom = "faultline-lab.cloud.run"
+        legacy = "legacy.run.app"
+        with patch.dict(os.environ, FAULTLINE_HTTPS_HOST=legacy,
+                        FAULTLINE_HTTPS_HOSTS=f"{primary}, {custom}, "), self.client(None) as web:
+            for host in (primary, custom, legacy):
+                other = custom if host == primary else primary
+                for origin, status in [(f"https://{host}", 200), (f"http://{host}", 403),
+                                       (f"https://{other}", 403), ("https://other.run.app", 403)]:
+                    with self.subTest(host=host, origin=origin):
+                        response = web.get("/healthz", headers={"host": host, "origin": origin})
+                        self.assertEqual(response.status_code, status)
+            self.assertEqual(web.get("/healthz", headers={"host": "other.run.app"}).status_code, 400)
+        for name in ("FAULTLINE_HTTPS_HOST", "FAULTLINE_HTTPS_HOSTS"):
+            for invalid in ("*", "*.run.app", "a*pi", f"{primary},*.cloud.run"):
+                with self.subTest(name=name, invalid=invalid), patch.dict(os.environ, {name: invalid}):
+                    with self.assertRaisesRegex(ValueError, name):
+                        make_app(self.url)
+
+    def test_healthz_without_database_access(self):
+        with self.client(None, lambda: {"dbt": False}) as web, patch("sqlalchemy.engine.Engine.connect") as connect:
+            for service, demo, mode in [("", "", "local"), ("faultline", "", "cloud_demo"),
+                                        ("", "1", "cloud_demo")]:
+                with self.subTest(service=service, demo=demo), patch.dict(
+                    os.environ, K_SERVICE=service, FAULTLINE_CLOUD_DEMO=demo
+                ):
+                    response = web.get("/healthz")
+                    self.assertEqual(response.status_code, 200)
+                    self.assertEqual(response.json(), {
+                        "status": "ok", "service": service or "faultline-local", "mode": mode, "dbt": False,
+                    })
+                    self.assertEqual(response.headers["Cache-Control"], "no-store")
+                    self.assertEqual(response.headers["X-Frame-Options"], "DENY")
+                    self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
+            connect.assert_not_called()
 
     def test_trusted_metrics_hosts(self):
         with patch.dict(os.environ, FAULTLINE_TRUSTED_HOSTS="api"), self.client(None) as web:
