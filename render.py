@@ -11,7 +11,7 @@ if __name__ == "__main__":
     source = (ROOT / "viewer.html").read_text(encoding="utf-8")
     for key, path in [("CSS", "ui/styles.css"), ("JS", "ui/viewer.js"),
                       ("RUNNER", "ui/runner.js"), ("SUITE", "ui/suite.js"),
-                      ("RCA", "ui/rca.js")]:
+                      ("RCA", "ui/rca.js"), ("SKYLINE", "ui/skyline.js")]:
         source = source.replace(f"/*{key}*/", (ROOT / path).read_text(encoding="utf-8"))
     sample = json.loads((ROOT / "examples/live-trace.json").read_text(encoding="utf-8"))
     source = source.replace("/*SAMPLE*/", json.dumps(sample, separators=(",", ":")).replace("<", "\\u003c"))

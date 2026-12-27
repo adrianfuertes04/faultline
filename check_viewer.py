@@ -14,9 +14,20 @@ def verify(page):
     assert page.locator(".case").count() == 12
     assert page.locator(".segments [aria-pressed=true]").count() == 1
     assert page.locator(".ins").count() > 0
+    assert page.locator(".skyline").is_visible()
+    assert page.locator(".split .paneTitle").all_text_contents() == ["Original", "Proposal"]
+    page.locator("[data-layout]").click()
+    assert page.locator(".source.split").count() == 0
+    assert page.locator(".ins").count() == 2
+    page.locator("[data-layout]").click()
     page.get_by_text("SQL", exact=True).click()
     assert page.locator(".ins").count() == 0
+    assert not page.locator("[data-layout]").is_visible()
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.set_viewport_size({"width": 1366, "height": 865})
+    assert page.locator(".source.plain").is_visible()
     page.get_by_text("Diff", exact=True).click()
+    assert page.locator(".split .codeLine").count() == 8
     page.keyboard.press("/")
     page.keyboard.type("refund")
     page.keyboard.press("Enter")
@@ -29,9 +40,12 @@ def verify(page):
     assert not page.locator("dialog").is_visible()
     for width in [1366, 910, 768, 390, 320]:
         page.set_viewport_size({"width":width, "height":820})
+        page.locator("#benchLink").click()
+        page.locator("#path .id", has_text="SQL-07").wait_for()
+        assert page.locator("nav").evaluate("n => n.scrollWidth <= n.clientWidth"), (width, "nav")
+        assert page.locator("[data-layout]").is_visible() == (width >= 1140)
+        assert page.locator(".source.split").count() == int(width >= 1140)
         if width <= 880:
-            page.locator("#benchLink").click()
-            page.locator("#path .id", has_text="SQL-07").wait_for()
             page.locator("#browse").click()
             page.locator(".case").first.click()
             page.locator("#rail").wait_for(state="hidden")
@@ -58,6 +72,10 @@ def verify(page):
             assert page.evaluate("document.body.scrollWidth <= innerWidth")
         page.locator("#suiteLink").click()
         page.locator("#path .id", has_text="SC-02").wait_for()
+        assert page.locator("#scenarioHost").is_visible()
+        assert page.locator("#suiteSource.split").count() == int(width >= 1140)
+        page.locator("[data-section='scaling']").click()
+        page.locator(".scalingPanel").wait_for()
         assert page.locator(".scalingPanel").is_visible(), (width, "scalingPanel")
         row_count = page.locator(".scalingTable tbody tr").count()
         assert row_count >= 2, (width, row_count)
@@ -72,6 +90,8 @@ def verify(page):
         assert page.evaluate("document.body.scrollWidth <= innerWidth"), (width, "pareto-usd")
         page.locator("[data-paxis='decode']").click()
         # RLVR v2 domain-held-out benchmark panel
+        page.locator("[data-section='training']").click()
+        page.locator(".rlvrPanel").wait_for()
         assert page.locator(".rlvrPanel").is_visible(), (width, "rlvrPanel")
         assert page.locator(".rlvrTable tbody tr").count() == 7, (width, "rlvrTable-rows")
         assert page.locator("[data-rsplit='eval_v2'][aria-pressed='true']").count() == 1, (width, "rlvr-default")
@@ -91,11 +111,14 @@ def verify(page):
         n_scenarios = page.locator("#suiteList .case").count()
         assert n_scenarios in (6, 10), (width, n_scenarios)
         assert page.locator(".suiteMeter").first.locator("span").count() == n_scenarios
-        assert page.locator(".diagBox").count() == 1
+        page.locator("[data-section='scenario']").click()
+        page.locator(".diagBox").wait_for()
         assert page.evaluate("document.body.scrollWidth <= innerWidth"), (width, "suite")
         # Clicking a scaling row switches active run cleanly.
+        page.locator("[data-section='scaling']").click()
         page.locator(".scalingTable tbody tr").first.locator("td").first.click()
-        page.locator(".scalingTable tbody tr[data-srun='0'][aria-pressed='true']").wait_for()
+        page.locator("#scenarioHost").wait_for()
+        assert page.locator(".scalingTable tbody tr[data-srun='0'][aria-pressed='true']").count() == 1
         assert page.evaluate("document.body.scrollWidth <= innerWidth"), (width, "suite-row-click")
         broken_sid = f"SC-{n_scenarios:02d}"
         for s_hash, sid in [("suite/checkout_fanout/diagnosed", "SC-01"),
@@ -104,7 +127,7 @@ def verify(page):
                             ("suite/broken_source/diagnosed", broken_sid)]:
             page.goto(url + "#" + s_hash)
             page.locator("#path .id", has_text=sid).wait_for()
-            assert page.locator(".scalingPanel").is_visible(), (width, s_hash)
+            assert page.locator("#scenarioHost").is_visible(), (width, s_hash)
             for tab in range(3):
                 page.locator("[data-stab]").nth(tab).click()
                 assert page.locator("#suiteOutput").inner_text().strip()
@@ -116,6 +139,7 @@ def verify(page):
         assert dag_box and dag_box["width"] > 0 and dag_box["height"] > 0, (width, dag_box)
         assert dag_box["width"] <= width, (width, dag_box)
         assert page.locator("#rcaDagHost [data-node]").count() == 6, (width, "rca-nodes")
+        assert (dag_box["height"] > dag_box["width"] * .8) == (width <= 680), (width, "dag-layout")
         assert page.evaluate("document.body.scrollWidth <= innerWidth"), (width, "rca-initial")
         # Click an SVG node and verify inspector updates cleanly.
         page.locator("#rcaDagHost [data-node='mart_daily_revenue']").click()
@@ -155,6 +179,13 @@ def verify(page):
         assert page.locator("[data-rtab='0'][aria-pressed='true']").count() == 1, (width, "bstab-preserves-rtab")
         page.locator("#path .id", has_text="RCA-01").wait_for()
         assert page.evaluate("document.body.scrollWidth <= innerWidth"), (width, "bstab-ablation-back-overflow")
+        page.locator("[data-report='enterprise']").click()
+        page.wait_for_url("**/enterprise")
+        page.locator("[data-bstab='enterprise'][aria-pressed='true']").wait_for()
+        assert page.locator("#benchSecHost").bounding_box()["y"] < 100
+        page.reload()
+        page.locator("[data-bstab='enterprise'][aria-pressed='true']").wait_for()
+        assert page.locator("#rcaDagHost [data-node='mart_daily_revenue'][aria-pressed='true']").count() == 1
         # Switch RCA fault cases (upstream blocked + healthy)
         for fault, expected_id in [("raw_source_duplicate", "RCA-04"), ("healthy", "RCA-05")]:
             page.goto(url + "#rca/" + fault)

@@ -25,7 +25,13 @@
   <a class="brand" href="#benchmark" aria-label="Faultline home">
     <svg viewBox="0 0 34 32" width="32" height="32" fill="currentColor" aria-hidden="true"><path d="M0 29 10 3h7L7 29zm11 0 6-16h7l-6 16zm8-20 2-6h13l-2 6z"/></svg>Faultline
   </a>
-  <nav><a href="#benchmark" id="benchLink">SQL benchmark</a><a href="#checkout" id="dbtLink">dbt incident</a><a href="#suite" id="suiteLink">Eval suite</a><a href="#rca" id="rcaLink">DAG &amp; RCA</a><a href="#runner" id="runLink">Agent runs</a></nav>
+  <nav aria-label="Workspace">
+    <a href="#benchmark" id="benchLink"><i data-icon="code"></i><span>SQL<span class="longName"> benchmark</span></span></a>
+    <a href="#checkout" id="dbtLink"><i data-icon="alert"></i><span>dbt<span class="longName"> incident</span></span></a>
+    <a href="#suite" id="suiteLink"><i data-icon="suite"></i><span>Eval<span class="longName"> suite</span></span></a>
+    <a href="#rca" id="rcaLink"><i data-icon="graph"></i><span><span class="longName">DAG &amp; </span>RCA</span></a>
+    <a href="#runner" id="runLink"><i data-icon="pulse"></i><span>Agent<span class="longName"> runs</span></span></a>
+  </nav>
   <div class="tools">
     <button id="info" aria-label="Methodology"><i data-icon="book"></i><span>Methodology</span></button>
     <a class="github" href="https://github.com/adrianfuertes04/faultline" aria-label="View on GitHub"><i data-icon="github"></i> GitHub <i data-icon="external"></i></a>
@@ -38,7 +44,7 @@
       <button id="browse"><i data-icon="list"></i>Browse</button>
       <span id="path"></span>
       <div class="actions">
-        <button id="share" title="Copy link" aria-label="Copy link"><i data-icon="link"></i></button>
+        <button id="share" title="Copy link" aria-label="Copy link"><i data-icon="link"></i><span>Copy link</span></button>
         <button id="prev" title="Previous (K)" aria-label="Previous"><i data-icon="up"></i></button>
         <button id="next" title="Next (J)" aria-label="Next"><i data-icon="down"></i></button>
       </div>
@@ -46,7 +52,7 @@
     <article id="detail"></article>
   </main>
 </div>
-<footer><span><i data-icon="chip"></i>Qwen2.5-Coder 1.5B</span><span id="dataset"></span><span class="right"><i data-icon="clock"></i><span id="runStatus">Recorded runs</span></span></footer>
+<footer><span id="modelName"><i data-icon="chip"></i>Qwen2.5-Coder 1.5B</span><span id="dataset"></span><span class="right"><i data-icon="clock"></i><span id="runStatus">Recorded runs</span></span></footer>
 <dialog id="method">
   <div class="heading"><h2>Methodology</h2><button aria-label="Close" id="close"><i data-icon="x"></i></button></div>
   <h3>SQL benchmark</h3>
@@ -72,5 +78,6 @@
 <script>/*SUITE*/</script>
 <script>/*RCA*/</script>
 <script>/*RUNNER*/</script>
+<script>/*SKYLINE*/</script>
 <script>/*JS*/</script>
 </body></html>

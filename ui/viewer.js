@@ -1,5 +1,14 @@
 const $ = id => document.getElementById(id);
 const paths = {
+  code:'m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16',
+  alert:'M10 4 2 18q-1 2 2 2h16q3 0 2-2L14 4q-2-3-4 0M12 9v4m0 3v.2',
+  suite:'M9 5h12M9 12h12M9 19h12M2 5l1 1 2-3M2 12l1 1 2-3M2 19l1 1 2-3',
+  graph:'M9 2h6v5H9zM2 17h6v5H2zm14 0h6v5h-6zM12 7v5m-7 5v-5h14v5',
+  pulse:'M2 12h5l3-9 4 18 3-9h5',
+  split:'M3 4h18v16H3zM12 4v16', unified:'M3 4h18v16H3zM3 12h18',
+  terminal:'m4 6 6 6-6 6m9 0h7',
+  layers:'m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
+  check:'m5 12 4 4L19 6',
   up:'m6 15 6-6 6 6', down:'m6 9 6 6 6-6', x:'M6 6l12 12M6 18 18 6',
   external:'M6 18 18 6M6 6h12v12', arrow:'m9 6 6 6-6 6',
   book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
@@ -24,7 +33,7 @@ document.querySelectorAll('[data-icon]').forEach(n=>n.innerHTML=icon(n.dataset.i
 const esc = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 const pad = i => String(i+1).padStart(2,'0');
 const selected = yes => ' aria-pressed="'+Boolean(yes)+'"';
-const mark = ok => '<i class="mark '+(ok?'good':'bad')+'">'+icon(ok?'pass':'fail')+'</i>';
+const mark = ok => '<i class="mark '+(ok?'good':'bad')+'">'+icon(ok?'check':'x')+'</i>';
 const verdict = (ok,text) => '<span class="verdict '+(ok?'good':'bad')+'">'+mark(ok)+esc(text || (ok?'Passed':'Failed'))+'</span>';
 const names = ['Total charges','Cash trips','Missing rider counts','Destination coverage','Origin vs destination','Refund handling','Distance interval','Tip fraction','Missing values','AND / OR precedence','Tipping share','Fare per mile'];
 const fixed = checkout.patch.split('\n').filter(l=>l.startsWith('+')&&!l.startsWith('+++')).map(l=>l.slice(1)).join('\n');
@@ -51,6 +60,8 @@ function route(){
   if($('rcaLink'))$('rcaLink').setAttribute('aria-current',rcaView?'page':'false');
   $('runStatus').textContent='Recorded runs';
   dbt=page==='checkout';
+  $('modelName').hidden=suiteView||rcaView||runnerPage;
+  document.body.classList.toggle('benchmarkPage',!dbt&&!suiteView&&!rcaView&&!runnerPage);
   if(runnerPage){
     $('benchLink').setAttribute('aria-current','false');
     $('dbtLink').setAttribute('aria-current','false');
@@ -60,13 +71,13 @@ function route(){
   if(suiteView){
     $('benchLink').setAttribute('aria-current','false');
     $('dbtLink').setAttribute('aria-current','false');
-    openSuite(id,s);
+    openSuite(id,s,a);
     return;
   }
   if(rcaView){
     $('benchLink').setAttribute('aria-current','false');
     $('dbtLink').setAttribute('aria-current','false');
-    openRca(id,s);
+    openRca(id,s,a);
     return;
   }
   if(dbt){
@@ -109,7 +120,7 @@ function move(delta){
   if(i>=0&&i<(dbt?stages:names).length)choose(i);
 }
 function sidebar(){
-  $('rail').innerHTML='<div class="heading"><h2>'+(dbt?'Checkout trace':'Test cases')+'</h2><button id="hideRail" aria-label="Close list">'+icon('x')+'</button></div>';
+  $('rail').innerHTML='<div class="heading"><h2>'+(dbt?'Checkout trace':'Test cases <small>'+names.length+'</small>')+'</h2><button id="hideRail" aria-label="Close list">'+icon('x')+'</button></div>';
   $('hideRail').onclick=()=>$('rail').classList.remove('open');
   if(dbt){
     const steps=document.createElement('div');
@@ -147,6 +158,7 @@ function sidebar(){
     if(e.key==='Escape'){$('filter').value='';filter();$('filter').blur()}
   };
   filter();
+  $('scores').innerHTML='<div class="scoreLabel">Cases solved</div>';
   runs.forEach((r,s)=>{
     const count=r.cases.filter(c=>c.solved).length;
     $('scores').insertAdjacentHTML('beforeend','<button class="score" data-score="'+s+'">'+(s?'B · Profile + rewrite':'A · Retry only')+'<small>'+count+' / 12</small></button><div class="meter '+(s===strategy?'active':'')+'">'+names.map((_,i)=>'<span class="'+(i<count?'filled':'')+'"></span>').join('')+'</div>');
@@ -183,18 +195,74 @@ function intraline(line,other){
   const parts=s=>s.split(/(\b|\s+|[(),])/).filter(Boolean);
   return diff(parts(line),parts(other)).map(([type,t])=>type==='ins'?'':type==='del'?'<mark>'+highlight(t)+'</mark>':highlight(t)).join('');
 }
+// Pair removals with additions inside each hunk. Empty cells keep both panes
+// aligned even when a long line wraps or a proposal changes the line count.
+function pairChanges(lines){
+  const rows=[];
+  let removed=[],added=[];
+  function flush(){
+    for(let i=0;i<Math.max(removed.length,added.length);i++)rows.push([removed[i],added[i]]);
+    removed=[];added=[];
+  }
+  for(const line of lines){
+    if(line[0]==='del')removed.push(line);
+    else if(line[0]==='ins')added.push(line);
+    else{flush();rows.push([line,line])}
+  }
+  flush();
+  return rows;
+}
+const wideDiff=matchMedia('(min-width: 1140px)');
+const redrawCode=new WeakMap();
+let preferSplit=true;
+wideDiff.addEventListener('change',()=>{
+  document.querySelectorAll('.source').forEach(el=>redrawCode.get(el)?.());
+});
 function source(){
   const normalize=dbt&&!mode;
   const before=format(dbt?(normalize?checkout.display[0]:checkout.source):current().broken);
   const after=format(dbt?(normalize?checkout.display[stage]:stages[stage][2]):current().attempts[attempt].sql);
-  const lines=mode?after.map((line,i)=>['',line,'',i+1]):diff(before,after);
-  $('source').className='source'+(mode?' plain':'');
-  $('source').innerHTML=lines.map(([type,line,old,n],i)=>{
-    const pair=lines[type==='del'?i+1:i-1];
-    const change=!dbt&&type&&pair&&pair[0]===(type==='del'?'ins':'del');
-    return '<div class="codeLine '+type+'"><span class="num old">'+old+'</span><span class="num">'+n+'</span><span class="sign">'+(type==='ins'?'+':type==='del'?'−':'')+'</span><code>'+(change?intraline(line,pair[1]):highlight(line))+'</code></div>';
-  }).join('');
+  renderCode($('source'),before,after,Boolean(mode),!dbt);
   document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.mode===mode)));
+}
+function renderCode(target,before,after,plain,inline=false){
+  const lines=plain?after.map((line,i)=>['',line,'',i+1]):diff(before,after);
+  const split=!plain&&wideDiff.matches&&preferSplit;
+  const pairs=pairChanges(lines);
+  function cell(row,other,right){
+    if(!row)return '<div class="spacer"></div>';
+    const [type,line,old,n]=row;
+    const numbers=split?'<span class="num">'+(right?n:old)+'</span>':
+      '<span class="num old">'+old+'</span><span class="num">'+n+'</span>';
+    const content=inline&&type&&other?intraline(line,other[1]):highlight(line);
+    return '<div class="codeLine '+type+'">'+numbers+'<span class="sign">'+
+      (type==='ins'?'+':type==='del'?'−':'')+'</span><code>'+content+'</code></div>';
+  }
+  target.className='source'+(plain?' plain':split?' split':'');
+  if(split){
+    target.innerHTML='<div class="paneTitle">Original</div><div class="paneTitle">Proposal</div>'+
+      pairs.map(([left,right])=>cell(left,right,false)+cell(right,left,true)).join('');
+  }else{
+    const mates=new Map();
+    for(const [left,right] of pairs)if(left&&right){mates.set(left,right);mates.set(right,left)}
+    target.innerHTML=lines.map(row=>cell(row,mates.get(row))).join('');
+  }
+  const editor=target.closest('.editor');
+  const layout=editor.querySelector('[data-layout]');
+  const stats=editor.querySelector('.stats');
+  if(layout){
+    const redraw=()=>renderCode(target,before,after,plain,inline);
+    redrawCode.set(target,redraw);
+    layout.hidden=plain||!wideDiff.matches;
+    layout.innerHTML=icon(split?'unified':'split');
+    layout.title=split?'Switch to unified diff':'Switch to split diff';
+    layout.setAttribute('aria-label',layout.title);
+    layout.onclick=()=>{preferSplit=!preferSplit;redraw()};
+  }
+  if(stats){
+    stats.innerHTML=plain?'':'<span class="good">+'+lines.filter(l=>l[0]==='ins').length+
+      '</span><span class="bad">−'+lines.filter(l=>l[0]==='del').length+'</span>';
+  }
 }
 
 function output(){
@@ -230,21 +298,22 @@ function detail(){
   $('dataset').textContent=dbt?'Synthetic checkout · DuckDB':'Jan–Feb 2024 · 5,972,150 trips';
   const tries=c.attempts.map((v,j)=>'<button data-try="'+j+'"'+selected(j===attempt)+'>'+mark(passed(v))+'Try '+(j+1)+'</button>');
   const controls=dbt?'<div class="values">'+[['Booked',r.booked],['Expected',r.expected_booked],['Paid',r.paid]].map(([label,n],i)=>'<div><span>'+label+' · cents</span><strong class="'+(!i?(r.booked===r.expected_booked?'good':'bad'):'')+'">'+n.toLocaleString('en-US')+'</strong></div>').join('')+'</div>':
-    '<div class="segments"><button data-strategy="0"'+selected(!strategy)+'>A · Retry only</button><button data-strategy="1"'+selected(strategy)+'>B · Profile + rewrite</button></div>';
+    '<div class="segments"><button data-strategy="0"'+selected(!strategy)+'><b>A</b>Retry only</button><button data-strategy="1"'+selected(strategy)+'><b>B</b>Profile + rewrite</button></div>';
   const labels=dbt?['dbt checks',stage?'Model output':'Source','Git patch']:['Verification','Model output','Context'];
   const meta=dbt?(stage===0?'Original model':stage===3?'Unseen inputs':stage===1?'Full model':'Payments subquery'):a.tokens+' output tokens';
   const timing=dbt?(stage===1||stage===2?checkout.attempts[stage-1].proposal.ms:0):a.ms;
   const name=dbt?'channel_revenue.sql':c.id+'.sql';
   const heading=dbt?title:names[index];
   document.title=heading+' · Faultline';
-  $('detail').innerHTML='<div class="intro"><div class="row"><h1>'+heading+'</h1>'+verdict(ok,dbt?testCount(r)+'/9 passed':ok?'Verified':'Failed')+'</div><p>'+esc(dbt?reason:c.contract)+'</p></div>'+
+  $('detail').innerHTML='<div class="intro"><div class="brief"><div class="row"><h1>'+heading+'</h1>'+verdict(ok,dbt?testCount(r)+'/9 passed':ok?'Verified':'Failed')+'</div><p>'+esc(dbt?reason:c.contract)+'</p></div></div>'+
     (dbt?controls:'<div class="strip">'+controls+'<div class="tries">'+tries.join('')+'</div></div>')+
-    '<section class="editor"><div class="panelHead"><span class="file">'+icon('file')+name+'</span><div class="mode">'+
-    (dbt&&!stage?'':'<button data-mode="0">Diff</button><button data-mode="1">SQL</button>')+
+    '<section class="editor"><div class="panelHead"><span class="file">'+icon('file')+name+'<span class="stats"></span></span><div class="mode">'+
+    (dbt&&!stage?'':'<button data-mode="0">Diff</button><button data-mode="1">SQL</button><button data-layout></button>')+
     '<button id="copy" aria-label="Copy SQL" title="Copy SQL"><i>'+icon('copy')+'</i></button></div></div>'+
     '<div id="source"></div><div class="editorFoot"><span>'+icon('bolt')+meta+'</span>'+
-    (timing?'<span>'+icon('clock')+(timing/1000).toFixed(2)+' s</span>':'')+'<span class="right">DuckDB</span></div></section>'+
-    '<div class="tabs">'+labels.map((l,i)=>'<button data-tab="'+i+'">'+l+'</button>').join('')+'</div><div id="output"></div>';
+    (timing?'<span>'+icon('clock')+(timing/1000).toFixed(2)+' s</span>':'')+'<span class="right">'+icon('db')+'DuckDB</span></div></section>'+
+    '<div class="tabs">'+labels.map((l,i)=>'<button data-tab="'+i+'">'+icon(['suite','terminal','layers'][i])+l+'</button>').join('')+'</div><div id="output"></div>';
+  if(!dbt)$('detail').querySelector('.intro').append(taxiSkyline());
   const bind=(attr,fn)=>document.querySelectorAll('[data-'+attr+']').forEach(b=>b.onclick=()=>fn(+b.dataset[attr]));
   bind('strategy',s=>choose(index,s));bind('try',t=>choose(index,strategy,t));
   bind('mode',value=>{mode=value;source()});bind('tab',value=>{tab=value;output()});
@@ -274,5 +343,5 @@ document.addEventListener('keydown',e=>{
     $('filter').focus();
   }
 });
-window.addEventListener('hashchange',()=>{route();window.scrollTo(0,0)});
+window.addEventListener('hashchange',()=>{window.scrollTo(0,0);route()});
 route();

@@ -27,6 +27,14 @@ const rcaNodeCoords = {
   mart_daily_revenue: { x: 586, y: 90 },
 };
 
+const compactDag = matchMedia('(max-width: 680px)');
+compactDag.addEventListener('change', () => {
+  if(!$('rcaDagHost')) return;
+  const item = rcaCases[rcaIndex];
+  $('rcaDagHost').innerHTML = renderRcaDagSvg(item);
+  bindRcaDagHandlers(item);
+});
+
 function chooseRca(i, nodeId){
   if(!rcaCases.length) return;
   const idx = Math.max(0, Math.min(rcaCases.length - 1, i));
@@ -36,7 +44,7 @@ function chooseRca(i, nodeId){
   else location.hash = hash;
 }
 
-function openRca(faultId, nodeId){
+function openRca(faultId, nodeId, report){
   if(!rcaCases.length){
     $('rail').innerHTML = '<div class="heading"><h2>DAG &amp; RCA</h2><button id="hideRail" aria-label="Close list">' + icon('x') + '</button></div><p>No RCA demo data bundled.</p>';
     $('hideRail').onclick = () => $('rail').classList.remove('open');
@@ -50,8 +58,11 @@ function openRca(faultId, nodeId){
   const validNode = nodeId && nodes.some(n => n.id === nodeId);
   rcaNode = validNode ? nodeId : (item.actual.culprit_node || 'mart_daily_revenue');
   rcaTab = 0;
+  const jump = ['enterprise', 'security', 'ablation', 'drift'].includes(report);
+  benchSecTab = jump ? report : 'ablation';
   renderRcaSidebar();
   renderRcaDetail();
+  if(jump)$('benchSecHost').scrollIntoView();
 }
 
 function renderRcaSidebar(){
@@ -98,7 +109,13 @@ function renderRcaDagSvg(item){
   const nodeMap = Object.fromEntries(nodes.map(n => [n.id, n]));
   const boxW = 158, boxH = 58;
 
-  const colHeaders = [
+  const vertical = compactDag.matches;
+  const coords = vertical ? {
+    raw_orders:{x:6,y:6}, raw_payments:{x:176,y:6},
+    stg_orders:{x:6,y:90}, stg_payments:{x:176,y:90},
+    int_order_payments:{x:91,y:190}, mart_daily_revenue:{x:91,y:274}
+  } : rcaNodeCoords;
+  const colHeaders = vertical ? '' : [
     ['RAW SEEDS', 16 + boxW / 2],
     ['STAGING', 206 + boxW / 2],
     ['INTERMEDIATE', 396 + boxW / 2],
@@ -108,24 +125,26 @@ function renderRcaDagSvg(item){
   ).join('');
 
   const edgesSvg = edges.map(e => {
-    const srcPos = rcaNodeCoords[e.source];
-    const dstPos = rcaNodeCoords[e.target];
+    const srcPos = coords[e.source];
+    const dstPos = coords[e.target];
     if(!srcPos || !dstPos) return '';
-    const x1 = srcPos.x + boxW;
-    const y1 = srcPos.y + boxH / 2;
-    const x2 = dstPos.x;
-    const y2 = dstPos.y + boxH / 2;
+    const x1 = srcPos.x + (vertical ? boxW / 2 : boxW);
+    const y1 = srcPos.y + (vertical ? boxH : boxH / 2);
+    const x2 = dstPos.x + (vertical ? boxW / 2 + Math.sign(srcPos.x - dstPos.x)*34 : 0);
+    const y2 = dstPos.y + (vertical ? 0 : boxH / 2);
     const mx = (x1 + x2) / 2;
+    const my = (y1 + y2) / 2;
+    const controls = vertical ? [x1,my,x2,my,x2,y2-3] : [mx,y1,mx,y2,x2-3,y2];
     const srcSt = (nodeMap[e.source] || {}).status || 'healthy';
     const dstSt = (nodeMap[e.target] || {}).status || 'healthy';
     const hot = (srcSt === 'culprit' || srcSt === 'source_corrupted' || srcSt === 'downstream_impacted') && dstSt === 'downstream_impacted';
     const stroke = hot ? (srcSt === 'source_corrupted' ? '#fa8579' : '#ff8552') : '#3e4047';
     const marker = hot ? (srcSt === 'source_corrupted' ? 'url(#rcaArrowBad)' : 'url(#rcaArrowHot)') : 'url(#rcaArrow)';
-    return '<path d="M' + x1 + ' ' + y1 + ' C ' + mx + ' ' + y1 + ', ' + mx + ' ' + y2 + ', ' + (x2 - 3) + ' ' + y2 + '" fill="none" stroke="' + stroke + '" stroke-width="' + (hot ? '2' : '1.5') + '" marker-end="' + marker + '"/>';
+    return '<path d="M' + x1 + ' ' + y1 + ' C ' + controls.join(' ') + '" fill="none" stroke="' + stroke + '" stroke-width="' + (hot ? '2' : '1.5') + '" marker-end="' + marker + '"/>';
   }).join('');
 
   const nodesSvg = nodes.map(n => {
-    const pos = rcaNodeCoords[n.id] || { x: 16, y: 44 };
+    const pos = coords[n.id] || { x: 16, y: 44 };
     const st = rcaStatusMeta[n.status] || rcaStatusMeta.healthy;
     const active = n.id === rcaNode;
     const layerInfo = (item.invariants && item.invariants.layers && item.invariants.layers[n.id]) || {};
@@ -155,7 +174,7 @@ function renderRcaDagSvg(item){
       '</div>' +
     '</div>' +
     '<div class="rcaDagWrap">' +
-      '<svg class="rcaDag" viewBox="0 0 760 220" role="img" aria-label="dbt DAG for ' + esc(item.title || item.fault) + '">' +
+      '<svg class="rcaDag" viewBox="0 0 ' + (vertical ? '340 338' : '760 220') + '" role="group" aria-label="dbt DAG for ' + esc(item.title || item.fault) + '">' +
         '<defs>' +
           '<marker id="rcaArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#4f525c"/></marker>' +
           '<marker id="rcaArrowHot" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#ff8552"/></marker>' +
@@ -275,16 +294,11 @@ function renderRcaTabContent(item){
   // Tab 2: SQL diff & before/after dbt checks
   let sqlHtml = '';
   if(item.source_sql && item.fixed_sql && item.source_sql !== item.fixed_sql){
-    const lines = diff(item.source_sql.trim().split('\n'), item.fixed_sql.trim().split('\n'));
     sqlHtml =
       '<section class="editor" style="margin-top:14px">' +
         '<div class="panelHead"><span class="file">' + icon('file') + esc(item.model_path || 'model.sql') + '</span>' +
-        '<small>Localized repair diff</small></div>' +
-        '<div class="source">' + lines.map(([type, line, old, n]) =>
-          '<div class="codeLine ' + type + '"><span class="num old">' + old + '</span><span class="num">' + n +
-          '</span><span class="sign">' + (type === 'ins' ? '+' : type === 'del' ? '−' : '') + '</span><code>' +
-          highlight(line) + '</code></div>'
-        ).join('') + '</div>' +
+        '<div class="mode"><small>Localized repair diff</small><button data-layout></button></div></div>' +
+        '<div id="rcaSource"></div>' +
       '</section>';
   }else if(item.status === 'blocked'){
     sqlHtml = '<div class="diagBox" style="margin-top:14px"><strong>Repair blocked upstream (0 SQL edits)</strong>' +
@@ -310,6 +324,7 @@ function renderRcaTabContent(item){
     : '';
 
   area.innerHTML = sqlHtml + checksHtml;
+  if($('rcaSource'))renderCode($('rcaSource'), item.source_sql.trim().split('\n'), item.fixed_sql.trim().split('\n'), false);
 }
 
 function selectRcaNode(item, nodeId){
@@ -840,6 +855,7 @@ function bindBenchSecPanel(){
       const next = b.dataset.bstab;
       if(!next || next === benchSecTab) return;
       benchSecTab = next;
+      history.replaceState(null, '', '#rca/' + rcaCases[rcaIndex].fault + '/' + rcaNode + '/' + next);
       const host = $('benchSecHost');
       if(host){
         host.innerHTML = renderBenchSecPanel();
@@ -868,19 +884,16 @@ function renderRcaDetail(){
       ? 'Healthy · 0 edits'
       : 'Culprit: ' + culprit;
 
-  const casePills = rcaCases.map((c, idx) =>
-    '<button data-rcasepill="' + idx + '"' + selected(idx === rcaIndex) + '>' + esc(c.fault) + '</button>'
-  ).join('');
-
   $('detail').innerHTML =
     '<div class="intro"><div class="row"><h1>' + esc(item.title || item.fault) + '</h1>' +
     verdict(ok, verdictText) + '</div><p>' + esc(item.summary || '') + '</p></div>' +
     '<div class="strip">' +
-      '<div class="segments suiteSegments">' + casePills + '</div>' +
       '<div class="telemetryPills">' +
         '<span>Confidence ' + Math.round((item.actual.confidence || 0) * 100) + '%</span>' +
         '<span>Action: ' + esc(rcaActionLabels[action] || action) + '</span>' +
       '</div>' +
+      '<div class="reportLinks"><button data-report="ablation">Benchmarks ' + icon('down') + '</button>' +
+        '<button data-report="enterprise">Enterprise Loop ' + icon('down') + '</button></div>' +
     '</div>' +
     '<div id="rcaDagHost">' + renderRcaDagSvg(item) + '</div>' +
     '<div class="tabs">' +
@@ -893,7 +906,11 @@ function renderRcaDetail(){
       renderBenchSecPanel() +
     '</section>';
 
-  document.querySelectorAll('[data-rcasepill]').forEach(b => b.onclick = () => chooseRca(+b.dataset.rcasepill));
+  document.querySelectorAll('[data-report]').forEach(b => b.onclick = () => {
+    const hash = '#rca/' + item.fault + '/' + rcaNode + '/' + b.dataset.report;
+    if(location.hash === hash) $('benchSecHost').scrollIntoView();
+    else location.hash = hash;
+  });
   document.querySelectorAll('[data-rtab]').forEach(b => b.onclick = () => { rcaTab = +b.dataset.rtab; renderRcaTabContent(item); });
   bindRcaDagHandlers(item);
   bindBenchSecPanel();

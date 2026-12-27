@@ -121,7 +121,10 @@ function chooseSuite(i, s = suiteStrategy){
   else location.hash = hash;
 }
 
-function openSuite(id, strat){
+let suiteSection = 'scenario';
+
+function openSuite(id, strat, section){
+  suiteSection = ['scaling', 'training'].includes(section) ? section : 'scenario';
   suiteStrategy = resolveSuiteRun(strat);
   const list = suiteRuns[suiteStrategy].scenarios;
   suiteIndex = id ? list.findIndex(item => item.scenario === id) : -1;
@@ -153,6 +156,7 @@ function renderSuiteSidebar(){
   list.forEach((item, i) => {
     const b = document.createElement('button');
     b.className = 'case caseGrid' + (suiteIndex === i ? ' selected' : '');
+    b.title = item.title;
     b.setAttribute('aria-pressed', String(suiteIndex === i));
     const marksHtml = comparePair.map(rIdx => {
       const target = suiteScenarioItem(suiteRuns[rIdx], item.scenario, i);
@@ -609,13 +613,7 @@ function renderSuiteSource(item){
   const after = proposed.trim().split('\n');
   const hasEdit = attempts.length > 0;
   const plain = !hasEdit || suiteMode === 1;
-  const lines = plain ? after.map((line, i) => ['', line, '', i + 1]) : diff(before, after);
-  $('suiteSource').className = 'source' + (plain ? ' plain' : '');
-  $('suiteSource').innerHTML = lines.map(([type, line, old, n]) =>
-    '<div class="codeLine ' + type + '"><span class="num old">' + old + '</span><span class="num">' + n +
-    '</span><span class="sign">' + (type === 'ins' ? '+' : type === 'del' ? '−' : '') + '</span><code>' +
-    highlight(line) + '</code></div>'
-  ).join('');
+  renderCode($('suiteSource'), before, after, plain);
   document.querySelectorAll('[data-smode]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.smode === suiteMode)));
 }
 
@@ -700,9 +698,16 @@ function renderSuiteDetail(){
     return '<button data-sstrat="' + idx + '"' + selected(idx === suiteStrategy) + '>' + esc(label) + '</button>';
   }).join('');
 
+  const sections = [['scenario','Scenario','code'],['scaling','Model scaling','pulse'],['training','Post-training','chip']];
+  const base = '#suite/' + item.scenario + '/' + suiteRunToken(suiteStrategy);
   $('detail').innerHTML =
-    renderScalingPanel() +
-    '<div id="rlvrHost">' + renderRlvrV2Panel() + '</div>' +
+    '<div class="sectionNav" role="navigation" aria-label="Evaluation views">' +
+    sections.map(([id,label,glyph]) => '<a href="' + base + (id === 'scenario' ? '' : '/' + id) +
+      '" data-section="' + id + '" aria-current="' + (suiteSection === id ? 'page' : 'false') + '">' +
+      icon(glyph) + label + '</a>').join('') + '</div>' +
+    '<section id="scalingHost">' + renderScalingPanel() + '</section>' +
+    '<section id="rlvrHost">' + renderRlvrV2Panel() + '</section>' +
+    '<section id="scenarioHost">' +
     '<div class="intro"><div class="row"><h1>' + esc(item.title) + '</h1>' +
     verdict(ok, suiteLabels[item.status] + (item.category === 'repair' ? '' : ' · safe control')) +
     '</div><p>' + esc(item.summary) + '</p></div>' +
@@ -716,13 +721,17 @@ function renderSuiteDetail(){
     '</div>' +
     findingsHtml +
     '<section class="editor"><div class="panelHead"><span class="file">' + icon('file') + modelFile + '</span><div class="mode">' +
-    (hasEdit ? '<button data-smode="0">Diff</button><button data-smode="1">SQL</button>' : '') +
+    (hasEdit ? '<button data-smode="0">Diff</button><button data-smode="1">SQL</button><button data-layout></button>' : '') +
     '<button id="suiteCopy" aria-label="Copy SQL" title="Copy SQL"><i>' + icon('copy') + '</i></button></div></div>' +
     '<div id="suiteSource"></div><div class="editorFoot"><span>' + icon('bolt') +
     (hasEdit ? t.attempts + (t.attempts === 1 ? ' attempt' : ' attempts') + ' · ' + t.total_tokens + ' tokens' : '0 LLM calls · 0 tokens') +
     '</span><span>' + icon('clock') + (t.duration_ms / 1000).toFixed(2) + ' s</span><span class="right">Expected: ' + esc(item.expected_status) + '</span></div></section>' +
     '<div class="tabs"><button data-stab="0">dbt checks</button><button data-stab="1">Attempts &amp; SQL</button><button data-stab="2">Git patch</button></div>' +
-    '<div id="suiteOutput"></div>';
+    '<div id="suiteOutput"></div></section>';
+
+  $('scalingHost').hidden = suiteSection !== 'scaling';
+  $('rlvrHost').hidden = suiteSection !== 'training';
+  $('scenarioHost').hidden = suiteSection !== 'scenario';
 
   document.querySelectorAll('[data-sstrat]').forEach(b => b.onclick = () => chooseSuite(suiteIndex, +b.dataset.sstrat));
   document.querySelectorAll('[data-paxis]').forEach(b => b.onclick = () => { paretoAxis = b.dataset.paxis; renderSuiteDetail(); });
