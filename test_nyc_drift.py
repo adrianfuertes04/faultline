@@ -6,7 +6,54 @@ import sys
 import unittest
 from unittest.mock import patch
 
+import anomaly
 import nyc_drift_benchmark as nyc
+
+
+class SeasonalDetectionTests(unittest.TestCase):
+    def setUp(self):
+        self.points = [
+            {"date": day, "value": 100 if i % 7 < 5 else 35}
+            for i, day in enumerate(nyc.DATES)
+        ]
+
+    def test_weekend_dips_and_weekday_spike(self):
+        self.assertEqual(anomaly.detect_anomalies(self.points, "trips", seasonal_period=7), [])
+        self.points[23]["value"] = 135
+        alerts = anomaly.detect_anomalies(self.points, "trips", seasonal_period=7)
+        self.assertEqual([a["date"] for a in alerts], [self.points[23]["date"]])
+        alert = alerts[0]
+        self.assertEqual(alert["value"], 135)
+        self.assertEqual(alert["observed"], 135)
+        self.assertEqual(alert["expected"], 100)
+        self.assertEqual(alert["seasonal_baseline"], 100)
+        self.assertEqual(alert["seasonal_residual"], 35)
+        self.assertEqual(alert["direction"], "spike")
+
+    def test_seasonal_alerts_are_prefix_invariant(self):
+        k = 23
+        self.points[2]["value"] = 101
+        self.points[9]["value"] = 106
+        self.points[k]["value"] = 135
+        cutoff = self.points[k]["date"]
+
+        def through_cutoff(points):
+            alerts = anomaly.detect_anomalies(points, "trips", seasonal_period=7)
+            return [a for a in alerts if a["date"] <= cutoff]
+
+        prefix = through_cutoff(self.points[:k + 1])
+        self.assertEqual(prefix[-1]["date"], cutoff)
+        self.assertEqual(prefix[-1]["seasonal_baseline"], 101)
+        self.assertEqual(prefix[-1]["seasonal_residual"], 34)
+        self.assertEqual(through_cutoff(self.points), prefix)
+        for i in range(k + 1, len(self.points)):
+            self.points[i]["value"] = i ** 3
+        self.assertEqual(through_cutoff(self.points), prefix)
+
+    def test_invalid_seasonal_period(self):
+        for period in (0, 1, -7, 7.0, "7", True):
+            with self.subTest(period=period), self.assertRaises(ValueError):
+                anomaly.detect_anomalies([], "trips", seasonal_period=period)
 
 
 class NYCDriftTests(unittest.TestCase):
@@ -78,6 +125,9 @@ class NYCDriftTests(unittest.TestCase):
                 self.assertFalse(set(incident["dates"]) & nyc.HOLIDAYS.keys())
 
     def test_offline_reproducibility(self):
+        self.assertEqual(self.recorded["method"]["seasonal_period"], 7)
+        for task in ("incident_days", "baseline"):
+            self.assertIn("seasonal_ensemble", self.recorded[task])
         try:
             from sklearn.ensemble import IsolationForest  # noqa: F401
         except ImportError:
@@ -99,7 +149,8 @@ class NYCDriftTests(unittest.TestCase):
 
     def test_incident_day_scores(self):
         self.assertEqual(set(self.replay["incident_days"]),
-                         {"ensemble", "ewma_only", "mad_only", "isolation_forest_only"})
+                         {"ensemble", "ewma_only", "mad_only", "isolation_forest_only",
+                          "seasonal_ensemble"})
         for name, result in self.replay["incident_days"].items():
             with self.subTest(detector=name):
                 tp, fp, fn, tn = (result[k] for k in ("tp", "fp", "fn", "tn"))

@@ -28,6 +28,8 @@
   "method": {
     "z_threshold": 3.0,
     "ewma_alpha": 0.3,
+    "seasonal_period": 7,
+    "seasonal_ensemble": "Subtract the median of all prior observations on the same weekday. The first week seeds the baseline, the next seven residuals warm up the detectors. Score through each day only. All 60 days count, including warmup.",
     "incident_days": "Six independent 60-day replays. Monitor each incident's affected KPIs throughout its replay. Any alert on those KPIs counts once per day.",
     "baseline": "All five KPIs on 60 unmodified days. Any alert counts once per day. Assume no pipeline faults, including holidays.",
     "latency": "Retrospective days to first flag within each detected incident, averaged over detected incidents only. Null when none detected.",
@@ -82,6 +84,17 @@
       "f1": 0.3333333333333333,
       "false_positive_rate": 0.036827195467422094,
       "mean_detection_latency_days": 0.25
+    },
+    "seasonal_ensemble": {
+      "tp": 5,
+      "fp": 5,
+      "fn": 2,
+      "tn": 348,
+      "precision": 0.5,
+      "recall": 0.7142857142857143,
+      "f1": 0.5882352941176471,
+      "false_positive_rate": 0.014164305949008499,
+      "mean_detection_latency_days": 0.2
     }
   },
   "baseline": {
@@ -217,6 +230,35 @@
           ]
         }
       }
+    },
+    "seasonal_ensemble": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 0,
+      "tn": 57,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "false_positive_rate": 0.05,
+      "mean_detection_latency_days": null,
+      "calendar": {
+        "holidays": {
+          "days": 3,
+          "alert_dates": []
+        },
+        "ordinary_weekdays": {
+          "days": 41,
+          "alert_dates": [
+            "2024-02-13",
+            "2024-02-14",
+            "2024-02-27"
+          ]
+        },
+        "weekends": {
+          "days": 16,
+          "alert_dates": []
+        }
+      }
     }
   },
   "incidents": [
@@ -246,6 +288,10 @@
           "2024-02-07",
           "2024-02-13",
           "2024-02-14"
+        ],
+        "seasonal_ensemble": [
+          "2024-02-07",
+          "2024-02-13"
         ]
       }
     },
@@ -267,6 +313,10 @@
           "2024-01-07",
           "2024-02-14",
           "2024-02-22"
+        ],
+        "seasonal_ensemble": [
+          "2024-02-13",
+          "2024-02-21"
         ]
       }
     },
@@ -296,6 +346,11 @@
         ],
         "isolation_forest_only": [
           "2024-01-07",
+          "2024-01-25",
+          "2024-02-13",
+          "2024-02-14"
+        ],
+        "seasonal_ensemble": [
           "2024-01-25",
           "2024-02-13",
           "2024-02-14"
@@ -330,6 +385,9 @@
         "isolation_forest_only": [
           "2024-02-22",
           "2024-02-23"
+        ],
+        "seasonal_ensemble": [
+          "2024-02-22"
         ]
       }
     },
@@ -351,6 +409,9 @@
           "2024-01-07",
           "2024-02-13",
           "2024-02-14"
+        ],
+        "seasonal_ensemble": [
+          "2024-02-13"
         ]
       }
     },
@@ -383,6 +444,9 @@
         "isolation_forest_only": [
           "2024-02-27",
           "2024-02-28"
+        ],
+        "seasonal_ensemble": [
+          "2024-02-27"
         ]
       }
     }

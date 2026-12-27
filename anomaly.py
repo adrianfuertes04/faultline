@@ -56,6 +56,8 @@ def _ewma_scores(
     values: list[float],
     alpha: float,
     z_threshold: float,
+    *,
+    warmup: int | None = None,
 ) -> tuple[list[float], list[float], list[bool]]:
     """Compute rolling EWMA expected values, residuals, and flags without self-leakage."""
     n = len(values)
@@ -64,7 +66,8 @@ def _ewma_scores(
     if not (0.0 < alpha <= 1.0):
         raise ValueError("ewma_alpha must be in (0, 1]")
 
-    warmup = min(7, max(3, n // 4))
+    if warmup is None:
+        warmup = min(7, max(3, n // 4))
     expected: list[float] = []
     residuals: list[float] = []
     flags: list[bool] = []
@@ -228,20 +231,51 @@ def detect_anomalies(
     metric_name: str,
     z_threshold: float = 3.0,
     ewma_alpha: float = 0.3,
+    seasonal_period: int | None = None,
 ) -> list[dict[str, Any]]:
     """Detect KPI anomalies via an ensemble of EWMA, Modified Z-Score (MAD), and Isolation Forest.
 
     Flags a point when >= 2 detectors agree, or when |modified_z| > 4.0.
+
+    With a seasonal period in observations, the first cycle seeds the phase
+    medians. Allow seven actual residuals for warmup, then score each new
+    residual using only the prefix ending at that observation.
     """
+    if seasonal_period is not None and (
+        not isinstance(seasonal_period, int) or isinstance(seasonal_period, bool)
+        or seasonal_period < 2
+    ):
+        raise ValueError("seasonal_period must be an integer >= 2")
     if not points:
         return []
 
     ordered = sorted(points, key=lambda p: str(p["date"]))
     dates = [str(p["date"]) for p in ordered]
-    values = [float(p["value"]) for p in ordered]
+    observed_values = [float(p["value"]) for p in ordered]
+    values = observed_values
+    if seasonal_period is not None:
+        # A phase's first observation is its own baseline. Exclude these
+        # placeholder zeros from the detectors so they don't bias the MAD.
+        baselines = [
+            statistics.median(values[i % seasonal_period:i:seasonal_period])
+            for i in range(seasonal_period, len(values))
+        ]
+        observed_values = observed_values[seasonal_period:]
+        dates = dates[seasonal_period:]
+        values = [v - b for v, b in zip(observed_values, baselines, strict=True)]
 
-    ewma_expected, ewma_residuals, ewma_flags = _ewma_scores(values, ewma_alpha, z_threshold)
-    mod_z = _modified_z_scores(values)
+    # A length-dependent warmup would change past flags when appending data.
+    warmup = 7 if seasonal_period is not None else None
+    ewma_expected, ewma_residuals, ewma_flags = _ewma_scores(
+        values, ewma_alpha, z_threshold, warmup=warmup
+    )
+    if warmup is None:
+        mod_z = _modified_z_scores(values)
+    else:
+        mod_z = [
+            _modified_z_scores(values[:i + 1])[-1] if i >= warmup else 0.0
+            for i in range(len(values))
+        ]
     z_flags = [abs(z) >= z_threshold for z in mod_z]
 
     features: list[list[float]] = []
@@ -255,7 +289,16 @@ def detect_anomalies(
             pct_change = delta_1 / max(abs(prev), 1e-9)
         features.append([val, delta_1, pct_change, ewma_residuals[i]])
 
-    iforest_flags = _isolation_forest_flags(features)
+    if seasonal_period is None:
+        iforest_flags = _isolation_forest_flags(features)
+    else:
+        # A forest vote alone cannot trigger an alert. Fit only prefixes
+        # where it could affect the result or appear in an alert's details.
+        iforest_flags = [
+            _isolation_forest_flags(features[:i + 1])[-1]
+            if ewma_flags[i] or z_flags[i] or abs(mod_z[i]) > 4.0 else False
+            for i in range(len(features))
+        ]
 
     alerts: list[dict[str, Any]] = []
     for i in range(len(values)):
@@ -269,8 +312,10 @@ def detect_anomalies(
 
         abs_z = abs(mod_z[i])
         if len(triggered) >= 2 or abs_z > 4.0:
-            observed = values[i]
+            observed = observed_values[i]
             expected = ewma_expected[i]
+            if seasonal_period is not None:
+                expected += baselines[i]
             residual = ewma_residuals[i]
             if residual < 0 or (residual == 0 and mod_z[i] < 0):
                 direction = "drop"
@@ -296,6 +341,12 @@ def detect_anomalies(
                 "direction": direction,
                 "detectors_triggered": triggered,
             })
+            if seasonal_period is not None:
+                alerts[-1].update(
+                    value=observed,
+                    seasonal_baseline=baselines[i],
+                    seasonal_residual=values[i],
+                )
 
     return alerts
 

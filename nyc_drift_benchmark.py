@@ -3,8 +3,8 @@
 Run without arguments for offline scoring. To refresh the recorded aggregates:
 python nyc_drift_benchmark.py --from-parquet --out examples/nyc-drift-benchmark.json
 
-This is retrospective detection. MAD and Isolation Forest see the full series,
-so latency is measured in flagged calendar dates, not live notification time.
+The original detectors use retrospective scoring. The seasonal ensemble
+scores only the prefix through each day. Latency counts flagged calendar days.
 """
 from __future__ import annotations
 
@@ -28,7 +28,9 @@ HOLIDAYS = {
     "2024-01-15": "Martin Luther King Jr. Day",
     "2024-02-19": "Presidents' Day",
 }
-DETECTORS = ("ensemble", "ewma_only", "mad_only", "isolation_forest_only")
+SINGLE_DETECTORS = ("ewma_only", "mad_only", "isolation_forest_only")
+DETECTORS = ("ensemble", *SINGLE_DETECTORS, "seasonal_ensemble")
+SEASONAL_PERIOD = 7
 THRESHOLD, ALPHA = 3.0, 0.3
 KPIS = {
     "trips": "count(*)",
@@ -124,6 +126,9 @@ def detect(series: list[dict], metric: str) -> dict[str, set[str]]:
     """Match anomaly.detect_anomalies features, including single-vote outliers."""
     points = [{"date": row["date"], "value": row[metric]} for row in series]
     alerts = anomaly.detect_anomalies(points, metric, THRESHOLD, ALPHA)
+    seasonal = anomaly.detect_anomalies(
+        points, metric, THRESHOLD, ALPHA, seasonal_period=SEASONAL_PERIOD
+    )
     values = [float(p["value"]) for p in points]
     _, residuals, ewma = anomaly._ewma_scores(values, ALPHA, THRESHOLD)
     mad = [abs(z) >= THRESHOLD for z in anomaly._modified_z_scores(values)]
@@ -133,8 +138,11 @@ def detect(series: list[dict], metric: str) -> dict[str, set[str]]:
         delta = value - previous
         features.append([value, delta, delta / max(abs(previous), 1e-9), residuals[i]])
     forest = anomaly._isolation_forest_flags(features)
-    flags = {"ensemble": {a["date"] for a in alerts}}
-    for name, votes in zip(DETECTORS[1:], (ewma, mad, forest), strict=True):
+    flags = {
+        "ensemble": {a["date"] for a in alerts},
+        "seasonal_ensemble": {a["date"] for a in seasonal},
+    }
+    for name, votes in zip(SINGLE_DETECTORS, (ewma, mad, forest), strict=True):
         flags[name] = {p["date"] for p, vote in zip(points, votes, strict=True) if vote}
     return flags
 
@@ -215,6 +223,11 @@ def run_benchmark(*, from_parquet: bool = False) -> dict[str, Any]:
         "isolation_forest_backend": backend,
         "method": {
             "z_threshold": THRESHOLD, "ewma_alpha": ALPHA,
+            "seasonal_period": SEASONAL_PERIOD,
+            "seasonal_ensemble": "Subtract the median of all prior observations on the same "
+                                 "weekday. The first week seeds the baseline, the next seven "
+                                 "residuals warm up the detectors. Score through each day only. "
+                                 "All 60 days count, including warmup.",
             "incident_days": "Six independent 60-day replays. Monitor each incident's affected "
                              "KPIs throughout its replay. Any alert on those KPIs counts once per day.",
             "baseline": "All five KPIs on 60 unmodified days. Any alert counts once per day. "
