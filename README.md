@@ -6,7 +6,9 @@
 
 I tested two repair strategies on 12 hand-written SQL bugs and 5,972,150 public New York taxi records. A small model solved seven cases on its first try. Feeding back failing test results alone recovered none. A second strategy that supplied a column catalog, a data profile and a fresh rewrite prompt recovered three more.
 
-[Download the offline explorer](index.html?raw=1) or [inspect the distance interval fix](https://adrianfuertes04.github.io/faultline/#benchmark/boundary/profile/2). Select A or B to compare strategies. Press J and K to move between cases or / to search. Each attempt has a shareable URL. The explorer replays recorded runs. Python runs the model and the database.
+[Inspect the distance interval fix](https://adrianfuertes04.github.io/faultline/#benchmark/boundary/profile/2) or [download the offline explorer](index.html?raw=1). Compare the original SQL with the proposal side by side on desktop or in a single diff on mobile. Select A or B to compare strategies. Press J and K to move between cases or / to search. The explorer replays recorded runs. Python runs the model and the database.
+
+Explore [model scaling](https://adrianfuertes04.github.io/faultline/#suite/late_arrivals/diagnosed/scaling), [post-training results](https://adrianfuertes04.github.io/faultline/#suite/late_arrivals/diagnosed/training) and the [enterprise repair loop](https://adrianfuertes04.github.io/faultline/#rca/int_fanout/int_order_payments/enterprise).
 
 ![Faultline trace explorer showing a verified fix for a half-open interval](trace.png)
 
