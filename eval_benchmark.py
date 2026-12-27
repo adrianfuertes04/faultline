@@ -2,6 +2,7 @@
 import argparse
 import gc
 import json
+import os
 from pathlib import Path
 import re
 import time
@@ -10,7 +11,8 @@ from benchmark_suite import (
     diagnose_scenario_duckdb, scenarios_by_split, score_trajectory,
     validate_candidate_sql, verify_candidate_duckdb,
 )
-from models import LOCAL_MODELS, estimate_reference_usd, load_local_model, model_path
+import models
+from models import LOCAL_MODELS, estimate_reference_usd, load_local_model
 
 
 SYSTEM_PROMPT = (
@@ -152,12 +154,27 @@ def _metrics(rows, model_key):
     )
 
 
+def _scenarios_for_split(split):
+    if split in ("train", "test"):
+        return scenarios_by_split(split)
+    if split == "eval_v2":
+        from benchmark_eval_v2 import get_eval_v2_scenarios
+        return get_eval_v2_scenarios()
+    raise ValueError(f"Unknown split: {split}")
+
+
 def evaluate_split(split, generate_fn, model_key, *, strategy="diagnosed", max_attempts=2):
+    return evaluate_scenarios(_scenarios_for_split(split), generate_fn, model_key, split=split,
+                              strategy=strategy, max_attempts=max_attempts)
+
+
+def evaluate_scenarios(scenarios, generate_fn, model_key, *, split="custom",
+                       strategy="diagnosed", max_attempts=2):
     if strategy not in ("baseline", "diagnosed"):
         raise ValueError(f"Unknown strategy: {strategy}")
     rows = [evaluate_scenario_agent(s, generate_fn, max_attempts=max_attempts,
                                     use_diagnosis=strategy == "diagnosed")
-            for s in scenarios_by_split(split)]
+            for s in scenarios]
     families = {}
     for row in rows:
         families.setdefault(row["family"], []).append(row)
@@ -166,31 +183,41 @@ def evaluate_split(split, generate_fn, model_key, *, strategy="diagnosed", max_a
                 per_family={k: _metrics(v, model_key) for k, v in families.items()})
 
 
-def load_model_with_adapter(model_key, adapter_path=None, *, sample=False):
-    """Match models.load_local_model's (generate, meta, cleanup) interface."""
-    if adapter_path is None and not sample:
-        return load_local_model(model_key)
-    import torch
-    from transformers import AutoModelForCausalLM, AutoTokenizer
+def _decoding_options(sample, temperature=None, top_p=None):
+    if not sample or temperature == 0:
+        return dict(do_sample=False)
+    options = dict(do_sample=True)
+    if temperature is not None:
+        options["temperature"] = temperature
+    if top_p is not None:
+        options["top_p"] = top_p
+    return options
 
-    folder = model_path(model_key)
-    device = "cuda" if torch.cuda.is_available() else "cpu"
-    tokenizer = AutoTokenizer.from_pretrained(folder, local_files_only=True)
-    model = AutoModelForCausalLM.from_pretrained(
-        folder, local_files_only=True, use_safetensors=True,
-        dtype=torch.float16 if device == "cuda" else torch.float32,
-    ).to(device)
+
+def load_model_with_adapter(model_key, adapter_path=None, *, sample=False, qlora=False,
+                            temperature=None, top_p=None):
+    """Match models.load_local_model's (generate, meta, cleanup) interface."""
+    os.environ.setdefault("USE_TF", "0")
+    os.environ.setdefault("HF_HUB_OFFLINE", "1")
+    if adapter_path is None and not sample:
+        return load_local_model(model_key, qlora=qlora)
+    model, tokenizer, device = models._load_checkpoint(model_key, qlora=qlora)
+    import torch
+
     if adapter_path is not None:
         from peft import PeftModel
         model = PeftModel.from_pretrained(model, str(adapter_path), local_files_only=True)
     model.eval()
+    default_temperature, default_top_p = temperature, top_p
 
     @torch.inference_mode()
-    def generate(messages, max_new_tokens=220):
+    def generate(messages, max_new_tokens=220, temperature=None, top_p=None):
         prompt = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
         inputs = tokenizer(prompt, return_tensors="pt").to(device)
         start = time.perf_counter()
-        output = model.generate(**inputs, max_new_tokens=max_new_tokens, do_sample=sample,
+        options = _decoding_options(sample, default_temperature if temperature is None else temperature,
+                                    default_top_p if top_p is None else top_p)
+        output = model.generate(**inputs, max_new_tokens=max_new_tokens, **options,
                                 pad_token_id=tokenizer.eos_token_id)
         count = inputs.input_ids.shape[1]
         tokens = output[0, count:]
@@ -207,21 +234,28 @@ def load_model_with_adapter(model_key, adapter_path=None, *, sample=False):
 
     spec = LOCAL_MODELS[model_key]
     return generate, dict(model=spec.repo, revision=spec.revision, model_key=model_key,
-                          adapter=str(adapter_path) if adapter_path else None, device=device), cleanup
+                          adapter=str(adapter_path) if adapter_path else None, device=device,
+                          qlora=qlora), cleanup
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--split", choices=("train", "test"), default="test")
+    parser.add_argument("--split", choices=("train", "test", "eval_v2"), default="test")
     parser.add_argument("--model", choices=LOCAL_MODELS, default="qwen-1.5b")
     parser.add_argument("--adapter", type=Path)
+    parser.add_argument("--qlora", action="store_true")
+    parser.add_argument("--openai-model")
+    parser.add_argument("--base-url")
     parser.add_argument("--strategy", choices=("baseline", "diagnosed"), default="diagnosed")
     parser.add_argument("--max-attempts", type=int, default=2)
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
-    generate, meta, cleanup = load_model_with_adapter(args.model, args.adapter)
+    if args.openai_model:
+        generate, meta, cleanup = models.load_openai_compatible(args.openai_model, base_url=args.base_url)
+    else:
+        generate, meta, cleanup = load_model_with_adapter(args.model, args.adapter, qlora=args.qlora)
     try:
-        report = evaluate_split(args.split, generate, args.model, strategy=args.strategy,
+        report = evaluate_split(args.split, generate, args.openai_model or args.model, strategy=args.strategy,
                                 max_attempts=args.max_attempts)
         report["model"] = meta
     finally:

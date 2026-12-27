@@ -112,7 +112,9 @@ class ScenarioValidatorTests(unittest.TestCase):
 
     def test_model_cost_estimation(self):
         import models
-        self.assertEqual(len(models.LOCAL_MODELS), 3)
+        self.assertEqual(len(models.LOCAL_MODELS), 4)
+        self.assertGreater(models.estimate_reference_usd("qwen-7b", 2000, 400),
+                           models.estimate_reference_usd("qwen-3b", 2000, 400))
         self.assertGreater(models.estimate_reference_usd("qwen-3b", 2000, 400),
                            models.estimate_reference_usd("qwen-0.5b", 2000, 400))
 

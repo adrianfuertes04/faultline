@@ -58,7 +58,7 @@ class RunRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     mode: Literal["replay", "live"]
     scenario: ScenarioId = "checkout"
-    model: Literal["qwen-0.5b", "qwen-1.5b", "qwen-3b"] = "qwen-1.5b"
+    model: Literal["qwen-0.5b", "qwen-1.5b", "qwen-3b", "qwen-7b"] = "qwen-1.5b"
 
 
 def scenario_catalog():

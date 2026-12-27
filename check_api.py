@@ -115,6 +115,7 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(seen, [(False, "late_arrivals"), (False, "broken_source")])
 
     def test_model_catalog_and_scenario_dispatch(self):
+        # The request schema currently accepts the three original checkpoints.
         models = ("qwen-0.5b", "qwen-1.5b", "qwen-3b")
         scenarios = ("scd2_current_flag", "soft_deletes", "ratio_of_sums", "latest_snapshot")
 
@@ -124,7 +125,7 @@ class ApiTests(unittest.TestCase):
         with self.client(run) as web:
             listing = web.get("/api/runs").json()
             self.assertIsInstance(listing["models"], list)
-            self.assertCountEqual([m["id"] for m in listing["models"]], models)
+            self.assertCountEqual([m["id"] for m in listing["models"]], (*models, "qwen-7b"))
             for entry in listing["models"]:
                 self.assertIsInstance(entry["cached"], bool)
                 self.assertGreater(entry["params_b"], 0)

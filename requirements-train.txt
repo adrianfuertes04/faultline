@@ -1,3 +1,4 @@
 -r requirements-model.txt
 peft>=0.14.0,<1
 accelerate>=1.0.0,<2
+# Optional for 4-bit NF4 QLoRA: bitsandbytes>=0.45.0,<1

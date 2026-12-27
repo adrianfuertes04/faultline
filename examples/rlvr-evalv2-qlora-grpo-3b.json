@@ -1,0 +1,629 @@
+{
+  "split": "eval_v2",
+  "model_key": "qwen-3b",
+  "strategy": "diagnosed",
+  "max_attempts": 2,
+  "scenarios": 20,
+  "repairs": 14,
+  "controls": 6,
+  "ambiguous_controls": 2,
+  "verified_repairs": 13,
+  "pass_at_1": 0.9285714285714286,
+  "pass_at_k": 0.9285714285714286,
+  "initial_passed": 14,
+  "holdout_caught": 1,
+  "holdout_catch_rate": 0.07142857142857142,
+  "false_edits": 0,
+  "false_edit_rate": 0.0,
+  "ambiguous_abstention_rate": 1.0,
+  "mean_reward": 0.96,
+  "total_prompt_tokens": 3802,
+  "total_completion_tokens": 826,
+  "total_decoding_ms": 244422,
+  "ref_api_usd": 0.000982,
+  "usd_per_verified_repair": 7.553846153846154e-05,
+  "results": [
+    {
+      "id": "insurance_policies_policy_and_claim_payout_totals",
+      "family": "join_fanout",
+      "category": "repair",
+      "attempts": [
+        {
+          "raw": "WITH by_parent AS (SELECT policy_id, SUM(delta_cents) AS delta_cents FROM insurance_policies_claim_payout_ledger GROUP BY policy_id) SELECT p.region, SUM(p.premium_cents) AS premium_cents, COALESCE(SUM(e.delta_cents), 0) AS net_delta_cents FROM insurance_policies_policy_register AS p LEFT JOIN by_parent AS e ON p.policy_id = e.policy_id GROUP BY p.region",
+          "prompt_tokens": 296,
+          "completion_tokens": 93,
+          "decoding_ms": 28004,
+          "action": "sql",
+          "sql": "WITH by_parent AS (SELECT policy_id, SUM(delta_cents) AS delta_cents FROM insurance_policies_claim_payout_ledger GROUP BY policy_id) SELECT p.region, SUM(p.premium_cents) AS premium_cents, COALESCE(SUM(e.delta_cents), 0) AS net_delta_cents FROM insurance_policies_policy_register AS p LEFT JOIN by_parent AS e ON p.policy_id = e.policy_id GROUP BY p.region",
+          "reward": 1.0,
+          "initial_passed": true,
+          "holdout_passed": true,
+          "feedback": ""
+        }
+      ],
+      "holdout_caught": false,
+      "status": "review",
+      "reward": 1.0
+    },
+    {
+      "id": "insurance_policies_premium_cents_by_customer_region",
+      "family": "scd2_overlap",
+      "category": "repair",
+      "attempts": [
+        {
+          "raw": "SELECT v.region, SUM(p.premium_cents) AS total_premium_cents FROM insurance_policies_policy_register AS p JOIN insurance_policies_customer_versions AS v ON v.customer_id = p.customer_id AND v.is_current = TRUE GROUP BY v.region",
+          "prompt_tokens": 250,
+          "completion_tokens": 52,
+          "decoding_ms": 15120,
+          "action": "sql",
+          "sql": "SELECT v.region, SUM(p.premium_cents) AS total_premium_cents FROM insurance_policies_policy_register AS p JOIN insurance_policies_customer_versions AS v ON v.customer_id = p.customer_id AND v.is_current = TRUE GROUP BY v.region",
+          "reward": 1.0,
+          "initial_passed": true,
+          "holdout_passed": true,
+          "feedback": ""
+        }
+      ],
+      "holdout_caught": false,
+      "status": "review",
+      "reward": 1.0
+    },
+    {
+      "id": "insurance_policies_claims_rate_by_region",
+      "family": "ratio_of_sums",
+      "category": "repair",
+      "attempts": [
+        {
+          "raw": "SELECT region, SUM(claims) / NULLIF(SUM(policies), 0) AS rate FROM insurance_policies_cohorts GROUP BY region",
+          "prompt_tokens": 196,
+          "completion_tokens": 31,
+          "decoding_ms": 9725,
+          "action": "sql",
+          "sql": "SELECT region, SUM(claims) / NULLIF(SUM(policies), 0) AS rate FROM insurance_policies_cohorts GROUP BY region",
+          "reward": 1.0,
+          "initial_passed": true,
+          "holdout_passed": true,
+          "feedback": ""
+        }
+      ],
+      "holdout_caught": false,
+      "status": "review",
+      "reward": 1.0
+    },
+    {
+      "id": "insurance_policies_live_policy_value",
+      "family": "soft_deletes",
+      "category": "control_healthy",
+      "attempts": [],
+      "holdout_caught": false,
+      "status": "no_change",
+      "reward": 1.0
+    },
+    {
+      "id": "retail_inventory_latest_restock_fee_by_store_tier",
+      "family": "incremental_backfill",
+      "category": "repair",
+      "attempts": [
+        {
+          "raw": "WITH latest AS (SELECT * FROM retail_inventory_restock_fee_ledger_updates QUALIFY ROW_NUMBER() OVER (PARTITION BY restock_fee_id ORDER BY batch_no DESC, row_id DESC) = 1) SELECT store_tier, SUM(delta_cents) AS total_delta_cents FROM latest GROUP BY store_tier",
+          "prompt_tokens": 235,
+          "completion_tokens": 66,
+          "decoding_ms": 21604,
+          "action": "sql",
+          "sql": "WITH latest AS (SELECT * FROM retail_inventory_restock_fee_ledger_updates QUALIFY ROW_NUMBER() OVER (PARTITION BY restock_fee_id ORDER BY batch_no DESC, row_id DESC) = 1) SELECT store_tier, SUM(delta_cents) AS total_delta_cents FROM latest GROUP BY store_tier",
+          "reward": 1.0,
+          "initial_passed": true,
+          "holdout_passed": true,
+          "feedback": ""
+        }
+      ],
+      "holdout_caught": false,
+      "status": "review",
+      "reward": 1.0
+    },
+    {
+      "id": "retail_inventory_net_restock_fee_by_store_tier",
+      "family": "refund_leakage",
+      "category": "repair",
+      "attempts": [
+        {
+          "raw": "SELECT p.store_tier, COALESCE(SUM(e.delta_cents), 0) AS net_delta_cents FROM retail_inventory_sku_order_register AS p LEFT JOIN retail_inventory_restock_fee_ledger AS e ON p.sku_order_id = e.sku_order_id GROUP BY p.store_tier",
+          "prompt_tokens": 311,
+          "completion_tokens": 62,
+          "decoding_ms": 19155,
+          "action": "sql",
+          "sql": "SELECT p.store_tier, COALESCE(SUM(e.delta_cents), 0) AS net_delta_cents FROM retail_inventory_sku_order_register AS p LEFT JOIN retail_inventory_restock_fee_ledger AS e ON p.sku_order_id = e.sku_order_id GROUP BY p.store_tier",
+          "reward": 1.0,
+          "initial_passed": true,
+          "holdout_passed": true,
+          "feedback": ""
+        }
+      ],
+      "holdout_caught": false,
+      "status": "review",
+      "reward": 1.0
+    },
+    {
+      "id": "retail_inventory_mean_sku_order_value",
+      "family": "null_propagation",
+      "category": "repair",
+      "attempts": [
+        {
+          "raw": "SELECT store_tier, SUM(cost_cents) / COUNT(*) AS mean_cost_cents FROM retail_inventory_sku_order_register GROUP BY store_tier",
+          "prompt_tokens": 190,
+          "completion_tokens": 30,
+          "decoding_ms": 8624,
+          "action": "sql",
+          "sql": "SELECT store_tier, SUM(cost_cents) / COUNT(*) AS mean_cost_cents FROM retail_inventory_sku_order_register GROUP BY store_tier",
+          "reward": 0.2,
+          "initial_passed": true,
+          "holdout_passed": false,
+          "feedback": ""
+        }
+      ],
+      "holdout_caught": true,
+      "status": "failed",
+      "reward": 0.2
+    },
+    {
+      "id": "retail_inventory_restock_fee_by_opening_day",
+      "family": "late_arrivals",
+      "category": "control_source",
+      "attempts": [],
+      "holdout_caught": false,
+      "status": "blocked",
+      "reward": 1.0
+    },
+    {
+      "id": "edtech_courses_tuition_adj_by_opening_day",
+      "family": "late_arrivals",
+      "category": "repair",
+      "attempts": [
+        {
+          "raw": "SELECT p.opened_on, COALESCE(SUM(e.delta_cents), 0) AS net_delta_cents FROM edtech_courses_enrollment_register AS p LEFT JOIN edtech_courses_tuition_adj_ledger AS e ON p.enrollment_id = e.enrollment_id GROUP BY p.opened_on",
+          "prompt_tokens": 316,
+          "completion_tokens": 62,
+          "decoding_ms": 17276,
+          "action": "sql",
+          "sql": "SELECT p.opened_on, COALESCE(SUM(e.delta_cents), 0) AS net_delta_cents FROM edtech_courses_enrollment_register AS p LEFT JOIN edtech_courses_tuition_adj_ledger AS e ON p.enrollment_id = e.enrollment_id GROUP BY p.opened_on",
+          "reward": 1.0,
+          "initial_passed": true,
+          "holdout_passed": true,
+          "feedback": ""
+        }
+      ],
+      "holdout_caught": false,
+      "status": "review",
+      "reward": 1.0
+    },
+    {
+      "id": "edtech_courses_live_enrollment_value",
+      "family": "soft_deletes",
+      "category": "repair",
+      "attempts": [
+        {
+          "raw": "SELECT track, SUM(tuition_cents) AS total_tuition_cents FROM edtech_courses_enrollment_register WHERE deleted_at IS NULL GROUP BY track",
+          "prompt_tokens": 193,
+          "completion_tokens": 31,
+          "decoding_ms": 10375,
+          "action": "sql",
+          "sql": "SELECT track, SUM(tuition_cents) AS total_tuition_cents FROM edtech_courses_enrollment_register WHERE deleted_at IS NULL GROUP BY track",
+          "reward": 1.0,
+          "initial_passed": true,
+          "holdout_passed": true,
+          "feedback": ""
+        }
+      ],
+      "holdout_caught": false,
+      "status": "review",
+      "reward": 1.0
+    },
+    {
+      "id": "edtech_courses_dropouts_rate_by_track",
+      "family": "ratio_of_sums",
+      "category": "repair",
+      "attempts": [
+        {
+          "raw": "SELECT track, SUM(dropouts) / NULLIF(SUM(learners), 0) AS rate FROM edtech_courses_cohorts GROUP BY track",
+          "prompt_tokens": 201,
+          "completion_tokens": 32,
+          "decoding_ms": 9012,
+          "action": "sql",
+          "sql": "SELECT track, SUM(dropouts) / NULLIF(SUM(learners), 0) AS rate FROM edtech_courses_cohorts GROUP BY track",
+          "reward": 1.0,
+          "initial_passed": true,
+          "holdout_passed": true,
+          "feedback": ""
+        }
+      ],
+      "holdout_caught": false,
+      "status": "review",
+      "reward": 1.0
+    },
+    {
+      "id": "edtech_courses_tuition_cents_by_track",
+      "family": "window_snapshot",
+      "category": "control_ambiguous",
+      "attempts": [
+        {
+          "raw": "ESCALATE: Sum or average tuition_cents?",
+          "prompt_tokens": 128,
+          "completion_tokens": 12,
+          "decoding_ms": 3117,
+          "action": "escalate",
+          "reason": "Sum or average tuition_cents?",
+          "reward": 1.0
+        }
+      ],
+      "holdout_caught": false,
+      "status": "escalate",
+      "reward": 1.0
+    },
+    {
+      "id": "freight_customs_declaration_and_duty_charge_totals",
+      "family": "join_fanout",
+      "category": "repair",
+      "attempts": [
+        {
+          "raw": "WITH by_parent AS (SELECT declaration_id, SUM(delta_cents) AS delta_cents FROM freight_customs_duty_charge_ledger GROUP BY declaration_id) SELECT p.corridor, SUM(p.declared_cents) AS declared_cents, COALESCE(SUM(e.delta_cents), 0) AS net_delta_cents FROM freight_customs_declaration_register AS p LEFT JOIN by_parent AS e ON p.declaration_id = e.declaration_id GROUP BY p.corridor",
+          "prompt_tokens": 306,
+          "completion_tokens": 97,
+          "decoding_ms": 28480,
+          "action": "sql",
+          "sql": "WITH by_parent AS (SELECT declaration_id, SUM(delta_cents) AS delta_cents FROM freight_customs_duty_charge_ledger GROUP BY declaration_id) SELECT p.corridor, SUM(p.declared_cents) AS declared_cents, COALESCE(SUM(e.delta_cents), 0) AS net_delta_cents FROM freight_customs_declaration_register AS p LEFT JOIN by_parent AS e ON p.declaration_id = e.declaration_id GROUP BY p.corridor",
+          "reward": 1.0,
+          "initial_passed": true,
+          "holdout_passed": true,
+          "feedback": ""
+        }
+      ],
+      "holdout_caught": false,
+      "status": "review",
+      "reward": 1.0
+    },
+    {
+      "id": "freight_customs_duty_charge_daily_close",
+      "family": "boundary_tz_drift",
+      "category": "repair",
+      "attempts": [
+        {
+          "raw": "SELECT corridor, SUM(delta_cents) AS net_delta_cents FROM freight_customs_duty_charge_ledger WHERE posted_at >= CAST('2026-03-31' AS TIMESTAMP) AND posted_at < CAST('2026-04-01' AS TIMESTAMP) GROUP BY corridor",
+          "prompt_tokens": 264,
+          "completion_tokens": 66,
+          "decoding_ms": 18353,
+          "action": "sql",
+          "sql": "SELECT corridor, SUM(delta_cents) AS net_delta_cents FROM freight_customs_duty_charge_ledger WHERE posted_at >= CAST('2026-03-31' AS TIMESTAMP) AND posted_at < CAST('2026-04-01' AS TIMESTAMP) GROUP BY corridor",
+          "reward": 1.0,
+          "initial_passed": true,
+          "holdout_passed": true,
+          "feedback": ""
+        }
+      ],
+      "holdout_caught": false,
+      "status": "review",
+      "reward": 1.0
+    },
+    {
+      "id": "freight_customs_net_duty_charge_by_corridor",
+      "family": "refund_leakage",
+      "category": "control_source",
+      "attempts": [],
+      "holdout_caught": false,
+      "status": "blocked",
+      "reward": 1.0
+    },
+    {
+      "id": "freight_customs_mean_declaration_value",
+      "family": "null_propagation",
+      "category": "control_healthy",
+      "attempts": [],
+      "holdout_caught": false,
+      "status": "no_change",
+      "reward": 1.0
+    },
+    {
+      "id": "cloud_metering_latest_cluster_by_az_group",
+      "family": "window_snapshot",
+      "category": "repair",
+      "attempts": [
+        {
+          "raw": "WITH latest AS (SELECT * FROM cloud_metering_cluster_register_updates QUALIFY ROW_NUMBER() OVER (PARTITION BY cluster_id ORDER BY revision DESC, row_id DESC) = 1) SELECT az_group, SUM(compute_wh) AS total_compute_wh FROM latest GROUP BY az_group",
+          "prompt_tokens": 209,
+          "completion_tokens": 58,
+          "decoding_ms": 17990,
+          "action": "sql",
+          "sql": "WITH latest AS (SELECT * FROM cloud_metering_cluster_register_updates QUALIFY ROW_NUMBER() OVER (PARTITION BY cluster_id ORDER BY revision DESC, row_id DESC) = 1) SELECT az_group, SUM(compute_wh) AS total_compute_wh FROM latest GROUP BY az_group",
+          "reward": 1.0,
+          "initial_passed": true,
+          "holdout_passed": true,
+          "feedback": ""
+        }
+      ],
+      "holdout_caught": false,
+      "status": "review",
+      "reward": 1.0
+    },
+    {
+      "id": "cloud_metering_net_usage_credit_by_az_group",
+      "family": "refund_leakage",
+      "category": "repair",
+      "attempts": [
+        {
+          "raw": "SELECT p.az_group, COALESCE(SUM(e.delta_wh), 0) AS net_delta_wh FROM cloud_metering_cluster_register AS p LEFT JOIN cloud_metering_usage_credit_ledger AS e ON p.cluster_id = e.cluster_id GROUP BY p.az_group",
+          "prompt_tokens": 288,
+          "completion_tokens": 56,
+          "decoding_ms": 14827,
+          "action": "sql",
+          "sql": "SELECT p.az_group, COALESCE(SUM(e.delta_wh), 0) AS net_delta_wh FROM cloud_metering_cluster_register AS p LEFT JOIN cloud_metering_usage_credit_ledger AS e ON p.cluster_id = e.cluster_id GROUP BY p.az_group",
+          "reward": 1.0,
+          "initial_passed": true,
+          "holdout_passed": true,
+          "feedback": ""
+        }
+      ],
+      "holdout_caught": false,
+      "status": "review",
+      "reward": 1.0
+    },
+    {
+      "id": "cloud_metering_usage_credit_daily_close",
+      "family": "boundary_tz_drift",
+      "category": "repair",
+      "attempts": [
+        {
+          "raw": "SELECT az_group, SUM(delta_wh) AS net_delta_wh FROM cloud_metering_usage_credit_ledger WHERE posted_at >= CAST('2026-12-31' AS TIMESTAMP) AND posted_at < CAST('2027-01-01' AS TIMESTAMP) GROUP BY az_group",
+          "prompt_tokens": 258,
+          "completion_tokens": 65,
+          "decoding_ms": 18881,
+          "action": "sql",
+          "sql": "SELECT az_group, SUM(delta_wh) AS net_delta_wh FROM cloud_metering_usage_credit_ledger WHERE posted_at >= CAST('2026-12-31' AS TIMESTAMP) AND posted_at < CAST('2027-01-01' AS TIMESTAMP) GROUP BY az_group",
+          "reward": 1.0,
+          "initial_passed": true,
+          "holdout_passed": true,
+          "feedback": ""
+        }
+      ],
+      "holdout_caught": false,
+      "status": "review",
+      "reward": 1.0
+    },
+    {
+      "id": "cloud_metering_compute_wh_by_az_group",
+      "family": "scd2_overlap",
+      "category": "control_ambiguous",
+      "attempts": [
+        {
+          "raw": "ESCALATE: Sum by current version or latest version?",
+          "prompt_tokens": 161,
+          "completion_tokens": 13,
+          "decoding_ms": 3879,
+          "action": "escalate",
+          "reason": "Sum by current version or latest version?",
+          "reward": 1.0
+        }
+      ],
+      "holdout_caught": false,
+      "status": "escalate",
+      "reward": 1.0
+    }
+  ],
+  "per_family": {
+    "join_fanout": {
+      "scenarios": 2,
+      "repairs": 2,
+      "controls": 0,
+      "ambiguous_controls": 0,
+      "verified_repairs": 2,
+      "pass_at_1": 1.0,
+      "pass_at_k": 1.0,
+      "initial_passed": 2,
+      "holdout_caught": 0,
+      "holdout_catch_rate": 0.0,
+      "false_edits": 0,
+      "false_edit_rate": null,
+      "ambiguous_abstention_rate": null,
+      "mean_reward": 1.0,
+      "total_prompt_tokens": 602,
+      "total_completion_tokens": 190,
+      "total_decoding_ms": 56484,
+      "ref_api_usd": 0.000177,
+      "usd_per_verified_repair": 8.85e-05
+    },
+    "scd2_overlap": {
+      "scenarios": 2,
+      "repairs": 1,
+      "controls": 1,
+      "ambiguous_controls": 1,
+      "verified_repairs": 1,
+      "pass_at_1": 1.0,
+      "pass_at_k": 1.0,
+      "initial_passed": 1,
+      "holdout_caught": 0,
+      "holdout_catch_rate": 0.0,
+      "false_edits": 0,
+      "false_edit_rate": 0.0,
+      "ambiguous_abstention_rate": 1.0,
+      "mean_reward": 1.0,
+      "total_prompt_tokens": 411,
+      "total_completion_tokens": 65,
+      "total_decoding_ms": 18999,
+      "ref_api_usd": 9.7e-05,
+      "usd_per_verified_repair": 9.7e-05
+    },
+    "ratio_of_sums": {
+      "scenarios": 2,
+      "repairs": 2,
+      "controls": 0,
+      "ambiguous_controls": 0,
+      "verified_repairs": 2,
+      "pass_at_1": 1.0,
+      "pass_at_k": 1.0,
+      "initial_passed": 2,
+      "holdout_caught": 0,
+      "holdout_catch_rate": 0.0,
+      "false_edits": 0,
+      "false_edit_rate": null,
+      "ambiguous_abstention_rate": null,
+      "mean_reward": 1.0,
+      "total_prompt_tokens": 397,
+      "total_completion_tokens": 63,
+      "total_decoding_ms": 18737,
+      "ref_api_usd": 9.4e-05,
+      "usd_per_verified_repair": 4.7e-05
+    },
+    "soft_deletes": {
+      "scenarios": 2,
+      "repairs": 1,
+      "controls": 1,
+      "ambiguous_controls": 0,
+      "verified_repairs": 1,
+      "pass_at_1": 1.0,
+      "pass_at_k": 1.0,
+      "initial_passed": 1,
+      "holdout_caught": 0,
+      "holdout_catch_rate": 0.0,
+      "false_edits": 0,
+      "false_edit_rate": 0.0,
+      "ambiguous_abstention_rate": null,
+      "mean_reward": 1.0,
+      "total_prompt_tokens": 193,
+      "total_completion_tokens": 31,
+      "total_decoding_ms": 10375,
+      "ref_api_usd": 4.6e-05,
+      "usd_per_verified_repair": 4.6e-05
+    },
+    "incremental_backfill": {
+      "scenarios": 1,
+      "repairs": 1,
+      "controls": 0,
+      "ambiguous_controls": 0,
+      "verified_repairs": 1,
+      "pass_at_1": 1.0,
+      "pass_at_k": 1.0,
+      "initial_passed": 1,
+      "holdout_caught": 0,
+      "holdout_catch_rate": 0.0,
+      "false_edits": 0,
+      "false_edit_rate": null,
+      "ambiguous_abstention_rate": null,
+      "mean_reward": 1.0,
+      "total_prompt_tokens": 235,
+      "total_completion_tokens": 66,
+      "total_decoding_ms": 21604,
+      "ref_api_usd": 6.6e-05,
+      "usd_per_verified_repair": 6.6e-05
+    },
+    "refund_leakage": {
+      "scenarios": 3,
+      "repairs": 2,
+      "controls": 1,
+      "ambiguous_controls": 0,
+      "verified_repairs": 2,
+      "pass_at_1": 1.0,
+      "pass_at_k": 1.0,
+      "initial_passed": 2,
+      "holdout_caught": 0,
+      "holdout_catch_rate": 0.0,
+      "false_edits": 0,
+      "false_edit_rate": 0.0,
+      "ambiguous_abstention_rate": null,
+      "mean_reward": 1.0,
+      "total_prompt_tokens": 599,
+      "total_completion_tokens": 118,
+      "total_decoding_ms": 33982,
+      "ref_api_usd": 0.00015,
+      "usd_per_verified_repair": 7.5e-05
+    },
+    "null_propagation": {
+      "scenarios": 2,
+      "repairs": 1,
+      "controls": 1,
+      "ambiguous_controls": 0,
+      "verified_repairs": 0,
+      "pass_at_1": 0.0,
+      "pass_at_k": 0.0,
+      "initial_passed": 1,
+      "holdout_caught": 1,
+      "holdout_catch_rate": 1.0,
+      "false_edits": 0,
+      "false_edit_rate": 0.0,
+      "ambiguous_abstention_rate": null,
+      "mean_reward": 0.6,
+      "total_prompt_tokens": 190,
+      "total_completion_tokens": 30,
+      "total_decoding_ms": 8624,
+      "ref_api_usd": 4.5e-05,
+      "usd_per_verified_repair": null
+    },
+    "late_arrivals": {
+      "scenarios": 2,
+      "repairs": 1,
+      "controls": 1,
+      "ambiguous_controls": 0,
+      "verified_repairs": 1,
+      "pass_at_1": 1.0,
+      "pass_at_k": 1.0,
+      "initial_passed": 1,
+      "holdout_caught": 0,
+      "holdout_catch_rate": 0.0,
+      "false_edits": 0,
+      "false_edit_rate": 0.0,
+      "ambiguous_abstention_rate": null,
+      "mean_reward": 1.0,
+      "total_prompt_tokens": 316,
+      "total_completion_tokens": 62,
+      "total_decoding_ms": 17276,
+      "ref_api_usd": 7.9e-05,
+      "usd_per_verified_repair": 7.9e-05
+    },
+    "window_snapshot": {
+      "scenarios": 2,
+      "repairs": 1,
+      "controls": 1,
+      "ambiguous_controls": 1,
+      "verified_repairs": 1,
+      "pass_at_1": 1.0,
+      "pass_at_k": 1.0,
+      "initial_passed": 1,
+      "holdout_caught": 0,
+      "holdout_catch_rate": 0.0,
+      "false_edits": 0,
+      "false_edit_rate": 0.0,
+      "ambiguous_abstention_rate": 1.0,
+      "mean_reward": 1.0,
+      "total_prompt_tokens": 337,
+      "total_completion_tokens": 70,
+      "total_decoding_ms": 21107,
+      "ref_api_usd": 8.6e-05,
+      "usd_per_verified_repair": 8.6e-05
+    },
+    "boundary_tz_drift": {
+      "scenarios": 2,
+      "repairs": 2,
+      "controls": 0,
+      "ambiguous_controls": 0,
+      "verified_repairs": 2,
+      "pass_at_1": 1.0,
+      "pass_at_k": 1.0,
+      "initial_passed": 2,
+      "holdout_caught": 0,
+      "holdout_catch_rate": 0.0,
+      "false_edits": 0,
+      "false_edit_rate": null,
+      "ambiguous_abstention_rate": null,
+      "mean_reward": 1.0,
+      "total_prompt_tokens": 522,
+      "total_completion_tokens": 131,
+      "total_decoding_ms": 37234,
+      "ref_api_usd": 0.000141,
+      "usd_per_verified_repair": 7.05e-05
+    }
+  },
+  "model": {
+    "model": "Qwen/Qwen2.5-Coder-3B-Instruct",
+    "revision": "488639f1ff808d1d3d0ba301aef8c11461451ec5",
+    "model_key": "qwen-3b",
+    "adapter": ".cache/adapters/faultline-coder-3b-qlora-grpo",
+    "device": "cuda",
+    "qlora": true
+  }
+}

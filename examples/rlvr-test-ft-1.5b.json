@@ -778,7 +778,7 @@
     "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
     "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
     "model_key": "qwen-1.5b",
-    "adapter": ".cache\\adapters\\faultline-coder-1.5b",
+    "adapter": ".cache/adapters/faultline-coder-1.5b",
     "device": "cuda"
   }
 }

@@ -1,7 +1,10 @@
 """CPU-only integration tests for the benchmark and train-only preferences."""
 from collections import Counter
+from contextlib import contextmanager, redirect_stdout
 from dataclasses import replace
 import importlib.util
+import io
+import json
 import math
 from types import SimpleNamespace
 import unittest
@@ -15,6 +18,7 @@ else:
 
 from benchmark_suite import FAMILIES, scenarios_by_split, score_trajectory
 import eval_benchmark as benchmark
+import models
 from models import estimate_reference_usd
 import rlvr_train as train
 
@@ -30,6 +34,72 @@ def scenario_for(messages, scenarios):
 
 
 class EvaluationTests(unittest.TestCase):
+    def test_unknown_split(self):
+        with self.assertRaisesRegex(ValueError, "Unknown split: unknown"):
+            benchmark._scenarios_for_split("unknown")
+
+    @unittest.skipUnless(importlib.util.find_spec("benchmark_eval_v2"), "optional eval_v2 suite")
+    def test_eval_v2_is_available_and_forbidden_for_training(self):
+        from benchmark_eval_v2 import get_eval_v2_scenarios
+
+        scenarios = benchmark._scenarios_for_split("eval_v2")
+        self.assertEqual(scenarios, get_eval_v2_scenarios())
+        self.assertTrue(scenarios)
+        inventory, forbidden = train._train_inventory()
+        self.assertTrue(train._namespace(scenarios) <= forbidden)
+        self.assertTrue(inventory.keys().isdisjoint(s.id for s in scenarios))
+        bad = dict(scenario_id=TRAIN[0].id, split="train",
+                   messages=benchmark.build_repair_messages(TRAIN[0], []),
+                   completion=scenarios[0].model_name.upper())
+        with self.assertRaisesRegex(ValueError, "Held-out identifier"):
+            train._validate_data([bad], [])
+
+    def test_openai_ceiling_uses_frozen_prompt_and_duckdb(self):
+        scenario = next(s for s in TEST if s.category == "repair")
+        generate = Mock(side_effect=[scenario.source_sql, scenario.reference_sql])
+        cleanup = Mock()
+        output = io.StringIO()
+        argv = ["eval_benchmark.py", "--openai-model", "ceiling", "--base-url", "http://localhost/v1",
+                "--split", "test", "--max-attempts", "2"]
+        with (patch("sys.argv", argv), redirect_stdout(output),
+              patch.object(benchmark, "scenarios_by_split", return_value=[scenario]),
+              patch.object(models, "load_openai_compatible",
+                           return_value=(generate, {"model": "ceiling"}, cleanup)) as loader):
+            benchmark.main()
+        loader.assert_called_once_with("ceiling", base_url="http://localhost/v1")
+        cleanup.assert_called_once_with()
+        report = json.loads(output.getvalue())
+        self.assertEqual(report["model_key"], "ceiling")
+        self.assertEqual((report["pass_at_1"], report["pass_at_k"]), (0, 1))
+        self.assertEqual(generate.call_count, 2)
+        for call in generate.call_args_list:
+            self.assertEqual(call.args[0][0], {"role": "system", "content": benchmark.SYSTEM_PROMPT})
+
+    def test_missing_bitsandbytes_fails_before_loading(self):
+        with patch.object(importlib.util, "find_spec", return_value=None):
+            with self.assertRaisesRegex(RuntimeError, "bitsandbytes"):
+                models.load_local_model(qlora=True)
+            with self.assertRaisesRegex(RuntimeError, "bitsandbytes"):
+                train.train_grpo_rlvr(qlora=True)
+
+    def test_nf4_checkpoint_configuration(self):
+        torch_stub = SimpleNamespace(cuda=SimpleNamespace(is_available=lambda: False),
+                                     float16="fp16", float32="fp32")
+        transformers = SimpleNamespace(AutoModelForCausalLM=Mock(), AutoTokenizer=Mock(),
+                                       BitsAndBytesConfig=Mock())
+        with (patch.dict("sys.modules", torch=torch_stub, transformers=transformers),
+              patch.object(importlib.util, "find_spec", return_value=object()),
+              patch.object(models, "is_model_cached", return_value=True)):
+            model, _, _ = models._load_checkpoint("qwen-7b", qlora=True)
+        transformers.BitsAndBytesConfig.assert_called_once_with(
+            load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_compute_dtype="fp16",
+            bnb_4bit_use_double_quant=True,
+        )
+        options = transformers.AutoModelForCausalLM.from_pretrained.call_args.kwargs
+        self.assertEqual(options["device_map"], {"": "cpu"})
+        self.assertIs(options["quantization_config"], transformers.BitsAndBytesConfig.return_value)
+        model.to.assert_not_called()
+
     def test_prompt_is_public_only(self):
         for s in TRAIN + TEST:
             public = benchmark.build_repair_messages(s, ["observed"])
@@ -185,6 +255,33 @@ class CollectionTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     train.collect_rlvr_data(Mock(side_effect=AssertionError))
 
+    def test_temperature_cycle_and_diverse_cap(self):
+        scenario = next(s for s in TRAIN if s.family == "join_fanout" and s.category == "repair")
+        seen = []
+
+        def generate(messages, *, temperature):
+            seen.append(temperature)
+            return f"ESCALATE: question {len(seen)}"
+
+        with patch.object(train, "_train_inventory", return_value=({scenario.id: scenario}, set())):
+            _, pairs = train.collect_rlvr_data(generate, temperatures=(0.2, 0.6, 0.9),
+                                               samples_per_scenario=5, max_pairs_per_scenario=3)
+            self.assertEqual(seen, [0.2, 0.6, 0.9, 0.2, 0.6])
+            self.assertEqual(len(pairs), 3)
+            self.assertEqual({p["rejected_reward"] for p in pairs[:2]}, {-0.5, 0.2})
+            self.assertEqual(pairs[2]["rejected"], train.validate_candidate_sql(scenario, scenario.source_sql))
+            _, legacy = train.collect_rlvr_data(lambda messages: scenario.reference_sql,
+                                                temperatures=(0.4,), max_pairs_per_scenario=1)
+            self.assertEqual(len(legacy), 1)
+
+    def test_group_advantages(self):
+        for rewards in ([], [1.0], [0.2] * 4, [0.0, 1e-8]):
+            self.assertEqual(train.compute_group_advantages(rewards), [0.0] * len(rewards))
+        values = train.compute_group_advantages([-1.0, 0.0, 1.0])
+        self.assertAlmostEqual(sum(values), 0)
+        self.assertAlmostEqual(values[2], 1 / (math.sqrt(2 / 3) + 1e-6))
+        self.assertEqual(values[0], -values[2])
+
     def test_reload_guard_precedes_training(self):
         for change in (dict(split="test"), dict(scenario_id=TEST[0].id),
                        dict(messages=benchmark.build_repair_messages(TEST[0], [])),
@@ -199,6 +296,133 @@ class CollectionTests(unittest.TestCase):
 
 @unittest.skipUnless(HAS_TORCH, "install requirements-model.txt")
 class LossTests(unittest.TestCase):
+    def test_decoding_overrides_and_greedy_fallback(self):
+        class Inputs(dict):
+            input_ids = torch.tensor([[1, 2]])
+
+            def to(self, device):
+                return self
+
+        model = Mock()
+        model.generate.return_value = torch.tensor([[1, 2, 3]])
+        tokenizer = Mock(return_value=Inputs(), eos_token_id=3)
+        with patch.object(models, "_load_checkpoint", return_value=(model, tokenizer, "cpu")):
+            generate, meta, cleanup = benchmark.load_model_with_adapter(
+                MODEL, sample=True, qlora=True, temperature=0.6, top_p=0.8,
+            )
+        self.addCleanup(cleanup)
+        self.assertTrue(meta["qlora"])
+        for overrides, expected in (({}, (0.6, 0.8)), (dict(temperature=0.3, top_p=0.7), (0.3, 0.7))):
+            generate([], **overrides)
+            opts = model.generate.call_args.kwargs
+            self.assertTrue(opts["do_sample"])
+            self.assertEqual((opts["temperature"], opts["top_p"]), expected)
+        generate([], temperature=0)
+        opts = model.generate.call_args.kwargs
+        self.assertFalse(opts["do_sample"])
+        self.assertNotIn("temperature", opts)
+        self.assertNotIn("top_p", opts)
+        self.assertEqual(benchmark._decoding_options(False, 0.6, 0.9), {"do_sample": False})
+
+    def test_online_grpo_guidance_skip_and_epoch_flush(self):
+        scenario = next(s for s in TRAIN if s.category == "repair")
+
+        class TinyPolicy(torch.nn.Module):
+            device = "cpu"
+
+            def __init__(self):
+                super().__init__()
+                self.config = SimpleNamespace(use_cache=False)
+                self.weight = torch.nn.Parameter(torch.tensor(0.0))
+                self.temps = []
+                self.reference = False
+                self.passes = []
+
+            @contextmanager
+            def disable_adapter(self):
+                self.reference = True
+                try:
+                    yield
+                finally:
+                    self.reference = False
+
+            def generate(self, input_ids, temperature, **kwargs):
+                assert not self.training and self.config.use_cache and not torch.is_grad_enabled()
+                self.temps.append(temperature)
+                token = 1 if len(self.temps) <= 2 else 2
+                return torch.tensor([[0, token, 3]])
+
+            def forward(self, input_ids, logits_to_keep):
+                assert not self.config.use_cache
+                self.passes.append((self.reference, torch.is_grad_enabled(), input_ids.tolist()[0]))
+                scale = 0 if self.reference else self.weight
+                logits = torch.tensor([0., -1., 1., 0.]) * scale
+                return SimpleNamespace(logits=logits.expand(1, len(logits_to_keep), 4))
+
+        model = TinyPolicy()
+        tokenizer = Mock(eos_token_id=3)
+        tokenizer.apply_chat_template.return_value = "prompt"
+        tokenizer.encode.side_effect = lambda text, **kw: [0] if text == "prompt" else [2]
+        tokenizer.decode.side_effect = lambda ids, **kw: (scenario.reference_sql if ids[0] == 2
+                                                           else "ESCALATE: uncertain")
+        with (patch.object(train, "_train_inventory", return_value=({scenario.id: scenario}, set())),
+              patch.object(train, "_load_policy", return_value=(model, tokenizer, [model.weight])),
+              patch.object(train, "_save_training", side_effect=lambda *a, **kw: kw),
+              patch.object(train, "_score_action", wraps=train._score_action) as score):
+            report = train.train_grpo_rlvr(sft_epochs=0, grpo_epochs=2, group_size=2,
+                                           grad_accum=4, temperatures=(0.2, 0.8))
+        self.assertEqual(score.call_count, 5)  # verified target plus every rollout
+        self.assertEqual(model.temps, [0.2, 0.8] * 2)
+        self.assertEqual(model.passes, [(ref, grad, [0, tok, 3]) for ref, grad in
+                                       [(False, False), (True, False), (False, True)] for tok in (1, 2)])
+        self.assertEqual(report["grpo_mean_rewards"], [-0.5, 1.0])
+        self.assertEqual(report["grpo_verified_rates"], [0., 1.])
+        self.assertEqual(report["grpo_optimizer_steps"], 1)
+        self.assertGreater(model.weight.item(), 0)
+        self.assertTrue(model.training and not model.config.use_cache)
+
+    def test_cosine_accumulation_with_partial_batch(self):
+        import random
+
+        weight = torch.nn.Parameter(torch.tensor(0.0))
+        with patch.object(train, "_step", wraps=train._step) as step:
+            losses = train._fit([1., 2., 3.], lambda y: (weight - y) ** 2, [weight],
+                                random.Random(42), 2, 0.01, 2, True)
+        self.assertEqual(len(losses), 6)
+        self.assertEqual(step.call_count, 4)
+        self.assertGreater(weight.item(), 0)
+
+    def test_kl_k3_and_pull_towards_reference(self):
+        policy = torch.tensor([-1., -3.], requires_grad=True)
+        ref = torch.tensor([-2., -2.])
+        self.assertTrue((train.compute_kl_k3(policy, policy) == 0).all())
+        self.assertTrue((train.compute_kl_k3(policy, ref) > 0).all())
+        loss = train.compute_grpo_loss(policy, policy.detach(), ref, 0.)
+        loss.backward()
+        self.assertTrue((policy.grad * (policy.detach() - ref) > 0).all())
+        self.assertTrue(torch.isfinite(policy.grad).all())
+
+    def test_grpo_clipping_and_gradient_direction(self):
+        for advantage in (-1., 1.):
+            policy = torch.tensor([-2., -2., -2.], requires_grad=True)
+            old = policy.detach() - torch.tensor([0., advantage * 0.5, -advantage * 0.5])
+            loss = train.compute_grpo_loss(policy, old, old, advantage, kl_beta=0)
+            self.assertEqual(loss.ndim, 0)
+            loss.backward()
+            self.assertTrue(torch.isfinite(policy.grad).all())
+            self.assertLess(policy.grad[0].item() * advantage, 0)
+            self.assertEqual(policy.grad[1].item(), 0)
+            self.assertLess(policy.grad[2].item() * advantage, 0)
+
+    def test_dpo_chosen_nll_anchor(self):
+        chosen = torch.tensor(-2., requires_grad=True)
+        zero = torch.tensor(0.)
+        original = train.compute_dpo_loss(chosen, zero, zero, zero)
+        anchored = train.compute_dpo_loss(chosen, zero, zero, zero, sft_chosen_nll=-chosen, sft_weight=0.3)
+        self.assertAlmostEqual((anchored - original).item(), 0.6, places=6)
+        (anchored - original).backward()
+        self.assertAlmostEqual(chosen.grad.item(), -0.3)
+
     def test_dpo_margin_and_gradients(self):
         chosen = torch.tensor([2., 4.], requires_grad=True)
         rejected = torch.tensor([-1., -2.], requires_grad=True)
@@ -225,6 +449,12 @@ class LossTests(unittest.TestCase):
             return SimpleNamespace(logits=logits[:, logits_to_keep])
 
         logp = train._completion_logp(model, (ids, labels))
+        token_logps = train._completion_token_logps(model, (ids, labels))
+        self.assertEqual(token_logps.shape, (2,))
+        normalized = train._completion_logp(model, (ids, labels), normalize=True)
+        self.assertAlmostEqual(normalized.item(), -math.log(5), places=6)
+        self.assertTrue(torch.equal(normalized, token_logps.mean()))
+        self.assertTrue(torch.equal(logp, token_logps.sum()))
         self.assertAlmostEqual(logp.item(), -2 * math.log(5), places=6)
         logp.backward()
         self.assertTrue((logits.grad[0, :2] == 0).all())

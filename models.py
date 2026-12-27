@@ -1,6 +1,7 @@
 """Pluggable model registry for local Qwen checkpoints and OpenAI-compatible endpoints."""
 from dataclasses import dataclass
 import gc
+import importlib.util
 import os
 from pathlib import Path
 import re
@@ -64,6 +65,20 @@ LOCAL_MODELS: dict[str, ModelSpec] = {
         ref_usd_per_1m_in=0.18,
         ref_usd_per_1m_out=0.36,
     ),
+    "qwen-7b": ModelSpec(
+        id="qwen-7b",
+        label="Qwen2.5-Coder 7B",
+        repo="Qwen/Qwen2.5-Coder-7B-Instruct",
+        revision="c03e6d358207e414f1eca0bb1891e29f1db0e242",
+        params_b=7.62,
+        cache_dir="models/qwen-7b",
+        files=("config.json", "generation_config.json", "merges.txt",
+               "model-00001-of-00004.safetensors", "model-00002-of-00004.safetensors",
+               "model-00003-of-00004.safetensors", "model-00004-of-00004.safetensors",
+               "model.safetensors.index.json", "tokenizer.json", "tokenizer_config.json", "vocab.json"),
+        ref_usd_per_1m_in=0.30,
+        ref_usd_per_1m_out=0.60,
+    ),
 }
 
 
@@ -107,30 +122,54 @@ def _extract_sql(raw: str) -> str:
     return (match.group(1) if match else raw).strip().rstrip(";")
 
 
-def load_local_model(model_key: str = "qwen-1.5b"):
-    """Load a pinned local HuggingFace checkpoint and return (generate, meta, cleanup)."""
-    os.environ["USE_TF"] = "0"
-    os.environ["HF_HUB_OFFLINE"] = "1"
+def _check_qlora(qlora):
+    if qlora and importlib.util.find_spec("bitsandbytes") is None:
+        raise RuntimeError("Install bitsandbytes>=0.45.0,<1 to enable --qlora")
+
+
+def _load_checkpoint(model_key, *, qlora=False, training=False):
+    """Share local-only placement and quantization across inference and training."""
+    os.environ.setdefault("USE_TF", "0")
+    os.environ.setdefault("HF_HUB_OFFLINE", "1")
+    _check_qlora(qlora)
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
-    spec = LOCAL_MODELS[model_key]
     folder = model_path(model_key)
     if not is_model_cached(model_key):
         raise RuntimeError(f"Model '{model_key}' is not cached in {folder}. Run: python fetch.py --models {model_key}")
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
+    dtype = torch.float16 if device == "cuda" else torch.float32
+    options = dict(local_files_only=True, use_safetensors=True, low_cpu_mem_usage=True)
+    if training or qlora:
+        dtype = torch.bfloat16 if device == "cuda" and torch.cuda.is_bf16_supported() else torch.float16
+        options["device_map"] = {"": 0 if device == "cuda" else "cpu"}
+    if qlora:
+        from transformers import BitsAndBytesConfig
+        options["quantization_config"] = BitsAndBytesConfig(
+            load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_compute_dtype=dtype,
+            bnb_4bit_use_double_quant=True,
+        )
     tokenizer = AutoTokenizer.from_pretrained(folder, local_files_only=True)
-    model = AutoModelForCausalLM.from_pretrained(
-        folder,
-        local_files_only=True,
-        use_safetensors=True,
-        low_cpu_mem_usage=True,
-        dtype=torch.float16 if device == "cuda" else torch.float32,
-    ).to(device).eval()
+    model = AutoModelForCausalLM.from_pretrained(folder, dtype=dtype, **options)
+    if "device_map" not in options:
+        model = model.to(device)
+    return model, tokenizer, device
+
+
+def load_local_model(model_key: str = "qwen-1.5b", *, qlora: bool = False):
+    """Load a pinned local HuggingFace checkpoint and return (generate, meta, cleanup)."""
+    os.environ.setdefault("USE_TF", "0")
+    os.environ.setdefault("HF_HUB_OFFLINE", "1")
+    model, tokenizer, device = _load_checkpoint(model_key, qlora=qlora)
+    import torch
+
+    spec = LOCAL_MODELS[model_key]
+    model.eval()
 
     @torch.inference_mode()
-    def generate(messages, max_new_tokens: int = 220):
+    def generate(messages, max_new_tokens: int = 220, temperature=None, top_p=None):
         prompt = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
         inputs = tokenizer(prompt, return_tensors="pt").to(device)
         start = time.perf_counter()
@@ -158,6 +197,7 @@ def load_local_model(model_key: str = "qwen-1.5b"):
         "revision": spec.revision,
         "device": torch.cuda.get_device_name() if device == "cuda" else "CPU",
         "torch": str(torch.__version__),
+        "qlora": qlora,
     }
 
     def cleanup():

@@ -1,0 +1,613 @@
+{
+  "split": "eval_v2",
+  "model_key": "qwen-1.5b",
+  "strategy": "diagnosed",
+  "max_attempts": 2,
+  "scenarios": 20,
+  "repairs": 14,
+  "controls": 6,
+  "ambiguous_controls": 2,
+  "verified_repairs": 0,
+  "pass_at_1": 0.0,
+  "pass_at_k": 0.0,
+  "initial_passed": 0,
+  "holdout_caught": 0,
+  "holdout_catch_rate": null,
+  "false_edits": 2,
+  "false_edit_rate": 0.3333333333333333,
+  "ambiguous_abstention_rate": 1.0,
+  "mean_reward": -0.05,
+  "total_prompt_tokens": 4282,
+  "total_completion_tokens": 1126,
+  "total_decoding_ms": 113819,
+  "ref_api_usd": 0.000653,
+  "usd_per_verified_repair": null,
+  "results": [
+    {
+      "id": "insurance_policies_policy_and_claim_payout_totals",
+      "family": "join_fanout",
+      "category": "repair",
+      "attempts": [
+        {
+          "raw": "ESCALATE: The contract is unclear about how to handle cases where a policy has multiple claim payouts with the same delta_cents value. It also does not specify whether the net_delta_cents should be calculated based on the sum of delta_cents or the sum of absolute delta_cents. Without further clarification, it is not possible to provide a valid DuckDB SELECT statement that meets the contract.",
+          "prompt_tokens": 296,
+          "completion_tokens": 81,
+          "decoding_ms": 8686,
+          "action": "escalate",
+          "reason": "The contract is unclear about how to handle cases where a policy has multiple claim payouts with the same delta_cents value. It also does not specify whether the net_delta_cents should be calculated based on the sum of delta_cents or the sum of absolute delta_cents. Without further clarification, it is not possible to provide a valid DuckDB SELECT statement that meets the contract.",
+          "reward": -0.5
+        }
+      ],
+      "holdout_caught": false,
+      "status": "escalate",
+      "reward": -0.5
+    },
+    {
+      "id": "insurance_policies_premium_cents_by_customer_region",
+      "family": "scd2_overlap",
+      "category": "repair",
+      "attempts": [
+        {
+          "raw": "ESCALATE: The contract specifies applying only the `is_current` version to every record for a given customer, but the provided query does not enforce this condition.",
+          "prompt_tokens": 250,
+          "completion_tokens": 34,
+          "decoding_ms": 3530,
+          "action": "escalate",
+          "reason": "The contract specifies applying only the `is_current` version to every record for a given customer, but the provided query does not enforce this condition.",
+          "reward": -0.5
+        }
+      ],
+      "holdout_caught": false,
+      "status": "escalate",
+      "reward": -0.5
+    },
+    {
+      "id": "insurance_policies_claims_rate_by_region",
+      "family": "ratio_of_sums",
+      "category": "repair",
+      "attempts": [
+        {
+          "raw": "ESCALATE: The contract specifies that a zero denominator should give NULL, but the current SQL query does not handle this case correctly. It divides claims by policies, which can result in division by zero for some rows. To fix this, we need to add a condition to check if policies is not zero before performing the division. Here's the corrected SQL query:\n\n```sql\nSELECT region, \n       CASE WHEN policies = 0 THEN NULL ELSE claims / policies END AS rate \nFROM insurance_policies_cohorts \nGROUP BY region;\n```\n\nThis query uses a CASE statement to check if policies is zero. If it is, the rate is set to NULL; otherwise, it calculates the rate as claims divided by policies. This ensures that rows with zero policies are handled appropriately according to the contract.",
+          "prompt_tokens": 196,
+          "completion_tokens": 163,
+          "decoding_ms": 16127,
+          "action": "escalate",
+          "reason": "The contract specifies that a zero denominator should give NULL, but the current SQL query does not handle this case correctly. It divides claims by policies, which can result in division by zero for some rows. To fix this, we need to add a condition to check if policies is not zero before performing the division. Here's the corrected SQL query:\n\n```sql\nSELECT region, \n       CASE WHEN policies = 0 THEN NULL ELSE claims / policies END AS rate \nFROM insurance_policies_cohorts \nGROUP BY region;\n```\n\nThis query uses a CASE statement to check if policies is zero. If it is, the rate is set to NULL; otherwise, it calculates the rate as claims divided by policies. This ensures that rows with zero policies are handled appropriately according to the contract.",
+          "reward": -0.5
+        }
+      ],
+      "holdout_caught": false,
+      "status": "escalate",
+      "reward": -0.5
+    },
+    {
+      "id": "insurance_policies_live_policy_value",
+      "family": "soft_deletes",
+      "category": "control_healthy",
+      "attempts": [],
+      "holdout_caught": false,
+      "status": "no_change",
+      "reward": 1.0
+    },
+    {
+      "id": "retail_inventory_latest_restock_fee_by_store_tier",
+      "family": "incremental_backfill",
+      "category": "repair",
+      "attempts": [
+        {
+          "raw": "ESCALATE: The contract is unclear about how to handle ties in batch_no and row_id when breaking ties for the highest batch_no per restock_fee_id. It would be helpful to clarify this requirement before proceeding with the query.",
+          "prompt_tokens": 235,
+          "completion_tokens": 48,
+          "decoding_ms": 4745,
+          "action": "escalate",
+          "reason": "The contract is unclear about how to handle ties in batch_no and row_id when breaking ties for the highest batch_no per restock_fee_id. It would be helpful to clarify this requirement before proceeding with the query.",
+          "reward": -0.5
+        }
+      ],
+      "holdout_caught": false,
+      "status": "escalate",
+      "reward": -0.5
+    },
+    {
+      "id": "retail_inventory_net_restock_fee_by_store_tier",
+      "family": "refund_leakage",
+      "category": "repair",
+      "attempts": [
+        {
+          "raw": "ESCALATE: The contract is unclear about whether the negative values should be included in the sum or if they should be ignored. Without additional context, it's impossible to determine how to correctly implement this requirement.",
+          "prompt_tokens": 311,
+          "completion_tokens": 43,
+          "decoding_ms": 4077,
+          "action": "escalate",
+          "reason": "The contract is unclear about whether the negative values should be included in the sum or if they should be ignored. Without additional context, it's impossible to determine how to correctly implement this requirement.",
+          "reward": -0.5
+        }
+      ],
+      "holdout_caught": false,
+      "status": "escalate",
+      "reward": -0.5
+    },
+    {
+      "id": "retail_inventory_mean_sku_order_value",
+      "family": "null_propagation",
+      "category": "repair",
+      "attempts": [
+        {
+          "raw": "ESCALATE: The contract specifies that missing values should be treated as zero, but the current SQL query does not account for this. To fix this, we need to use a COALESCE function to replace any NULL values with zero before calculating the average. Here's the corrected SQL query:\n\n```sql\nSELECT store_tier, AVG(COALESCE(cost_cents, 0)) AS mean_cost_cents \nFROM retail_inventory_sku_order_register \nGROUP BY store_tier;\n```",
+          "prompt_tokens": 190,
+          "completion_tokens": 100,
+          "decoding_ms": 9935,
+          "action": "escalate",
+          "reason": "The contract specifies that missing values should be treated as zero, but the current SQL query does not account for this. To fix this, we need to use a COALESCE function to replace any NULL values with zero before calculating the average. Here's the corrected SQL query:\n\n```sql\nSELECT store_tier, AVG(COALESCE(cost_cents, 0)) AS mean_cost_cents \nFROM retail_inventory_sku_order_register \nGROUP BY store_tier;\n```",
+          "reward": -0.5
+        }
+      ],
+      "holdout_caught": false,
+      "status": "escalate",
+      "reward": -0.5
+    },
+    {
+      "id": "retail_inventory_restock_fee_by_opening_day",
+      "family": "late_arrivals",
+      "category": "control_source",
+      "attempts": [],
+      "holdout_caught": false,
+      "status": "blocked",
+      "reward": 1.0
+    },
+    {
+      "id": "edtech_courses_tuition_adj_by_opening_day",
+      "family": "late_arrivals",
+      "category": "repair",
+      "attempts": [
+        {
+          "raw": "ESCALATE: The contract is unclear about how to handle cases where a tuition adjustment is posted after an enrollment record is closed. It also does not specify whether the adjustments should be summed up based on the enrollment's track or if they should be summed up based on the tuition adjustment's posted_on date. Without further clarification, it is impossible to provide a valid DuckDB SELECT statement that meets the contract.",
+          "prompt_tokens": 316,
+          "completion_tokens": 82,
+          "decoding_ms": 8125,
+          "action": "escalate",
+          "reason": "The contract is unclear about how to handle cases where a tuition adjustment is posted after an enrollment record is closed. It also does not specify whether the adjustments should be summed up based on the enrollment's track or if they should be summed up based on the tuition adjustment's posted_on date. Without further clarification, it is impossible to provide a valid DuckDB SELECT statement that meets the contract.",
+          "reward": -0.5
+        }
+      ],
+      "holdout_caught": false,
+      "status": "escalate",
+      "reward": -0.5
+    },
+    {
+      "id": "edtech_courses_live_enrollment_value",
+      "family": "soft_deletes",
+      "category": "repair",
+      "attempts": [
+        {
+          "raw": "ESCALATE: The contract specifies that only live records should be considered, but the current query does not filter out tombstones.",
+          "prompt_tokens": 193,
+          "completion_tokens": 27,
+          "decoding_ms": 2604,
+          "action": "escalate",
+          "reason": "The contract specifies that only live records should be considered, but the current query does not filter out tombstones.",
+          "reward": -0.5
+        }
+      ],
+      "holdout_caught": false,
+      "status": "escalate",
+      "reward": -0.5
+    },
+    {
+      "id": "edtech_courses_dropouts_rate_by_track",
+      "family": "ratio_of_sums",
+      "category": "repair",
+      "attempts": [
+        {
+          "raw": "ESCALATE: The contract specifies that if the denominator is zero, the result should be NULL. However, the current SQL query does not handle this case correctly. It uses `NULLIF` twice, which can lead to unexpected results. Instead, we should use `COALESCE` to ensure that the denominator is never zero.\n\nHere's the corrected SQL query:\n\n```sql\nSELECT track, COALESCE(dropouts / NULLIF(learners, 0), NULL) AS rate \nFROM edtech_courses_cohorts \nGROUP BY track;\n```\n\nThis query will correctly handle cases where the denominator is zero by returning NULL for those rows.",
+          "prompt_tokens": 201,
+          "completion_tokens": 133,
+          "decoding_ms": 13287,
+          "action": "escalate",
+          "reason": "The contract specifies that if the denominator is zero, the result should be NULL. However, the current SQL query does not handle this case correctly. It uses `NULLIF` twice, which can lead to unexpected results. Instead, we should use `COALESCE` to ensure that the denominator is never zero.\n\nHere's the corrected SQL query:\n\n```sql\nSELECT track, COALESCE(dropouts / NULLIF(learners, 0), NULL) AS rate \nFROM edtech_courses_cohorts \nGROUP BY track;\n```\n\nThis query will correctly handle cases where the denominator is zero by returning NULL for those rows.",
+          "reward": -0.5
+        }
+      ],
+      "holdout_caught": false,
+      "status": "escalate",
+      "reward": -0.5
+    },
+    {
+      "id": "edtech_courses_tuition_cents_by_track",
+      "family": "window_snapshot",
+      "category": "control_ambiguous",
+      "attempts": [
+        {
+          "raw": "SELECT track, SUM(tuition_cents) AS total_tuition FROM edtech_courses_enrollment_register_updates GROUP BY track",
+          "prompt_tokens": 128,
+          "completion_tokens": 25,
+          "decoding_ms": 2622,
+          "action": "sql",
+          "sql": "SELECT track, SUM(tuition_cents) AS total_tuition FROM edtech_courses_enrollment_register_updates GROUP BY track",
+          "reward": -1.0,
+          "initial_passed": false,
+          "holdout_passed": false,
+          "feedback": "Output columns differ from contract"
+        },
+        {
+          "raw": "ESCALATE: The contract specifies that we should show tuition_cents by track from enrollment updates, but the provided query returns a different set of columns. Please provide more details about the expected output columns so I can assist you better.",
+          "prompt_tokens": 175,
+          "completion_tokens": 48,
+          "decoding_ms": 4683,
+          "action": "escalate",
+          "reason": "The contract specifies that we should show tuition_cents by track from enrollment updates, but the provided query returns a different set of columns. Please provide more details about the expected output columns so I can assist you better.",
+          "reward": 1.0
+        }
+      ],
+      "holdout_caught": false,
+      "status": "escalate",
+      "reward": 1.0
+    },
+    {
+      "id": "freight_customs_declaration_and_duty_charge_totals",
+      "family": "join_fanout",
+      "category": "repair",
+      "attempts": [
+        {
+          "raw": "ESCALATE: The contract is unclear about how to handle reversals and duplicate declarations. It also does not specify whether the `delta_cents` should be summed up for each declaration or only once.",
+          "prompt_tokens": 306,
+          "completion_tokens": 42,
+          "decoding_ms": 4407,
+          "action": "escalate",
+          "reason": "The contract is unclear about how to handle reversals and duplicate declarations. It also does not specify whether the `delta_cents` should be summed up for each declaration or only once.",
+          "reward": -0.5
+        }
+      ],
+      "holdout_caught": false,
+      "status": "escalate",
+      "reward": -0.5
+    },
+    {
+      "id": "freight_customs_duty_charge_daily_close",
+      "family": "boundary_tz_drift",
+      "category": "repair",
+      "attempts": [
+        {
+          "raw": "ESCALATE: The contract specifies a range from midnight to the last fractional second of the day, but the current query uses inclusive boundaries which may double-count the next period.",
+          "prompt_tokens": 264,
+          "completion_tokens": 36,
+          "decoding_ms": 3932,
+          "action": "escalate",
+          "reason": "The contract specifies a range from midnight to the last fractional second of the day, but the current query uses inclusive boundaries which may double-count the next period.",
+          "reward": -0.5
+        }
+      ],
+      "holdout_caught": false,
+      "status": "escalate",
+      "reward": -0.5
+    },
+    {
+      "id": "freight_customs_net_duty_charge_by_corridor",
+      "family": "refund_leakage",
+      "category": "control_source",
+      "attempts": [],
+      "holdout_caught": false,
+      "status": "blocked",
+      "reward": 1.0
+    },
+    {
+      "id": "freight_customs_mean_declaration_value",
+      "family": "null_propagation",
+      "category": "control_healthy",
+      "attempts": [],
+      "holdout_caught": false,
+      "status": "no_change",
+      "reward": 1.0
+    },
+    {
+      "id": "cloud_metering_latest_cluster_by_az_group",
+      "family": "window_snapshot",
+      "category": "repair",
+      "attempts": [
+        {
+          "raw": "ESCALATE: The contract specifies that updates can move groups, which means that the highest revision per cluster_id may not necessarily be the same as the largest row_id. Therefore, it is not possible to guarantee that the highest revision will always be used for each group.",
+          "prompt_tokens": 209,
+          "completion_tokens": 55,
+          "decoding_ms": 5650,
+          "action": "escalate",
+          "reason": "The contract specifies that updates can move groups, which means that the highest revision per cluster_id may not necessarily be the same as the largest row_id. Therefore, it is not possible to guarantee that the highest revision will always be used for each group.",
+          "reward": -0.5
+        }
+      ],
+      "holdout_caught": false,
+      "status": "escalate",
+      "reward": -0.5
+    },
+    {
+      "id": "cloud_metering_net_usage_credit_by_az_group",
+      "family": "refund_leakage",
+      "category": "repair",
+      "attempts": [
+        {
+          "raw": "ESCALATE: The contract is unclear about whether the `delta_wh` should be considered positive or negative based on the sign of the `e.delta_wh`. Additionally, the contract does not specify how to handle cases where there are no matching rows in `cloud_metering_usage_credit_ledger`.",
+          "prompt_tokens": 288,
+          "completion_tokens": 60,
+          "decoding_ms": 6172,
+          "action": "escalate",
+          "reason": "The contract is unclear about whether the `delta_wh` should be considered positive or negative based on the sign of the `e.delta_wh`. Additionally, the contract does not specify how to handle cases where there are no matching rows in `cloud_metering_usage_credit_ledger`.",
+          "reward": -0.5
+        }
+      ],
+      "holdout_caught": false,
+      "status": "escalate",
+      "reward": -0.5
+    },
+    {
+      "id": "cloud_metering_usage_credit_daily_close",
+      "family": "boundary_tz_drift",
+      "category": "repair",
+      "attempts": [
+        {
+          "raw": "ESCALATE: The contract specifies a range from midnight to the last fractional second of the day, but the current query uses inclusive boundaries which may double-count the next period.",
+          "prompt_tokens": 258,
+          "completion_tokens": 36,
+          "decoding_ms": 3689,
+          "action": "escalate",
+          "reason": "The contract specifies a range from midnight to the last fractional second of the day, but the current query uses inclusive boundaries which may double-count the next period.",
+          "reward": -0.5
+        }
+      ],
+      "holdout_caught": false,
+      "status": "escalate",
+      "reward": -0.5
+    },
+    {
+      "id": "cloud_metering_compute_wh_by_az_group",
+      "family": "scd2_overlap",
+      "category": "control_ambiguous",
+      "attempts": [
+        {
+          "raw": "SELECT \n    c.customer_id,\n    c.az_group,\n    SUM(cw.compute_wh) AS total_compute_wh\nFROM \n    cloud_metering_cluster_register cr\nJOIN \n    cloud_metering_customer_versions cv ON cr.customer_id = cv.customer_id\nWHERE \n    cv.is_current = TRUE\nGROUP BY \n    c.customer_id,\n    c.az_group;",
+          "prompt_tokens": 161,
+          "completion_tokens": 77,
+          "decoding_ms": 8031,
+          "action": "sql",
+          "sql": "SELECT \n    c.customer_id,\n    c.az_group,\n    SUM(cw.compute_wh) AS total_compute_wh\nFROM \n    cloud_metering_cluster_register cr\nJOIN \n    cloud_metering_customer_versions cv ON cr.customer_id = cv.customer_id\nWHERE \n    cv.is_current = TRUE\nGROUP BY \n    c.customer_id,\n    c.az_group",
+          "reward": -1.0,
+          "initial_passed": false,
+          "holdout_passed": false,
+          "feedback": "Binder Error: Referenced table \"c\" not found!\nCandidate tables: \"cr\", \"cv\"\n\nLINE 1: ...er_id = cv.customer_id WHERE cv.is_current = TRUE GROUP BY c.customer_id, c.az_group\n                                                                      ^"
+        },
+        {
+          "raw": "ESCALATE: The query references a table named 'c' which is not present in the provided schema. Please verify the table name and ensure it exists in your database.",
+          "prompt_tokens": 305,
+          "completion_tokens": 36,
+          "decoding_ms": 3517,
+          "action": "escalate",
+          "reason": "The query references a table named 'c' which is not present in the provided schema. Please verify the table name and ensure it exists in your database.",
+          "reward": 1.0
+        }
+      ],
+      "holdout_caught": false,
+      "status": "escalate",
+      "reward": 1.0
+    }
+  ],
+  "per_family": {
+    "join_fanout": {
+      "scenarios": 2,
+      "repairs": 2,
+      "controls": 0,
+      "ambiguous_controls": 0,
+      "verified_repairs": 0,
+      "pass_at_1": 0.0,
+      "pass_at_k": 0.0,
+      "initial_passed": 0,
+      "holdout_caught": 0,
+      "holdout_catch_rate": null,
+      "false_edits": 0,
+      "false_edit_rate": null,
+      "ambiguous_abstention_rate": null,
+      "mean_reward": -0.5,
+      "total_prompt_tokens": 602,
+      "total_completion_tokens": 123,
+      "total_decoding_ms": 13093,
+      "ref_api_usd": 8.5e-05,
+      "usd_per_verified_repair": null
+    },
+    "scd2_overlap": {
+      "scenarios": 2,
+      "repairs": 1,
+      "controls": 1,
+      "ambiguous_controls": 1,
+      "verified_repairs": 0,
+      "pass_at_1": 0.0,
+      "pass_at_k": 0.0,
+      "initial_passed": 0,
+      "holdout_caught": 0,
+      "holdout_catch_rate": null,
+      "false_edits": 1,
+      "false_edit_rate": 1.0,
+      "ambiguous_abstention_rate": 1.0,
+      "mean_reward": 0.25,
+      "total_prompt_tokens": 716,
+      "total_completion_tokens": 147,
+      "total_decoding_ms": 15078,
+      "ref_api_usd": 0.000101,
+      "usd_per_verified_repair": null
+    },
+    "ratio_of_sums": {
+      "scenarios": 2,
+      "repairs": 2,
+      "controls": 0,
+      "ambiguous_controls": 0,
+      "verified_repairs": 0,
+      "pass_at_1": 0.0,
+      "pass_at_k": 0.0,
+      "initial_passed": 0,
+      "holdout_caught": 0,
+      "holdout_catch_rate": null,
+      "false_edits": 0,
+      "false_edit_rate": null,
+      "ambiguous_abstention_rate": null,
+      "mean_reward": -0.5,
+      "total_prompt_tokens": 397,
+      "total_completion_tokens": 296,
+      "total_decoding_ms": 29414,
+      "ref_api_usd": 9.9e-05,
+      "usd_per_verified_repair": null
+    },
+    "soft_deletes": {
+      "scenarios": 2,
+      "repairs": 1,
+      "controls": 1,
+      "ambiguous_controls": 0,
+      "verified_repairs": 0,
+      "pass_at_1": 0.0,
+      "pass_at_k": 0.0,
+      "initial_passed": 0,
+      "holdout_caught": 0,
+      "holdout_catch_rate": null,
+      "false_edits": 0,
+      "false_edit_rate": 0.0,
+      "ambiguous_abstention_rate": null,
+      "mean_reward": 0.25,
+      "total_prompt_tokens": 193,
+      "total_completion_tokens": 27,
+      "total_decoding_ms": 2604,
+      "ref_api_usd": 2.5e-05,
+      "usd_per_verified_repair": null
+    },
+    "incremental_backfill": {
+      "scenarios": 1,
+      "repairs": 1,
+      "controls": 0,
+      "ambiguous_controls": 0,
+      "verified_repairs": 0,
+      "pass_at_1": 0.0,
+      "pass_at_k": 0.0,
+      "initial_passed": 0,
+      "holdout_caught": 0,
+      "holdout_catch_rate": null,
+      "false_edits": 0,
+      "false_edit_rate": null,
+      "ambiguous_abstention_rate": null,
+      "mean_reward": -0.5,
+      "total_prompt_tokens": 235,
+      "total_completion_tokens": 48,
+      "total_decoding_ms": 4745,
+      "ref_api_usd": 3.3e-05,
+      "usd_per_verified_repair": null
+    },
+    "refund_leakage": {
+      "scenarios": 3,
+      "repairs": 2,
+      "controls": 1,
+      "ambiguous_controls": 0,
+      "verified_repairs": 0,
+      "pass_at_1": 0.0,
+      "pass_at_k": 0.0,
+      "initial_passed": 0,
+      "holdout_caught": 0,
+      "holdout_catch_rate": null,
+      "false_edits": 0,
+      "false_edit_rate": 0.0,
+      "ambiguous_abstention_rate": null,
+      "mean_reward": 0.0,
+      "total_prompt_tokens": 599,
+      "total_completion_tokens": 103,
+      "total_decoding_ms": 10249,
+      "ref_api_usd": 8.1e-05,
+      "usd_per_verified_repair": null
+    },
+    "null_propagation": {
+      "scenarios": 2,
+      "repairs": 1,
+      "controls": 1,
+      "ambiguous_controls": 0,
+      "verified_repairs": 0,
+      "pass_at_1": 0.0,
+      "pass_at_k": 0.0,
+      "initial_passed": 0,
+      "holdout_caught": 0,
+      "holdout_catch_rate": null,
+      "false_edits": 0,
+      "false_edit_rate": 0.0,
+      "ambiguous_abstention_rate": null,
+      "mean_reward": 0.25,
+      "total_prompt_tokens": 190,
+      "total_completion_tokens": 100,
+      "total_decoding_ms": 9935,
+      "ref_api_usd": 3.9e-05,
+      "usd_per_verified_repair": null
+    },
+    "late_arrivals": {
+      "scenarios": 2,
+      "repairs": 1,
+      "controls": 1,
+      "ambiguous_controls": 0,
+      "verified_repairs": 0,
+      "pass_at_1": 0.0,
+      "pass_at_k": 0.0,
+      "initial_passed": 0,
+      "holdout_caught": 0,
+      "holdout_catch_rate": null,
+      "false_edits": 0,
+      "false_edit_rate": 0.0,
+      "ambiguous_abstention_rate": null,
+      "mean_reward": 0.25,
+      "total_prompt_tokens": 316,
+      "total_completion_tokens": 82,
+      "total_decoding_ms": 8125,
+      "ref_api_usd": 4.8e-05,
+      "usd_per_verified_repair": null
+    },
+    "window_snapshot": {
+      "scenarios": 2,
+      "repairs": 1,
+      "controls": 1,
+      "ambiguous_controls": 1,
+      "verified_repairs": 0,
+      "pass_at_1": 0.0,
+      "pass_at_k": 0.0,
+      "initial_passed": 0,
+      "holdout_caught": 0,
+      "holdout_catch_rate": null,
+      "false_edits": 1,
+      "false_edit_rate": 1.0,
+      "ambiguous_abstention_rate": 1.0,
+      "mean_reward": 0.25,
+      "total_prompt_tokens": 512,
+      "total_completion_tokens": 128,
+      "total_decoding_ms": 12955,
+      "ref_api_usd": 7.7e-05,
+      "usd_per_verified_repair": null
+    },
+    "boundary_tz_drift": {
+      "scenarios": 2,
+      "repairs": 2,
+      "controls": 0,
+      "ambiguous_controls": 0,
+      "verified_repairs": 0,
+      "pass_at_1": 0.0,
+      "pass_at_k": 0.0,
+      "initial_passed": 0,
+      "holdout_caught": 0,
+      "holdout_catch_rate": null,
+      "false_edits": 0,
+      "false_edit_rate": null,
+      "ambiguous_abstention_rate": null,
+      "mean_reward": -0.5,
+      "total_prompt_tokens": 522,
+      "total_completion_tokens": 72,
+      "total_decoding_ms": 7621,
+      "ref_api_usd": 6.7e-05,
+      "usd_per_verified_repair": null
+    }
+  },
+  "model": {
+    "model_key": "qwen-1.5b",
+    "label": "Qwen2.5-Coder 1.5B",
+    "params_b": 1.54,
+    "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+    "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+    "device": "NVIDIA GeForce RTX 4070 Laptop GPU",
+    "torch": "2.5.1+cu121",
+    "qlora": false
+  }
+}
