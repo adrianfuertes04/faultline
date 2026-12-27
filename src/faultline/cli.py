@@ -38,6 +38,13 @@ def build_parser():
     evaluate.add_argument("--max-attempts", type=int, default=2)
     evaluate.add_argument("--adapter", type=Path)
     evaluate.add_argument("--out", type=Path)
+    security = commands.add_parser("security", help="Run the offline security checks")
+    drift = commands.add_parser("drift", help="Benchmark drift detectors on NYC taxi data")
+    drift.add_argument("--from-parquet", action="store_true", help="Read cached TLC Parquet files instead of the replay")
+    for command in (security, drift):
+        command.add_argument("--out", type=Path, help="Write the full JSON report instead of printing a summary")
+    figures = commands.add_parser("figures", help="Generate the six paper figures as SVGs")
+    figures.add_argument("--out-dir", type=Path, default=Path("docs/figures"), help="Output directory (default: %(default)s)")
     serve = commands.add_parser("serve", help="Start the FastAPI runner")
     serve.add_argument("--host", default=os.environ.get("FAULTLINE_HOST", "127.0.0.1"))
     serve.add_argument("--port", type=int, default=os.environ.get("FAULTLINE_PORT", "8731"))
@@ -67,6 +74,48 @@ def _evaluate(args, parser):
     return subprocess.call([sys.executable, "-m", *command])
 
 
+def _benchmark(args):
+    if args.command == "security":
+        from adversarial_eval import evaluate
+
+        report = evaluate()
+    else:
+        from nyc_drift_benchmark import run_benchmark
+
+        report = run_benchmark(from_parquet=args.from_parquet)
+
+    if args.out:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf-8", newline="\n")
+        return
+
+    if args.command == "security":
+        summary = {k: v for k, v in report.items() if k not in ("classes", "vectors")}
+    else:
+        summary = {
+            "isolation_forest_backend": report["isolation_forest_backend"],
+            "incident_days": {
+                name: {key: scores[key] for key in ("precision", "recall", "f1")}
+                for name, scores in report["incident_days"].items()
+            },
+        }
+    print(json.dumps(summary, indent=2, allow_nan=False))
+
+
+def _figures(out_dir):
+    from tempfile import TemporaryDirectory
+
+    from paper_figures import generate
+
+    # generate() returns no paths. Stage the batch so unrelated SVGs are never listed.
+    out_dir.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=out_dir) as tmp:
+        generate(Path(tmp))
+        for svg in sorted(Path(tmp).glob("*.svg")):
+            path = svg.replace(out_dir / svg.name)
+            print(f"{path} ({path.stat().st_size} bytes)")
+
+
 def _repository(args, parser):
     from .pipeline import diagnose_repo, run_repo_repair
 
@@ -92,7 +141,11 @@ def main(argv=None):
     try:
         if args.command == "eval":
             return _evaluate(args, parser)
-        if args.command == "serve":
+        if args.command in ("security", "drift"):
+            _benchmark(args)
+        elif args.command == "figures":
+            _figures(args.out_dir)
+        elif args.command == "serve":
             import uvicorn
             from server import make_app
 

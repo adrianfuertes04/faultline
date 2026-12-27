@@ -1,6 +1,7 @@
 """CLI and Git tests, plus optional end-to-end dbt verification."""
 
 import importlib.util
+from io import StringIO
 import json
 import os
 from pathlib import Path
@@ -14,7 +15,7 @@ from unittest.mock import Mock, patch
 ROOT = Path(__file__).resolve().parent
 SRC = ROOT / "src"
 sys.path.insert(0, str(SRC))
-from faultline.cli import build_parser
+from faultline.cli import build_parser, main
 from faultline.pipeline import run_repo_repair
 from faultline.worktree import GitWorktreeSandbox
 
@@ -23,7 +24,8 @@ HAS_AGENT_TOOLS = all(importlib.util.find_spec(m) for m in ("agent_tools", "mcp"
 
 class CliTests(unittest.TestCase):
     def test_help_without_site_packages(self):
-        for command in ([], ["diagnose"], ["repair"], ["eval"], ["serve"], ["mcp"]):
+        for command in ([], ["diagnose"], ["repair"], ["eval"], ["security"], ["drift"], ["figures"],
+                        ["serve"], ["mcp"]):
             with self.subTest(command=command):
                 proc = subprocess.run(
                     [sys.executable, "-S", "-m", "faultline.cli", *command, "--help"],
@@ -43,6 +45,64 @@ class CliTests(unittest.TestCase):
         self.assertTrue(parse(["eval", "--verify-oracles"]).verify_oracles)
         self.assertEqual(parse(["serve", "--port", "8000"]).port, 8000)
         self.assertEqual(parse(["mcp", "--server", "active"]).server, "active")
+
+    def test_benchmark_and_figure_args(self):
+        parse = build_parser().parse_args
+        for command in ("security", "drift"):
+            self.assertIsNone(parse([command]).out)
+            self.assertEqual(parse([command, "--out", "report.json"]).out, Path("report.json"))
+        self.assertFalse(parse(["drift"]).from_parquet)
+        self.assertTrue(parse(["drift", "--from-parquet"]).from_parquet)
+        self.assertEqual(parse(["figures"]).out_dir, Path("docs/figures"))
+        self.assertEqual(parse(["figures", "--out-dir", "plots"]).out_dir, Path("plots"))
+
+    def run_cli(self, *args):
+        with patch("sys.stdout", new_callable=StringIO) as stdout:
+            self.assertEqual(main(list(args)), 0)
+        return stdout.getvalue()
+
+    def test_security_summary_and_report(self):
+        totals = {"blocked_vectors": 1, "bypassed_vectors": 0, "skipped_vectors": 0, "block_rate": 1.0}
+        report = dict(totals, classes={"sql": {"blocked": 1}}, vectors=[{"status": "blocked"}])
+        security = Mock()
+        security.evaluate.return_value = report
+        with patch.dict(sys.modules, adversarial_eval=security), tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(json.loads(self.run_cli("security")), totals)
+            security.evaluate.assert_called_once_with()
+            out = Path(tmp) / "reports" / "security.json"
+            self.assertEqual(self.run_cli("security", "--out", str(out)), "")
+            self.assertEqual(json.loads(out.read_text(encoding="utf-8")), report)
+
+    def test_drift_summary_and_parquet_report(self):
+        metrics = {"precision": 0.5, "recall": 1.0, "f1": 2 / 3}
+        report = {
+            "isolation_forest_backend": "pure_python_fallback",
+            "incident_days": {name: dict(metrics, tp=1) for name in ("ensemble", "new_detector")},
+            "series": [{"trips": 123}],
+        }
+        drift = Mock()
+        drift.run_benchmark.return_value = report
+        with patch.dict(sys.modules, nyc_drift_benchmark=drift), tempfile.TemporaryDirectory() as tmp:
+            summary = json.loads(self.run_cli("drift"))
+            drift.run_benchmark.assert_called_once_with(from_parquet=False)
+            self.assertEqual(summary["incident_days"], {"ensemble": metrics, "new_detector": metrics})
+            self.assertNotIn("series", summary)
+            out = Path(tmp) / "drift.json"
+            self.assertEqual(self.run_cli("drift", "--from-parquet", "--out", str(out)), "")
+            drift.run_benchmark.assert_called_with(from_parquet=True)
+            self.assertEqual(json.loads(out.read_text(encoding="utf-8")), report)
+
+    def test_figures_lists_generated_paths_and_sizes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "plots"
+            out.mkdir()
+            unrelated = out / "other.svg"
+            unrelated.write_bytes(b"existing")
+            lines = self.run_cli("figures", "--out-dir", str(out)).splitlines()
+            figures = sorted(out.glob("fig*.svg"))
+            self.assertEqual(len(figures), 6)
+            self.assertEqual(lines, [f"{path} ({path.stat().st_size} bytes)" for path in figures])
+            self.assertEqual(unrelated.read_bytes(), b"existing")
 
 
 class GitFixture(unittest.TestCase):
