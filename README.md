@@ -196,18 +196,34 @@ The integration test starts a temporary server, calls every tool through an MCP 
 
 Edit `viewer.html` and the files in `ui/`, then run `python render.py`. The output is a single offline file with both recorded runs, the checkout example and the [Geist fonts](https://github.com/vercel/geist-font) with their licenses. Run `python -m pip install playwright`, `python -m playwright install chromium` and `python check_viewer.py` to test keyboard navigation, deep links, comparison views and screen widths from 320 to 1366 pixels.
 
-## RLVR fine-tuning (`Faultline-Coder-1.5B`) on disjoint train/test split
+## RLVR v2 post-training (`Faultline-Coder` 1.5B GRPO & 3B 4-bit QLoRA+GRPO)
 
-Using [eval_benchmark.py](eval_benchmark.py) and [rlvr_train.py](rlvr_train.py), we trained a LoRA adapter (`r=16`, `alpha=32`, 3 SFT epochs + 1 DPO epoch with frozen base via `disable_adapter()`) strictly on the **44-scenario `train` split** (39 verified SFT examples + 107 preference pairs, **184 s**, **3.85 GB peak VRAM** on an RTX 4070 Laptop GPU; [training report](examples/rlvr-training-report.json)) and evaluated on the strictly disjoint **20-scenario `test` split** (`14` unseen-domain repairs + `6` hard negative controls):
+Using [eval_benchmark.py](eval_benchmark.py), [rlvr_train.py](rlvr_train.py), [benchmark_eval_v2.py](benchmark_eval_v2.py) and [stats_eval.py](stats_eval.py), we trained strictly on the **44-scenario `train` split** and evaluated under an identical frozen prompt and `max_attempts=2` budget on BOTH the frozen **20-scenario `test` split** and a completely fresh post-diagnosis **20-scenario `eval_v2` split** (5 brand-new warehouse domains with zero domain/model/table overlap; see [examples/rlvr-v2-summary.json](examples/rlvr-v2-summary.json)).
 
-| Model (20 unseen `test` scenarios) | Verified repairs (`Pass@k`) | False edit rate (controls) | Ambiguous abstention | Mean RLVR reward | Decode time |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| [Qwen2.5-Coder 0.5B base](examples/rlvr-test-0.5b.json) | 1 / 14 (7.1%) | 2 / 6 (33.3%) | 100% | 0.025 | 85.2 s |
-| [Qwen2.5-Coder 1.5B base](examples/rlvr-test-1.5b.json) | 1 / 14 (7.1%) | 2 / 6 (33.3%) | 100% | 0.025 | 72.9 s |
-| [Qwen2.5-Coder 3B base](examples/rlvr-test-3b.json) | 4 / 14 (28.6%) | 2 / 6 (33.3%) | 0% | 0.050 | 103.1 s |
-| [**`Faultline-Coder 1.5B` (LoRA SFT+DPO)**](examples/rlvr-test-ft-1.5b.json) | **2 / 14 (14.3%)** | **0 / 6 (0.0%)** | **100%** | **0.100** | 259.2 s |
+Forensic diagnosis of RLVR v1 (`Faultline-Coder-1.5B` unnormalized-sum DPO) showed that **9 / 12** missed `test` repairs were EOS / trailing-syntax collapse after emitting the right SQL, while `Base 3B` failed **10 / 14** via over-escalation plus **2 / 6** false edits. Replacing unnormalized DPO with **length-normalized DPO + SFT anchor** and **online GRPO with Schulman $k_3$ KL regularization** (plus **4-bit NF4 QLoRA** for `3B` on an RTX 4070 8 GB) produced large, statistically significant gains on both splits:
 
-RLVR fine-tuning doubled `Pass@k` over `1.5B` base on completely unseen schemas, **eliminated all speculative false edits (`33.3% → 0.0%`)**, preserved **100% abstention** on ambiguous contracts (while `3B` base dropped to `0%`), and achieved **4× the mean RLVR reward of `1.5B` base (2× `3B` base)**.
+| Model & recipe (strictly `train`-only) | `test` Pass@k | `test` False edits | `eval_v2` (unseen) Pass@k | `eval_v2` False edits | `eval_v2` Mean reward | Peak VRAM / Time |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Qwen2.5-Coder 0.5B (Base) | 1 / 14 (7.1%) | 2 / 6 (33.3%) | 3 / 14 (21.4%) | 2 / 6 (33.3%) | +0.075 | — |
+| Qwen2.5-Coder 1.5B (Base) | 1 / 14 (7.1%) | 2 / 6 (33.3%) | 0 / 14 (0.0%) | 2 / 6 (33.3%) | -0.050 | — |
+| Qwen2.5-Coder 3B (Base) | 4 / 14 (28.6%) | 2 / 6 (33.3%) | 2 / 14 (14.3%) | 2 / 6 (33.3%) | -0.065 | — |
+| Faultline 1.5B · RLVR v1 (DPO unnorm.) | 2 / 14 (14.3%) | 0 / 6 (0.0%) | 2 / 14 (14.3%) | 0 / 6 (0.0%) | +0.170 | 3,848 MB / 184 s |
+| Faultline 1.5B · RLVR v2 (DPO len-norm) | 11 / 14 (78.6%) | 2 / 6 (33.3%) | 10 / 14 (71.4%) | 2 / 6 (33.3%) | +0.500 | 3,738 MB / 241 s |
+| [**Faultline 1.5B · RLVR v2 (Online GRPO)**](examples/rlvr-evalv2-grpo-1.5b.json) | **12 / 14 (85.7%)** | **0 / 6 (0.0%)** | **12 / 14 (85.7%)** | 1 / 6 (16.7%) | +0.750 | 3,471 MB / 711 s |
+| [**Faultline 3B · 4-bit QLoRA + Online GRPO**](examples/rlvr-evalv2-qlora-grpo-3b.json) | **12 / 14 (85.7%)** | **0 / 6 (0.0%)** | **13 / 14 (92.9%)** | **0 / 6 (0.0%)** | **+0.960** | **3,370 MB / 1,235 s** |
+
+**Paired statistical significance (10,000-resample paired bootstrap 95% CIs & exact two-sided McNemar test):**
+- `Base 3B → Faultline 3B (4-bit QLoRA + GRPO)` on unseen `eval_v2`: **$\Delta\text{Pass@k} = +78.6\text{ pp}$** (`[+57.1%, +100.0%]`), exact McNemar **$p = 0.00098$** (all-scenario exact McNemar **$p = 0.00024$**); on `test`: **$\Delta\text{Pass@k} = +57.1\text{ pp}$** (`[+28.6%, +85.7%]`), exact McNemar **$p = 0.00781$** (all-scenario **$p = 0.00195$**).
+- `Base 1.5B → Faultline 1.5B (Online GRPO)` on `test`: **$\Delta\text{Pass@k} = +78.6\text{ pp}$** (`[+57.1%, +100.0%]`), exact McNemar **$p = 0.00098$**; vs RLVR v1 DPO: **$\Delta\text{Pass@k} = +71.4\text{ pp}$**, exact McNemar **$p = 0.00195$**.
+- 4-bit NF4 QLoRA trained `Qwen2.5-Coder-3B` online with GRPO in **3,370 MB peak VRAM** (less memory than `1.5B` bf16 LoRA) on an 8 GB consumer laptop GPU.
+- Reproduce or benchmark any remote OpenAI-compatible ceiling under the exact same frozen prompt and verifier:
+
+```sh
+python rlvr_train.py --algo grpo --train --model qwen-3b --qlora --sft-epochs 4 --grpo-epochs 2 --group-size 4 --temperatures 0.7
+python eval_benchmark.py --split eval_v2 --model qwen-3b --qlora --adapter .cache/adapters/faultline-coder-3b-qlora-grpo
+python eval_benchmark.py --split eval_v2 --openai-model gpt-4o --out runs/frontier-evalv2.json
+python stats_eval.py --compare examples/rlvr-evalv2-3b.json examples/rlvr-evalv2-qlora-grpo-3b.json
+```
 
 ## Observability stack, PySpark backend & GitHub PR bot
 
@@ -228,4 +244,4 @@ RLVR fine-tuning doubled `Pass@k` over `1.5B` base on completely unseen schemas,
 
 ## Roadmap
 
-See [ROADMAP.md](ROADMAP.md) for completed milestones and planned **Block 2** (RLVR v2: QLoRA 3B/7B + GRPO, bootstrap CIs, McNemar test and frontier ceiling) and **Block 3** (live OTLP emission, live Docker Tempo/Grafana verification and optional PySpark distributed validation).
+See [ROADMAP.md](ROADMAP.md) for full details across all completed engineering blocks: **Block 1** (16-model production-scale dbt warehouse, ReAct tool-calling agent, `src/faultline/` CLI & Git worktree pipeline), **Block 2** (RLVR v2: online GRPO, 4-bit NF4 QLoRA, unseen `eval_v2` split, McNemar & bootstrap CIs), and **Block 3** (live OTLP emission, live Docker Tempo/Grafana E2E verification, and PySpark distributed SQL validation).

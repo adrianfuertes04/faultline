@@ -28,6 +28,9 @@ if __name__ == "__main__":
     rca_demo_path = ROOT / "examples/rca-demo.json"
     rca_demo = json.loads(rca_demo_path.read_text(encoding="utf-8")) if rca_demo_path.is_file() else {"total": 0, "correct": 0, "accuracy": 0.0, "cases": []}
     source = source.replace("/*RCA_DEMO*/", json.dumps(rca_demo, separators=(",", ":")).replace("<", "\\u003c"))
+    rlvr_v2_path = ROOT / "examples/rlvr-v2-summary.json"
+    rlvr_v2 = json.loads(rlvr_v2_path.read_text(encoding="utf-8")) if rlvr_v2_path.is_file() else {}
+    source = source.replace("/*RLVR_V2*/", json.dumps(rlvr_v2, separators=(",", ":")).replace("<", "\\u003c"))
     for font in ["geist", "geist-mono"]:
         data = (ROOT / "fonts" / f"{font}.woff2").read_bytes()
         license_text = (ROOT / "fonts" / f"{font}-OFL.txt").read_text(encoding="utf-8")

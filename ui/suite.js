@@ -3,7 +3,7 @@ const suiteRuns = (typeof scaling !== 'undefined' && scaling && Array.isArray(sc
   ? scaling.runs
   : suites;
 
-let suiteIndex = 0, suiteStrategy = suiteRuns.length - 1, suiteMode = 0, suiteTab = 0, paretoAxis = 'decode';
+let suiteIndex = 0, suiteStrategy = suiteRuns.length - 1, suiteMode = 0, suiteTab = 0, paretoAxis = 'decode', rlvrSplit = 'eval_v2';
 
 const suiteLabels = {review:'Verified', no_change:'No change', blocked:'Blocked', failed:'Failed'};
 const suiteModelFiles = {
@@ -409,6 +409,198 @@ function renderScalingPanel(){
   '</section>';
 }
 
+function formatRlvrP(p){
+  if(p == null || !Number.isFinite(p)) return '—';
+  if(p < 0.0001) return p.toExponential(2);
+  return (p < 0.01 ? p.toFixed(5) : p.toFixed(4)).replace(/0+$/, '');
+}
+
+function formatRlvrRuntime(sec){
+  if(sec == null || !Number.isFinite(sec)) return '—';
+  return sec < 120 ? Math.round(sec) + 's' : (sec / 60).toFixed(1) + 'm';
+}
+
+function rlvrRunBadges(run){
+  const id = String(run.id || '').toLowerCase();
+  const badges = [];
+  if(run.qlora || id.includes('qlora')) badges.push('<span class="rlvrBadge qlora">4-bit QLoRA</span>');
+  if(id.includes('grpo')) badges.push('<span class="rlvrBadge grpo">GRPO</span>');
+  else if(id.includes('v2-dpo')) badges.push('<span class="rlvrBadge dpo">DPO v2</span>');
+  else if(id.includes('v1')) badges.push('<span class="rlvrBadge v1">v1</span>');
+  else badges.push('<span class="rlvrBadge base">Base</span>');
+  return badges.join('');
+}
+
+function rlvrShortCompTitle(comp){
+  const map = {
+    'base-3b|v2-qlora-grpo-3b': 'Base 3B → 3B QLoRA+GRPO',
+    'base-1.5b|v2-grpo-1.5b': 'Base 1.5B → 1.5B GRPO',
+    'v1-dpo-1.5b|v2-grpo-1.5b': 'v1 DPO → 1.5B GRPO',
+    'base-1.5b|v2-dpo-1.5b': 'Base 1.5B → 1.5B DPO-norm',
+  };
+  return map[comp.a_id + '|' + comp.b_id] || (comp.label_a + ' → ' + comp.label_b);
+}
+
+function renderRlvrV2Panel(){
+  if(typeof rlvrV2 === 'undefined' || !rlvrV2 || !rlvrV2.splits) return '';
+  const splits = rlvrV2.splits;
+  if(!splits[rlvrSplit]) rlvrSplit = splits.eval_v2 ? 'eval_v2' : Object.keys(splits)[0];
+  const splitData = splits[rlvrSplit];
+  if(!splitData || !Array.isArray(splitData.runs) || !splitData.runs.length) return '';
+
+  const trainCount = rlvrV2.train_split_scenarios || 44;
+  const evalV2Count = splits.eval_v2 && splits.eval_v2.runs && splits.eval_v2.runs[0]
+    ? (splits.eval_v2.runs[0].repairs + splits.eval_v2.runs[0].controls) : 20;
+  const testCount = splits.test && splits.test.runs && splits.test.runs[0]
+    ? (splits.test.runs[0].repairs + splits.test.runs[0].controls) : 20;
+
+  const bestReward = Math.max(...splitData.runs.map(r => Number(r.mean_reward || 0)));
+  const bestVerified = Math.max(...splitData.runs.map(r => Number(r.verified_repairs || 0)));
+
+  const rowsHtml = splitData.runs.map(run => {
+    const ci = run.pass_at_k_ci || {};
+    const pct = (Number(run.pass_at_k || 0) * 100).toFixed(1) + '%';
+    const ciText = ci.ci_low != null && ci.ci_high != null
+      ? '[' + Math.round(ci.ci_low * 100) + '–' + Math.round(ci.ci_high * 100) + '%]'
+      : '';
+    const fc = run.failure_counts || {};
+    const eos = fc.eos_or_trailing_syntax || 0;
+    const overEsc = fc.over_escalation || 0;
+    const failTip = 'EOS/trailing: ' + eos +
+      ' · Over-esc.: ' + overEsc +
+      ' · Schema/binder: ' + (fc.schema_or_binder_error || 0) +
+      ' · Semantic: ' + (fc.semantic_mismatch || 0) +
+      ' · Holdout: ' + (fc.holdout_caught || 0) +
+      ' · False control: ' + (fc.false_edit_on_control || 0);
+    const isBest = run.verified_repairs === bestVerified && run.mean_reward === bestReward;
+    const passCls = run.verified_repairs === bestVerified ? 'good' : '';
+    const falseCls = run.false_edits === 0 ? 'good' : 'bad';
+    const rewVal = Number(run.mean_reward || 0);
+    const rewText = (rewVal >= 0 ? '+' : '') + rewVal.toFixed(3);
+    const rewCls = rewVal >= 0.7 ? 'good' : rewVal < 0 ? 'bad' : '';
+    const eosCls = (eos === 0 && overEsc === 0) ? 'good' : 'bad';
+
+    return '<tr class="rlvrRow' + (isBest ? ' best' : '') + '">' +
+      '<td><span class="rlvrModelCell"><strong>' + esc(run.label) + '</strong><span class="rlvrBadges">' + rlvrRunBadges(run) + '</span></span></td>' +
+      '<td class="numCell ' + passCls + '"><strong>' + run.verified_repairs + '/' + run.repairs + '</strong> · ' + pct +
+        (ciText ? ' <span class="rlvrCi">' + esc(ciText) + '</span>' : '') + '</td>' +
+      '<td class="numCell ' + falseCls + '"><strong>' + run.false_edits + '/' + run.controls + '</strong></td>' +
+      '<td class="numCell ' + rewCls + '"><strong>' + esc(rewText) + '</strong></td>' +
+      '<td class="numCell ' + eosCls + '" title="' + esc(failTip) + '">' + eos + ' / ' + overEsc + '</td>' +
+    '</tr>';
+  }).join('');
+
+  const keyPairs = ['base-3b|v2-qlora-grpo-3b', 'base-1.5b|v2-grpo-1.5b', 'v1-dpo-1.5b|v2-grpo-1.5b'];
+  const compsAll = splitData.comparisons || [];
+  const keyComps = keyPairs
+    .map(k => compsAll.find(c => (c.a_id + '|' + c.b_id) === k))
+    .filter(Boolean);
+  const compsToShow = keyComps.length ? keyComps : compsAll.slice(0, 3);
+
+  const sigCardsHtml = compsToShow.map(c => {
+    const mc = c.pass_at_k_mcnemar || {};
+    const ex = c.exact_mcnemar || {};
+    const boot = c.pass_at_k_bootstrap || {};
+    const rboot = c.mean_reward_bootstrap || {};
+    const deltaPct = ((boot.delta != null ? boot.delta : mc.delta || 0) * 100);
+    const ciLo = Math.round((boot.ci_low || 0) * 100);
+    const ciHi = Math.round((boot.ci_high || 0) * 100);
+    const pVal = mc.p_value != null ? mc.p_value : ex.p_value;
+    const pExact = ex.p_value;
+    const rDelta = rboot.delta != null ? ((rboot.delta >= 0 ? '+' : '') + rboot.delta.toFixed(2)) : null;
+
+    return '<div class="rlvrSigCard">' +
+      '<div class="rlvrSigTitle">' + esc(rlvrShortCompTitle(c)) + '</div>' +
+      '<div class="rlvrSigMain">' +
+        '<span class="rlvrSigDelta good">+' + deltaPct.toFixed(1) + ' pp</span>' +
+        '<span class="rlvrSigCi">95% CI [+' + ciLo + '–' + ciHi + '%]</span>' +
+      '</div>' +
+      '<div class="rlvrSigMeta">' +
+        '<span>Exact McNemar <strong>p = ' + esc(formatRlvrP(pVal)) + '</strong></span>' +
+        '<span>' + (mc.b_only || 0) + ' vs ' + (mc.a_only || 0) + ' discordant' +
+          (rDelta ? ' · ΔR ' + esc(rDelta) : '') + '</span>' +
+      '</div>' +
+      (pExact != null && pExact !== pVal
+        ? '<div class="rlvrSigSub">All-20 exact McNemar p = ' + esc(formatRlvrP(pExact)) + '</div>'
+        : '') +
+    '</div>';
+  }).join('');
+
+  const trainRuns = Array.isArray(rlvrV2.training_runs) ? rlvrV2.training_runs : [];
+  const vramBudgetMb = 8192;
+  const qlora3b = trainRuns.find(t => t.qlora);
+  const bf16Grpo15b = trainRuns.find(t => !t.qlora && t.algorithm === 'grpo');
+  const vramHighlight = qlora3b && bf16Grpo15b
+    ? '3B 4-bit QLoRA+GRPO: ' + (qlora3b.vram_peak_mb / 1024).toFixed(2) + ' GB peak VRAM < 1.5B bf16 LoRA (' + (bf16Grpo15b.vram_peak_mb / 1024).toFixed(2) + ' GB)'
+    : 'Fits within 8 GB laptop VRAM';
+
+  const trainRowsHtml = trainRuns.map(tr => {
+    const vramGb = (Number(tr.vram_peak_mb || 0) / 1024).toFixed(2);
+    const pct = Math.min(100, Math.max(4, (Number(tr.vram_peak_mb || 0) / vramBudgetMb) * 100));
+    const recipe = tr.grpo_epochs
+      ? tr.sft_epochs + ' SFT + ' + tr.grpo_epochs + ' GRPO ep' + (tr.qlora ? ' · 4-bit NF4' : ' · bf16')
+      : tr.sft_epochs + ' SFT + ' + tr.dpo_epochs + ' DPO ep';
+    const isHighlight = Boolean(tr.qlora);
+    return '<div class="rlvrTrainRow' + (isHighlight ? ' highlight' : '') + '">' +
+      '<div class="rlvrTrainLabel"><strong>' + esc(tr.label) + '</strong><small>' + esc(recipe) + '</small></div>' +
+      '<div class="rlvrVramTrack" title="' + esc(vramGb + ' GB / 8.00 GB peak VRAM') + '">' +
+        '<div class="rlvrVramFill' + (isHighlight ? ' qlora' : tr.algorithm === 'grpo' ? ' grpo' : '') + '" style="width:' + pct.toFixed(1) + '%"></div>' +
+      '</div>' +
+      '<div class="rlvrTrainStats"><strong>' + vramGb + ' GB</strong><small>' + esc(formatRlvrRuntime(tr.elapsed_s)) + '</small></div>' +
+    '</div>';
+  }).join('');
+
+  return '<section class="rlvrPanel" aria-label="RLVR v2 domain-held-out benchmark">' +
+    '<div class="rlvrHead">' +
+      '<div class="rlvrHeadLeft">' +
+        '<span class="rlvrTitle">' + icon('bolt') + 'RLVR v2 · Domain-held-out benchmark</span>' +
+        '<small>' + trainCount + ' train · RTX 4070 8 GB · zero train/eval overlap</small>' +
+      '</div>' +
+      '<div class="segments rlvrSplitToggle" role="group" aria-label="Benchmark split">' +
+        '<button data-rsplit="eval_v2"' + selected(rlvrSplit === 'eval_v2') + '>eval_v2 · unseen (' + evalV2Count + ')</button>' +
+        '<button data-rsplit="test"' + selected(rlvrSplit === 'test') + '>test · frozen (' + testCount + ')</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="rlvrTableWrap"><table class="rlvrTable"><thead><tr>' +
+      '<th>Model &amp; recipe</th>' +
+      '<th class="numCell" title="Verified repair rate with Wilson 95% CI">Pass@k (Wilson 95% CI)</th>' +
+      '<th class="numCell" title="False edits on negative control scenarios">False edits</th>' +
+      '<th class="numCell" title="Mean RLVR episode reward across all 20 split scenarios">Mean reward</th>' +
+      '<th class="numCell" title="EOS/trailing syntax collapse vs over-escalation count">EOS / Over-esc.</th>' +
+    '</tr></thead><tbody>' + rowsHtml + '</tbody></table></div>' +
+    (sigCardsHtml
+      ? '<div class="rlvrSigWrap">' +
+          '<div class="rlvrSubHead"><span>Paired statistical significance</span><small>Exact McNemar test · 10,000-resample paired bootstrap 95% CI</small></div>' +
+          '<div class="rlvrSigGrid">' + sigCardsHtml + '</div>' +
+        '</div>'
+      : '') +
+    (trainRowsHtml
+      ? '<div class="rlvrFootprint">' +
+          '<div class="rlvrFootHead">' +
+            '<span>RTX 4070 8 GB training footprint</span>' +
+            '<span class="rlvrVramCallout">' + esc(vramHighlight) + '</span>' +
+          '</div>' +
+          '<div class="rlvrTrainList">' + trainRowsHtml + '</div>' +
+        '</div>'
+      : '') +
+  '</section>';
+}
+
+function bindRlvrV2Panel(){
+  document.querySelectorAll('[data-rsplit]').forEach(b => {
+    b.onclick = () => {
+      const next = b.dataset.rsplit;
+      if(!next || next === rlvrSplit) return;
+      rlvrSplit = next;
+      const host = $('rlvrHost');
+      if(host){
+        host.innerHTML = renderRlvrV2Panel();
+        bindRlvrV2Panel();
+      }
+    };
+  });
+}
+
 function renderSuiteSource(item){
   const attempts = item.attempts || [];
   const last = attempts.at(-1);
@@ -510,6 +702,7 @@ function renderSuiteDetail(){
 
   $('detail').innerHTML =
     renderScalingPanel() +
+    '<div id="rlvrHost">' + renderRlvrV2Panel() + '</div>' +
     '<div class="intro"><div class="row"><h1>' + esc(item.title) + '</h1>' +
     verdict(ok, suiteLabels[item.status] + (item.category === 'repair' ? '' : ' · safe control')) +
     '</div><p>' + esc(item.summary) + '</p></div>' +
@@ -533,6 +726,7 @@ function renderSuiteDetail(){
 
   document.querySelectorAll('[data-sstrat]').forEach(b => b.onclick = () => chooseSuite(suiteIndex, +b.dataset.sstrat));
   document.querySelectorAll('[data-paxis]').forEach(b => b.onclick = () => { paretoAxis = b.dataset.paxis; renderSuiteDetail(); });
+  bindRlvrV2Panel();
   document.querySelectorAll('[data-srun]').forEach(el => {
     const pick = () => chooseSuite(suiteIndex, +el.dataset.srun);
     el.onclick = pick;

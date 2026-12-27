@@ -30,12 +30,21 @@ Diagnosis reads committed `HEAD`. Local edits and untracked inputs are excluded.
 
 `--open-pr` previews the request in a dry run. Combining it with `--commit --repo-slug owner/repo` pushes a verified branch and opens a GitHub PR. Live publication needs Git push credentials and `GITHUB_TOKEN`.
 
-## Block 2 · Planned — RLVR v2
+## Block 2 · Completed — RLVR v2 (GRPO, 4-bit QLoRA & statistical rigor)
 
-1. Diagnose the 12 missed test-split repairs. Separate failure analysis from training and retain an independent evaluation set for future iterations.
-2. Collect multi-temperature samples and compare GRPO with the current LoRA baseline. Evaluate 4-bit QLoRA on Qwen2.5-Coder-3B and 7B on an RTX 4070, recording peak memory and runtime.
-3. Target higher Pass@k than the corresponding base model at **0.0% false edits** on controls. Match the attempt budgets and report counts, paired bootstrap confidence intervals and an exact McNemar test for paired outcomes.
-4. Measure a frontier model ceiling under the same evidence, tool limits and verification criteria.
+- **Forensic failure diagnosis & independent post-diagnosis evaluation split (`eval_v2`)** ([benchmark_eval_v2.py](benchmark_eval_v2.py), [stats_eval.py](stats_eval.py), [test_eval_v2_stats.py](test_eval_v2_stats.py)):
+  - Diagnosed the 12 missed `test`-split repairs of RLVR v1 (`Faultline-Coder-1.5B`): 9 / 12 were EOS / trailing-syntax degeneration caused by unnormalized-sum DPO (`reduction="sum"`) after 3 epochs of batch-size-1 SFT, while `Base 3B` missed 10 / 14 via over-escalation plus 2 / 6 false edits on controls.
+  - Added a completely fresh 20-scenario `eval_v2` split across 5 brand-new domains (`insurance_policies`, `retail_inventory`, `edtech_courses`, `freight_customs`, `cloud_metering`) with zero overlap in domains, model names, or base/holdout tables against both `train` and `test` (verified programmatically by `verify_zero_leakage()` and 17 / 17 tests).
+- **Online GRPO + length-normalized DPO v2 + 4-bit NF4 QLoRA on RTX 4070 8 GB** ([rlvr_train.py](rlvr_train.py), [eval_benchmark.py](eval_benchmark.py), [models.py](models.py), [test_rlvr.py](test_rlvr.py), [examples/rlvr-v2-summary.json](examples/rlvr-v2-summary.json)):
+  - Trained strictly on the 44-scenario `train` split (never touching `test` or `eval_v2`).
+  - **Length-normalized DPO v2 + SFT anchor (`1.5B`)**: eliminated 100% of EOS/trailing-syntax failures (`9 → 0` on `test`, `6 → 0` on `eval_v2`), jumping to **11 / 14 (78.6%)** on `test` and **10 / 14 (71.4%)** on `eval_v2` (`3,738 MB` peak VRAM, `241 s`).
+  - **Online GRPO + Schulman $k_3$ KL (`1.5B` bf16 LoRA)**: reached **12 / 14 (85.7%)** with **0 / 6 (0.0%) false edits** and `+0.850` mean reward on `test` (exact McNemar **$p = 0.00098$** vs Base `1.5B`, **$p = 0.00195$** vs RLVR v1), and **12 / 14 (85.7%)** on unseen `eval_v2` (exact McNemar **$p = 0.00049$**; `3,471 MB` peak VRAM, `711 s`).
+  - **4-bit NF4 QLoRA + Online GRPO (`3B`)**: fitted cleanly in **3,370 MB peak VRAM** (less than `1.5B` bf16 LoRA; `1,235 s` on RTX 4070) and achieved **12 / 14 (85.7%)** with **0 / 6 (0.0%) false edits** on `test` (vs Base `3B` 4 / 14: `+57.1 pp`, 95% bootstrap CI `[+28.6%, +85.7%]`, exact McNemar **$p = 0.00781$**; all-scenario exact McNemar **$p = 0.00195$**) and **13 / 14 (92.9%)** with **0 / 6 (0.0%) false edits** and **`+0.960` mean reward** on unseen `eval_v2` (vs Base `3B` 2 / 14: `+78.6 pp`, 95% bootstrap CI `[+57.1%, +100.0%]`, exact McNemar **$p = 0.00098$**; all-scenario exact McNemar **$p = 0.00024$**).
+- **Pinned 7B checkpoint & frontier ceiling runner**: added pinned `qwen-7b` (`Qwen/Qwen2.5-Coder-7B-Instruct`) and `--openai-model` / `--base-url` support in [eval_benchmark.py](eval_benchmark.py) under the exact same frozen prompt, attempt budget and DuckDB holdout verifier (live remote/7B runs require API credentials or fetching the 15 GB checkpoint).
+
+## Future deployment note
+
+- **Lightweight live demo (`Google Antigravity Apps` / Cloud Run Starter Tier)**: optionally expose [server.py](server.py) in lightweight `replay` + RCA + SSE mode (`/api/runs/{id}/stream`, `/api/rca/demo`, `/metrics`) on `0.0.0.0:${PORT:-8080}` with `.cloud.run` in `FAULTLINE_TRUSTED_HOSTS`, keeping [infra/terraform/](infra/terraform/) intact for full production IaC.
 
 ## Block 3 · Completed — live observability and distributed validation
 

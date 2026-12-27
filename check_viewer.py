@@ -71,6 +71,23 @@ def verify(page):
         assert page.locator("[data-paxis='usd'][aria-pressed='true']").count() == 1
         assert page.evaluate("document.body.scrollWidth <= innerWidth"), (width, "pareto-usd")
         page.locator("[data-paxis='decode']").click()
+        # RLVR v2 domain-held-out benchmark panel
+        assert page.locator(".rlvrPanel").is_visible(), (width, "rlvrPanel")
+        assert page.locator(".rlvrTable tbody tr").count() == 7, (width, "rlvrTable-rows")
+        assert page.locator("[data-rsplit='eval_v2'][aria-pressed='true']").count() == 1, (width, "rlvr-default")
+        rlvr_eval_text = page.locator(".rlvrPanel").inner_text()
+        assert "13/14" in rlvr_eval_text and "McNemar" in rlvr_eval_text, (width, "rlvr-eval-v2")
+        assert page.evaluate("document.body.scrollWidth <= innerWidth"), (width, "rlvr-eval-v2-overflow")
+        page.locator("[data-rsplit='test']").click()
+        assert page.locator("[data-rsplit='test'][aria-pressed='true']").count() == 1, (width, "rlvr-test-active")
+        rlvr_test_text = page.locator(".rlvrPanel").inner_text()
+        assert "12/14" in rlvr_test_text and "McNemar" in rlvr_test_text, (width, "rlvr-test")
+        assert page.evaluate("document.body.scrollWidth <= innerWidth"), (width, "rlvr-test-overflow")
+        page.locator("[data-rsplit='eval_v2']").click()
+        assert page.locator("[data-rsplit='eval_v2'][aria-pressed='true']").count() == 1, (width, "rlvr-eval-v2-back")
+        assert "13/14" in page.locator(".rlvrPanel").inner_text(), (width, "rlvr-eval-v2-back-text")
+        page.locator("#path .id", has_text="SC-02").wait_for()
+        assert page.evaluate("document.body.scrollWidth <= innerWidth"), (width, "rlvr-eval-v2-back-overflow")
         n_scenarios = page.locator("#suiteList .case").count()
         assert n_scenarios in (6, 10), (width, n_scenarios)
         assert page.locator(".suiteMeter").first.locator("span").count() == n_scenarios

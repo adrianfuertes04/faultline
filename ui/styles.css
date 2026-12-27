@@ -164,6 +164,59 @@ p{color:#b4b6bf;line-height:1.58;margin:10px 0}
 .paretoChart{display:block;width:100%;height:auto}
 .paretoDot{cursor:pointer}
 .paretoDot:focus-visible{outline:none}
+.rlvrPanel{margin:14px 0 4px;border:1px solid var(--light);border-radius:8px;background:var(--well);overflow:hidden;max-width:100%}
+.rlvrHead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 15px;background:#191a1e;border-bottom:1px solid #26272c}
+.rlvrHeadLeft{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
+.rlvrTitle{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:580;color:var(--text)}
+.rlvrTitle svg{width:14px;height:14px;color:var(--brand)}
+.rlvrSplitToggle button{padding:5px 10px;font-size:11.5px;white-space:nowrap}
+.rlvrTableWrap{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.rlvrTable{width:100%;border-collapse:collapse;font-size:12px}
+.rlvrTable th{padding:8px 10px;text-align:left;font-size:11px;font-weight:520;color:var(--dim);border-bottom:1px solid #26272c;white-space:nowrap;background:#151619}
+.rlvrTable td{padding:8px 10px;border-bottom:1px solid #24252a;color:#cfd1d8;white-space:nowrap}
+.rlvrTable td.good{color:var(--good)}
+.rlvrTable td.bad{color:#e56b6f}
+.rlvrTable .numCell{text-align:right;font:11.5px var(--mono)}
+.rlvrTable .numCell strong{font-weight:580}
+.rlvrRow:hover{background:#191a1e}
+.rlvrRow.best{background:#18211d}
+.rlvrRow.best td:first-child{box-shadow:inset 2px 0 var(--good)}
+.rlvrModelCell{display:inline-flex;align-items:center;gap:7px}
+.rlvrModelCell strong{font-weight:540;color:var(--text)}
+.rlvrBadges{display:inline-flex;align-items:center;gap:4px}
+.rlvrBadge{font:10px var(--mono);padding:1.5px 6px;border-radius:4px;border:1px solid #2e3037;background:#191a1e;color:var(--muted)}
+.rlvrBadge.grpo{border-color:#533728;background:#231915;color:var(--brand)}
+.rlvrBadge.qlora{border-color:#264c3a;background:#14271f;color:var(--good)}
+.rlvrBadge.dpo{border-color:#354759;background:#161e26;color:#83c1e7}
+.rlvrBadge.v1{border-color:#4d2e33;background:#241719;color:#e56b6f}
+.rlvrCi{color:var(--dim);font-size:10.5px}
+.rlvrSigWrap{border-top:1px solid #26272c;padding:12px 14px;background:var(--well)}
+.rlvrSubHead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;font-size:12px;font-weight:560;color:var(--text)}
+.rlvrSigGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.rlvrSigCard{border:1px solid #26272c;border-radius:6px;background:#16171b;padding:10px 12px;display:grid;gap:5px;min-width:0}
+.rlvrSigTitle{font-size:11.5px;font-weight:560;color:var(--text);overflow-wrap:anywhere}
+.rlvrSigMain{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;font-family:var(--mono)}
+.rlvrSigDelta{font-size:15px;font-weight:620}
+.rlvrSigCi{font-size:10.5px;color:var(--muted)}
+.rlvrSigMeta{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font:10.5px var(--mono);color:var(--muted)}
+.rlvrSigMeta strong{color:var(--text);font-weight:560}
+.rlvrSigSub{font:10px var(--mono);color:var(--dim)}
+.rlvrFootprint{border-top:1px solid #26272c;padding:12px 14px;background:#131416}
+.rlvrFootHead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;font-size:12px;font-weight:560;color:var(--text)}
+.rlvrVramCallout{font:11px var(--mono);color:var(--good);background:#14271f;border:1px solid #264c3a;border-radius:4px;padding:2px 8px;overflow-wrap:anywhere}
+.rlvrTrainList{display:grid;gap:7px}
+.rlvrTrainRow{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(90px,1fr) 108px;align-items:center;gap:12px;padding:6px 9px;border-radius:5px;border:1px solid #222328;background:#16171b}
+.rlvrTrainRow.highlight{border-color:#264c3a;background:#141e19}
+.rlvrTrainLabel{display:grid;gap:2px;min-width:0}
+.rlvrTrainLabel strong{font-size:11.5px;font-weight:540;color:var(--text);overflow-wrap:anywhere}
+.rlvrTrainLabel small{font-size:10.5px;color:var(--dim)}
+.rlvrVramTrack{height:7px;border-radius:3px;background:#23242a;overflow:hidden}
+.rlvrVramFill{height:100%;border-radius:3px;background:#7c8496}
+.rlvrVramFill.grpo{background:var(--brand)}
+.rlvrVramFill.qlora{background:var(--good)}
+.rlvrTrainStats{display:flex;align-items:baseline;justify-content:flex-end;gap:8px;font:11.5px var(--mono);white-space:nowrap}
+.rlvrTrainStats strong{color:var(--text);font-weight:580}
+.rlvrTrainStats small{font-size:10.5px;color:var(--dim)}
 .rcaDagPanel{border:1px solid var(--light);border-radius:8px;background:var(--well);overflow:hidden;margin:10px 0 4px}
 .rcaLegend{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font:11px var(--mono);color:var(--muted)}
 .rcaLegend span{display:inline-flex;align-items:center;gap:5px}
@@ -291,6 +344,16 @@ dialog a{color:var(--brand)}
  .scalingChartWrap{padding:10px 8px 8px}
  .paretoWrap{padding:10px 8px 8px}
  .paretoToggle{width:auto}
+ .rlvrHead{padding:9px 11px}
+ .rlvrSplitToggle{width:100%;flex-wrap:wrap}
+ .rlvrSplitToggle button{padding:5px 7px;font-size:10.5px;white-space:normal}
+ .rlvrTable th,.rlvrTable td{padding:7px 8px;font-size:11.5px}
+ .rlvrTable .numCell{font-size:11px}
+ .rlvrSigWrap,.rlvrFootprint{padding:10px 10px}
+ .rlvrSigGrid{grid-template-columns:1fr}
+ .rlvrTrainRow{grid-template-columns:minmax(0,1fr) auto;gap:6px 10px}
+ .rlvrVramTrack{grid-column:1 / -1;order:3}
+ .rlvrTrainStats{justify-content:flex-end}
  .rcaDagWrap{padding:8px 6px}
  .rcaStats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:11px 12px}
  .rcaLegend{gap:8px;font-size:10px}

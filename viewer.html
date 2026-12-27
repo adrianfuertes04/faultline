@@ -56,6 +56,8 @@
   <p>A separate synthetic checkout project tests a one-to-many join. A rule guides the second generation after dbt rejects the first. Both proposals were recorded separately. A verified patch still needs human review.</p>
   <h3>dbt Eval Suite</h3>
   <p>Frozen prompt v1 evaluated across up to 10 dbt scenarios (8 distinct SQL failure classes + 2 negative controls: healthy model and upstream source corruption) and multiple local Qwen2.5-Coder checkpoints (0.5B, 1.5B, 3B), comparing raw dbt feedback against generic SQLGlot AST &amp; DuckDB cardinality diagnosis. Tracks verified repairs, unseen holdout catches, 0 false edits, tokens, decoding latency and reference serverless API cost per repair.</p>
+  <h3>RLVR v2 Post-Training</h3>
+  <p>Train-only RLVR v2 study across 44 training, 20 frozen test, and 20 completely unseen <code>eval_v2</code> domain scenarios with zero train/eval overlap. Compares length-normalized DPO against online GRPO with Schulman k3 KL regularization and 4-bit NF4 QLoRA on a single RTX 4070 8 GB GPU. Statistical significance is evaluated via exact two-sided McNemar tests and 10,000-resample paired bootstrap 95% confidence intervals.</p>
   <h3>DAG &amp; RCA</h3>
   <p>Multi-layer dbt DAG root cause analysis across 6 nodes (raw → staging → intermediate → mart). Combines dbt manifest/test topology, SQLGlot column lineage, DuckDB layer invariant probes, and AST anti-pattern checks to pinpoint the earliest diverging model or block upstream source corruption with 0 false edits.</p>
   <h3>Agent runs</h3>
@@ -65,7 +67,7 @@
   <a href="https://github.com/adrianfuertes04/faultline#reproduce">Reproduce the benchmark ↗</a>
 </dialog>
 <div id="notice" role="status"></div>
-<script>const runs=/*RUNS*/;const checkout=/*CHECKOUT*/;const sample=/*SAMPLE*/;const suites=/*SUITES*/;const scaling=/*SCALING*/;const rcaDemo=/*RCA_DEMO*/;</script>
+<script>const runs=/*RUNS*/;const checkout=/*CHECKOUT*/;const sample=/*SAMPLE*/;const suites=/*SUITES*/;const scaling=/*SCALING*/;const rcaDemo=/*RCA_DEMO*/;const rlvrV2=/*RLVR_V2*/;</script>
 <script>/*SUITE*/</script>
 <script>/*RCA*/</script>
 <script>/*RUNNER*/</script>
