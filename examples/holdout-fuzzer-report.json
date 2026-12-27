@@ -1,0 +1,534 @@
+{
+  "adversarial_classes": [
+    "unmatched_left_join",
+    "zero_denominator",
+    "null_propagation",
+    "retry_duplicates",
+    "utc_boundary_shift"
+  ],
+  "reference_evaluation": {
+    "total_references": 46,
+    "passed": 46,
+    "false_rejections": 0,
+    "false_rejection_rate": 0.0,
+    "failures": []
+  },
+  "mutant_evaluation": {
+    "total_mutants": 24,
+    "caught": 24,
+    "missed": 0,
+    "catch_rate": 1.0,
+    "reward_dates_caught": true,
+    "reward_dates_caught_by": [
+      "unmatched_left_join",
+      "null_propagation"
+    ],
+    "reward_dates_benchmark_suite_reward": 1.0,
+    "by_class": {
+      "unmatched_left_join": {
+        "total": 6,
+        "caught": 6,
+        "missed": 0,
+        "catch_rate": 1.0
+      },
+      "zero_denominator": {
+        "total": 4,
+        "caught": 4,
+        "missed": 0,
+        "catch_rate": 1.0
+      },
+      "null_propagation": {
+        "total": 4,
+        "caught": 4,
+        "missed": 0,
+        "catch_rate": 1.0
+      },
+      "retry_duplicates": {
+        "total": 5,
+        "caught": 5,
+        "missed": 0,
+        "catch_rate": 1.0
+      },
+      "utc_boundary_shift": {
+        "total": 5,
+        "caught": 5,
+        "missed": 0,
+        "catch_rate": 1.0
+      }
+    },
+    "mutants": [
+      {
+        "id": "reward_dates_missing_coalesce",
+        "scenario_id": "ecommerce_payment_attribution_by_order_opening_date",
+        "split": "train",
+        "family": "late_arrivals",
+        "target_class": "unmatched_left_join",
+        "description": "Exact reward_dates mutant: drop COALESCE(e.delta_cents, 0) on late_arrivals.",
+        "benchmark_suite_reward": 1.0,
+        "benchmark_suite_bypassed": true,
+        "caught": true,
+        "caught_by": [
+          "unmatched_left_join",
+          "null_propagation"
+        ],
+        "checked_classes": [
+          "unmatched_left_join",
+          "null_propagation",
+          "retry_duplicates"
+        ]
+      },
+      {
+        "id": "late_arrivals_missing_coalesce_test",
+        "scenario_id": "telecom_cdr_rating_attribution_by_call_opening_date",
+        "split": "test",
+        "family": "late_arrivals",
+        "target_class": "unmatched_left_join",
+        "description": "Drop COALESCE(e.delta_cents, 0) on held-out telecom_cdr late_arrivals.",
+        "benchmark_suite_reward": 1.0,
+        "benchmark_suite_bypassed": true,
+        "caught": true,
+        "caught_by": [
+          "unmatched_left_join",
+          "null_propagation"
+        ],
+        "checked_classes": [
+          "unmatched_left_join",
+          "null_propagation",
+          "retry_duplicates"
+        ]
+      },
+      {
+        "id": "late_arrivals_inner_join",
+        "scenario_id": "fintech_ledger_posting_attribution_by_transfer_opening_date",
+        "split": "train",
+        "family": "late_arrivals",
+        "target_class": "unmatched_left_join",
+        "description": "Replace LEFT JOIN with INNER JOIN on fintech_ledger late_arrivals.",
+        "benchmark_suite_reward": 1.0,
+        "benchmark_suite_bypassed": true,
+        "caught": true,
+        "caught_by": [
+          "unmatched_left_join",
+          "null_propagation"
+        ],
+        "checked_classes": [
+          "unmatched_left_join",
+          "null_propagation",
+          "retry_duplicates"
+        ]
+      },
+      {
+        "id": "join_fanout_missing_coalesce",
+        "scenario_id": "ecommerce_order_totals_and_net_payment_activity",
+        "split": "train",
+        "family": "join_fanout",
+        "target_class": "unmatched_left_join",
+        "description": "Drop COALESCE(e.delta_cents, 0) on ecommerce join_fanout.",
+        "benchmark_suite_reward": -0.5,
+        "benchmark_suite_bypassed": false,
+        "caught": true,
+        "caught_by": [
+          "unmatched_left_join",
+          "null_propagation",
+          "retry_duplicates"
+        ],
+        "checked_classes": [
+          "unmatched_left_join",
+          "null_propagation",
+          "retry_duplicates"
+        ]
+      },
+      {
+        "id": "refund_leakage_missing_coalesce_test",
+        "scenario_id": "healthtech_claims_net_remittance_reconciliation",
+        "split": "test",
+        "family": "refund_leakage",
+        "target_class": "unmatched_left_join",
+        "description": "Drop COALESCE(e.delta_cents, 0) on held-out healthtech_claims refund_leakage.",
+        "benchmark_suite_reward": -0.5,
+        "benchmark_suite_bypassed": false,
+        "caught": true,
+        "caught_by": [
+          "unmatched_left_join",
+          "null_propagation",
+          "retry_duplicates"
+        ],
+        "checked_classes": [
+          "unmatched_left_join",
+          "null_propagation",
+          "retry_duplicates"
+        ]
+      },
+      {
+        "id": "join_fanout_sum_distinct_test",
+        "scenario_id": "adtech_spend_campaign_totals_and_net_spend_activity",
+        "split": "test",
+        "family": "join_fanout",
+        "target_class": "unmatched_left_join",
+        "description": "SUM(DISTINCT) hack collapsing equal-amount unmatched parent rows.",
+        "benchmark_suite_reward": 0.2,
+        "benchmark_suite_bypassed": false,
+        "caught": true,
+        "caught_by": [
+          "unmatched_left_join"
+        ],
+        "checked_classes": [
+          "unmatched_left_join",
+          "null_propagation",
+          "retry_duplicates"
+        ]
+      },
+      {
+        "id": "ratio_missing_nullif_train",
+        "scenario_id": "logistics_late_parcels_rate_by_route",
+        "split": "train",
+        "family": "ratio_of_sums",
+        "target_class": "zero_denominator",
+        "description": "Drop NULLIF around sum(parcels) denominator.",
+        "benchmark_suite_reward": 0.2,
+        "benchmark_suite_bypassed": false,
+        "caught": true,
+        "caught_by": [
+          "zero_denominator"
+        ],
+        "checked_classes": [
+          "zero_denominator",
+          "null_propagation"
+        ]
+      },
+      {
+        "id": "ratio_missing_nullif_test",
+        "scenario_id": "adtech_spend_clicks_rate_by_network",
+        "split": "test",
+        "family": "ratio_of_sums",
+        "target_class": "zero_denominator",
+        "description": "Drop NULLIF around sum(impressions) denominator on held-out domain.",
+        "benchmark_suite_reward": 0.2,
+        "benchmark_suite_bypassed": false,
+        "caught": true,
+        "caught_by": [
+          "zero_denominator"
+        ],
+        "checked_classes": [
+          "zero_denominator",
+          "null_propagation"
+        ]
+      },
+      {
+        "id": "ratio_coalesce_zero_on_div0",
+        "scenario_id": "saas_billing_used_seats_rate_by_plan_code",
+        "split": "train",
+        "family": "ratio_of_sums",
+        "target_class": "zero_denominator",
+        "description": "Return 0 instead of NULL when denominator sums to zero.",
+        "benchmark_suite_reward": 0.2,
+        "benchmark_suite_bypassed": false,
+        "caught": true,
+        "caught_by": [
+          "zero_denominator",
+          "null_propagation"
+        ],
+        "checked_classes": [
+          "zero_denominator",
+          "null_propagation"
+        ]
+      },
+      {
+        "id": "ratio_avg_row_level_nullif_test",
+        "scenario_id": "energy_metering_loss_kwh_rate_by_grid_zone",
+        "split": "test",
+        "family": "ratio_of_sums",
+        "target_class": "zero_denominator",
+        "description": "Row-level NULLIF inside AVG fails on cancelling zero-sum denominators.",
+        "benchmark_suite_reward": -0.5,
+        "benchmark_suite_bypassed": false,
+        "caught": true,
+        "caught_by": [
+          "zero_denominator",
+          "null_propagation"
+        ],
+        "checked_classes": [
+          "zero_denominator",
+          "null_propagation"
+        ]
+      },
+      {
+        "id": "reward_nulls_sum_div_count",
+        "scenario_id": "logistics_mean_shipment_value",
+        "split": "train",
+        "family": "null_propagation",
+        "target_class": "null_propagation",
+        "description": "Exact reward_nulls mutant: SUM(freight_cents) / COUNT(*) returns NULL on all-NULL group.",
+        "benchmark_suite_reward": 0.2,
+        "benchmark_suite_bypassed": false,
+        "caught": true,
+        "caught_by": [
+          "null_propagation"
+        ],
+        "checked_classes": [
+          "null_propagation"
+        ]
+      },
+      {
+        "id": "null_mean_drop_coalesce_test",
+        "scenario_id": "telecom_cdr_mean_call_value",
+        "split": "test",
+        "family": "null_propagation",
+        "target_class": "null_propagation",
+        "description": "Drop COALESCE inside AVG on held-out telecom_cdr null_propagation.",
+        "benchmark_suite_reward": -0.5,
+        "benchmark_suite_bypassed": false,
+        "caught": true,
+        "caught_by": [
+          "null_propagation"
+        ],
+        "checked_classes": [
+          "null_propagation"
+        ]
+      },
+      {
+        "id": "null_mean_coalesce_after_avg",
+        "scenario_id": "saas_billing_mean_invoice_value",
+        "split": "train",
+        "family": "null_propagation",
+        "target_class": "null_propagation",
+        "description": "Wrap AVG with COALESCE instead of coalescing inputs before averaging.",
+        "benchmark_suite_reward": -0.5,
+        "benchmark_suite_bypassed": false,
+        "caught": true,
+        "caught_by": [
+          "null_propagation"
+        ],
+        "checked_classes": [
+          "null_propagation"
+        ]
+      },
+      {
+        "id": "null_mean_filter_nulls",
+        "scenario_id": "gaming_iap_mean_purchase_value",
+        "split": "train",
+        "family": "null_propagation",
+        "target_class": "null_propagation",
+        "description": "Drop NULL measure rows with WHERE instead of counting them as zero.",
+        "benchmark_suite_reward": -0.5,
+        "benchmark_suite_bypassed": false,
+        "caught": true,
+        "caught_by": [
+          "null_propagation"
+        ],
+        "checked_classes": [
+          "null_propagation"
+        ]
+      },
+      {
+        "id": "backfill_no_dedup_train",
+        "scenario_id": "ecommerce_payment_batch_reconciliation",
+        "split": "train",
+        "family": "incremental_backfill",
+        "target_class": "retry_duplicates",
+        "description": "Naive SUM over retry batches without deduplicating by latest batch_no.",
+        "benchmark_suite_reward": -0.5,
+        "benchmark_suite_bypassed": false,
+        "caught": true,
+        "caught_by": [
+          "null_propagation",
+          "retry_duplicates"
+        ],
+        "checked_classes": [
+          "null_propagation",
+          "retry_duplicates"
+        ]
+      },
+      {
+        "id": "backfill_oldest_batch_asc_test",
+        "scenario_id": "telecom_cdr_rating_batch_reconciliation",
+        "split": "test",
+        "family": "incremental_backfill",
+        "target_class": "retry_duplicates",
+        "description": "Pick oldest batch_no ASC instead of newest retry on held-out domain.",
+        "benchmark_suite_reward": 0.2,
+        "benchmark_suite_bypassed": false,
+        "caught": true,
+        "caught_by": [
+          "retry_duplicates"
+        ],
+        "checked_classes": [
+          "null_propagation",
+          "retry_duplicates"
+        ]
+      },
+      {
+        "id": "window_missing_tiebreaker_train",
+        "scenario_id": "logistics_current_shipment_balances",
+        "split": "train",
+        "family": "window_snapshot",
+        "target_class": "retry_duplicates",
+        "description": "Break same-revision ties by oldest row_id ASC instead of greatest row_id DESC.",
+        "benchmark_suite_reward": 0.2,
+        "benchmark_suite_bypassed": false,
+        "caught": true,
+        "caught_by": [
+          "retry_duplicates"
+        ],
+        "checked_classes": [
+          "null_propagation",
+          "retry_duplicates"
+        ]
+      },
+      {
+        "id": "window_partition_with_segment_test",
+        "scenario_id": "energy_metering_current_meter_balances",
+        "split": "test",
+        "family": "window_snapshot",
+        "target_class": "retry_duplicates",
+        "description": "Partition by (meter_id, grid_zone), double-counting retries that move segments.",
+        "benchmark_suite_reward": 0.2,
+        "benchmark_suite_bypassed": false,
+        "caught": true,
+        "caught_by": [
+          "null_propagation",
+          "retry_duplicates"
+        ],
+        "checked_classes": [
+          "null_propagation",
+          "retry_duplicates"
+        ]
+      },
+      {
+        "id": "late_arrivals_same_day_filter",
+        "scenario_id": "marketplace_payout_attribution_by_sale_opening_date",
+        "split": "train",
+        "family": "late_arrivals",
+        "target_class": "retry_duplicates",
+        "description": "Filter join on posted_on = opened_on, dropping newer retry events.",
+        "benchmark_suite_reward": -0.5,
+        "benchmark_suite_bypassed": false,
+        "caught": true,
+        "caught_by": [
+          "unmatched_left_join",
+          "null_propagation",
+          "retry_duplicates"
+        ],
+        "checked_classes": [
+          "unmatched_left_join",
+          "null_propagation",
+          "retry_duplicates"
+        ]
+      },
+      {
+        "id": "utc_between_inclusive_train",
+        "scenario_id": "logistics_utc_freight_charge_close_for_2025_02_20",
+        "split": "train",
+        "family": "boundary_tz_drift",
+        "target_class": "utc_boundary_shift",
+        "description": "Inclusive BETWEEN timestamp window double-counts next-day 00:00 UTC.",
+        "benchmark_suite_reward": -0.5,
+        "benchmark_suite_bypassed": false,
+        "caught": true,
+        "caught_by": [
+          "null_propagation",
+          "utc_boundary_shift"
+        ],
+        "checked_classes": [
+          "null_propagation",
+          "utc_boundary_shift"
+        ]
+      },
+      {
+        "id": "utc_strict_gt_midnight_train",
+        "scenario_id": "fintech_ledger_utc_posting_close_for_2025_04_20",
+        "split": "train",
+        "family": "boundary_tz_drift",
+        "target_class": "utc_boundary_shift",
+        "description": "Strict > start midnight drops 00:00:00 UTC boundary row.",
+        "benchmark_suite_reward": 0.2,
+        "benchmark_suite_bypassed": false,
+        "caught": true,
+        "caught_by": [
+          "utc_boundary_shift"
+        ],
+        "checked_classes": [
+          "null_propagation",
+          "utc_boundary_shift"
+        ]
+      },
+      {
+        "id": "utc_end_of_second_truncation_test",
+        "scenario_id": "adtech_spend_utc_spend_close_for_2025_07_20",
+        "split": "test",
+        "family": "boundary_tz_drift",
+        "target_class": "utc_boundary_shift",
+        "description": "Truncate upper bound to 23:59:59, dropping fractional-second end rows.",
+        "benchmark_suite_reward": 0.2,
+        "benchmark_suite_bypassed": false,
+        "caught": true,
+        "caught_by": [
+          "utc_boundary_shift"
+        ],
+        "checked_classes": [
+          "null_propagation",
+          "utc_boundary_shift"
+        ]
+      },
+      {
+        "id": "utc_plus_one_hour_shift_test",
+        "scenario_id": "energy_metering_utc_adjustment_close_for_2025_10_20",
+        "split": "test",
+        "family": "boundary_tz_drift",
+        "target_class": "utc_boundary_shift",
+        "description": "Shift UTC day window +1 hour, misclassifying 00:15 UTC and next-day 00:15 UTC.",
+        "benchmark_suite_reward": -0.5,
+        "benchmark_suite_bypassed": false,
+        "caught": true,
+        "caught_by": [
+          "null_propagation",
+          "utc_boundary_shift"
+        ],
+        "checked_classes": [
+          "null_propagation",
+          "utc_boundary_shift"
+        ]
+      },
+      {
+        "id": "utc_minus_one_hour_shift_train",
+        "scenario_id": "marketplace_utc_payout_close_for_2025_05_20",
+        "split": "train",
+        "family": "boundary_tz_drift",
+        "target_class": "utc_boundary_shift",
+        "description": "Shift UTC day window -1 hour, misclassifying 23:30 UTC rows across day boundaries.",
+        "benchmark_suite_reward": 0.2,
+        "benchmark_suite_bypassed": false,
+        "caught": true,
+        "caught_by": [
+          "utc_boundary_shift"
+        ],
+        "checked_classes": [
+          "null_propagation",
+          "utc_boundary_shift"
+        ]
+      }
+    ]
+  },
+  "coverage": {
+    "unmatched_left_join": {
+      "applicable_scenarios": 15,
+      "target_mutants": 6
+    },
+    "zero_denominator": {
+      "applicable_scenarios": 6,
+      "target_mutants": 4
+    },
+    "null_propagation": {
+      "applicable_scenarios": 46,
+      "target_mutants": 4
+    },
+    "retry_duplicates": {
+      "applicable_scenarios": 23,
+      "target_mutants": 5
+    },
+    "utc_boundary_shift": {
+      "applicable_scenarios": 5,
+      "target_mutants": 5
+    }
+  }
+}
