@@ -191,9 +191,21 @@ jobs:
       - name: Tear down the observability stack
         if: always()
         run: docker compose -f docker-compose.yml -f docker-compose.observability.yml down -v
+  terraform:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+          terraform_wrapper: false
+      - run: terraform fmt -check -recursive infra/terraform
+      - run: terraform -chdir=infra/terraform init -backend=false
+      - run: terraform -chdir=infra/terraform validate
   publish:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [test, checkout-incident, dbt-eval-suite, benchmark-and-rca, block1-enterprise, review-tools, api, docker, pyspark-parity, observability-e2e]
+    needs: [test, checkout-incident, dbt-eval-suite, benchmark-and-rca, block1-enterprise, review-tools, api, docker, pyspark-parity, observability-e2e, terraform]
     runs-on: ubuntu-latest
     permissions:
       pages: write
