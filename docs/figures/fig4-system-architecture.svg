@@ -1,0 +1,97 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="880" viewBox="0 0 1280 880" role="img" aria-labelledby="title desc">
+  <title id="title">From anomaly to verified dbt repair</title>
+  <desc id="desc">Faultline traces the failing model, bounds the agent’s actions and checks each proposed edit before review.</desc>
+  <rect x="0" y="0" width="1280" height="880" fill="#131416" rx="0" />
+  <rect x="40" y="31.0" width="4" height="10" fill="#ff8552" rx="1" />
+  <rect x="47" y="26.0" width="4" height="20" fill="#ff8552" rx="1" />
+  <rect x="54" y="29.0" width="4" height="14" fill="#ff8552" rx="1" />
+  <text x="70" y="42" fill="#ff8552" text-anchor="start" font-size="17" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">FAULTLINE</text>
+  <line x1="184" y1="36" x2="1128" y2="36" stroke="#26272c" stroke-width="1.5" />
+  <text x="1240" y="42" fill="#a3a5af" text-anchor="end" font-size="17" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">FIG. 04</text>
+  <text x="40" y="90" fill="#f1f1f2" text-anchor="start" font-size="36" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">From anomaly to verified dbt repair</text>
+  <text x="40" y="124" fill="#a3a5af" text-anchor="start" font-size="19" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">Faultline traces the failing model, bounds the agent’s actions and checks each proposed edit before review.</text>
+  <circle cx="68" cy="216" r="24" fill="#191a1e" stroke="#83c1e7" stroke-width="2" />
+  <text x="68" y="222" fill="#83c1e7" text-anchor="middle" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">01</text>
+  <rect x="116" y="159" width="1124" height="114" fill="#191a1e" rx="12" stroke="#26272c" />
+  <text x="138" y="211" fill="#83c1e7" text-anchor="start" font-size="21" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">Anomaly detection</text>
+  <text x="138" y="240" fill="#a3a5af" text-anchor="start" font-size="17" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">Identify abnormal metrics</text>
+  <line x1="408" y1="180" x2="408" y2="252" stroke="#26272c" stroke-width="1.5" />
+  <text x="544.667" y="211" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">EWMA</text>
+  <text x="544.667" y="240" fill="#a3a5af" text-anchor="middle" font-size="17" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">Moving baseline</text>
+  <line x1="681.333" y1="194" x2="681.333" y2="238" stroke="#26272c" stroke-width="1.5" />
+  <text x="818.0" y="211" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">MAD</text>
+  <text x="818.0" y="240" fill="#a3a5af" text-anchor="middle" font-size="17" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">Robust deviation</text>
+  <line x1="954.667" y1="194" x2="954.667" y2="238" stroke="#26272c" stroke-width="1.5" />
+  <text x="1091.333" y="211" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">IsolationForest</text>
+  <text x="1091.333" y="240" fill="#a3a5af" text-anchor="middle" font-size="17" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">Outlier detection</text>
+  <line x1="68" y1="242" x2="68" y2="322" stroke="#a3a5af" stroke-width="2" />
+  <path d="M61 316 l7 9 7 -9" stroke="#a3a5af" fill="none" stroke-width="2" />
+  <circle cx="68" cy="356" r="24" fill="#191a1e" stroke="#83c1e7" stroke-width="2" />
+  <text x="68" y="362" fill="#83c1e7" text-anchor="middle" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">02</text>
+  <rect x="116" y="299" width="1124" height="114" fill="#191a1e" rx="12" stroke="#26272c" />
+  <text x="138" y="351" fill="#83c1e7" text-anchor="start" font-size="21" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">Multi-layer dbt DAG RCA</text>
+  <text x="138" y="380" fill="#a3a5af" text-anchor="start" font-size="17" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">Localize the root cause</text>
+  <line x1="408" y1="320" x2="408" y2="392" stroke="#26272c" stroke-width="1.5" />
+  <text x="510.5" y="351" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">manifest.json</text>
+  <text x="510.5" y="380" fill="#a3a5af" text-anchor="middle" font-size="17" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">Dependency graph</text>
+  <line x1="613.0" y1="334" x2="613.0" y2="378" stroke="#26272c" stroke-width="1.5" />
+  <text x="715.5" y="351" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">SQLGlot</text>
+  <text x="715.5" y="380" fill="#a3a5af" text-anchor="middle" font-size="17" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">Column lineage</text>
+  <line x1="818.0" y1="334" x2="818.0" y2="378" stroke="#26272c" stroke-width="1.5" />
+  <text x="920.5" y="351" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">DuckDB</text>
+  <text x="920.5" y="380" fill="#a3a5af" text-anchor="middle" font-size="17" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">Data probes</text>
+  <line x1="1023.0" y1="334" x2="1023.0" y2="378" stroke="#26272c" stroke-width="1.5" />
+  <text x="1125.5" y="351" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">git diff</text>
+  <text x="1125.5" y="380" fill="#a3a5af" text-anchor="middle" font-size="17" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">Recent edits</text>
+  <line x1="68" y1="382" x2="68" y2="462" stroke="#a3a5af" stroke-width="2" />
+  <path d="M61 456 l7 9 7 -9" stroke="#a3a5af" fill="none" stroke-width="2" />
+  <circle cx="68" cy="496" r="24" fill="#191a1e" stroke="#ff8552" stroke-width="2" />
+  <text x="68" y="502" fill="#ff8552" text-anchor="middle" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">03</text>
+  <rect x="116" y="439" width="1124" height="114" fill="#191a1e" rx="12" stroke="#26272c" />
+  <text x="138" y="491" fill="#ff8552" text-anchor="start" font-size="21" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">Bounded agent layer</text>
+  <text x="138" y="520" fill="#a3a5af" text-anchor="start" font-size="17" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">Choose a repair strategy</text>
+  <line x1="408" y1="460" x2="408" y2="532" stroke="#26272c" stroke-width="1.5" />
+  <text x="544.667" y="491" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">Fixed RCA</text>
+  <text x="544.667" y="520" fill="#a3a5af" text-anchor="middle" font-size="17" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">Predetermined steps</text>
+  <line x1="681.333" y1="474" x2="681.333" y2="518" stroke="#26272c" stroke-width="1.5" />
+  <text x="818.0" y="491" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">ReAct MCP</text>
+  <text x="818.0" y="520" fill="#a3a5af" text-anchor="middle" font-size="17" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">Multi-turn tools</text>
+  <line x1="954.667" y1="474" x2="954.667" y2="518" stroke="#26272c" stroke-width="1.5" />
+  <text x="1091.333" y="491" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">RLVR v2</text>
+  <text x="1091.333" y="520" fill="#a3a5af" text-anchor="middle" font-size="17" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">QLoRA+GRPO</text>
+  <line x1="68" y1="522" x2="68" y2="602" stroke="#a3a5af" stroke-width="2" />
+  <path d="M61 596 l7 9 7 -9" stroke="#a3a5af" fill="none" stroke-width="2" />
+  <circle cx="68" cy="636" r="24" fill="#191a1e" stroke="#67ce9d" stroke-width="2" />
+  <text x="68" y="642" fill="#67ce9d" text-anchor="middle" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">04</text>
+  <rect x="116" y="579" width="1124" height="114" fill="#191a1e" rx="12" stroke="#26272c" />
+  <text x="138" y="631" fill="#67ce9d" text-anchor="start" font-size="21" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">Triple verification gate</text>
+  <text x="138" y="660" fill="#a3a5af" text-anchor="start" font-size="17" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">Require all three checks</text>
+  <line x1="408" y1="600" x2="408" y2="672" stroke="#26272c" stroke-width="1.5" />
+  <text x="544.667" y="631" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">SQLGlot</text>
+  <text x="544.667" y="660" fill="#a3a5af" text-anchor="middle" font-size="17" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">Statement allowlist</text>
+  <line x1="669.333" y1="636" x2="691.333" y2="636" stroke="#67ce9d" stroke-width="2" />
+  <path d="M685.3333333333333 630 l7 6 -7 6" stroke="#67ce9d" fill="none" stroke-width="2" />
+  <text x="818.0" y="631" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">Isolated sandbox</text>
+  <text x="818.0" y="660" fill="#a3a5af" text-anchor="middle" font-size="17" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">dbt / DuckDB / PySpark</text>
+  <line x1="942.667" y1="636" x2="964.667" y2="636" stroke="#67ce9d" stroke-width="2" />
+  <path d="M958.6666666666666 630 l7 6 -7 6" stroke="#67ce9d" fill="none" stroke-width="2" />
+  <text x="1091.333" y="631" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">Unseen holdout</text>
+  <text x="1091.333" y="660" fill="#a3a5af" text-anchor="middle" font-size="17" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">Check generalization</text>
+  <line x1="68" y1="662" x2="68" y2="742" stroke="#a3a5af" stroke-width="2" />
+  <path d="M61 736 l7 9 7 -9" stroke="#a3a5af" fill="none" stroke-width="2" />
+  <circle cx="68" cy="776" r="24" fill="#191a1e" stroke="#67ce9d" stroke-width="2" />
+  <text x="68" y="782" fill="#67ce9d" text-anchor="middle" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">05</text>
+  <rect x="116" y="719" width="1124" height="114" fill="#191a1e" rx="12" stroke="#26272c" />
+  <text x="138" y="771" fill="#67ce9d" text-anchor="start" font-size="21" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">Outputs</text>
+  <text x="138" y="800" fill="#a3a5af" text-anchor="start" font-size="17" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">Review, observe and deploy</text>
+  <line x1="408" y1="740" x2="408" y2="812" stroke="#26272c" stroke-width="1.5" />
+  <text x="544.667" y="771" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">GitWorktreeSandbox</text>
+  <text x="544.667" y="800" fill="#a3a5af" text-anchor="middle" font-size="17" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">PR Bot</text>
+  <line x1="681.333" y1="754" x2="681.333" y2="798" stroke="#26272c" stroke-width="1.5" />
+  <text x="818.0" y="771" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">OTel + Prometheus</text>
+  <text x="818.0" y="800" fill="#a3a5af" text-anchor="middle" font-size="17" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">Tempo + Grafana</text>
+  <line x1="954.667" y1="754" x2="954.667" y2="798" stroke="#26272c" stroke-width="1.5" />
+  <text x="1091.333" y="771" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">Cloud Run</text>
+  <text x="1091.333" y="800" fill="#a3a5af" text-anchor="middle" font-size="17" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">Always Free</text>
+</svg>

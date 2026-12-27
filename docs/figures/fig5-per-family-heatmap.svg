@@ -1,0 +1,213 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="880" viewBox="0 0 1280 880" role="img" aria-labelledby="title desc">
+  <title id="title">Verified repairs by bug family</title>
+  <desc id="desc">28 unseen repairs per model across test and eval_v2  ·  Cells show verified / total  ·  Controls excluded.</desc>
+  <rect x="0" y="0" width="1280" height="880" fill="#131416" rx="0" />
+  <rect x="40" y="31.0" width="4" height="10" fill="#ff8552" rx="1" />
+  <rect x="47" y="26.0" width="4" height="20" fill="#ff8552" rx="1" />
+  <rect x="54" y="29.0" width="4" height="14" fill="#ff8552" rx="1" />
+  <text x="70" y="42" fill="#ff8552" text-anchor="start" font-size="17" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">FAULTLINE</text>
+  <line x1="184" y1="36" x2="1128" y2="36" stroke="#26272c" stroke-width="1.5" />
+  <text x="1240" y="42" fill="#a3a5af" text-anchor="end" font-size="17" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">FIG. 05</text>
+  <text x="40" y="90" fill="#f1f1f2" text-anchor="start" font-size="36" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">Verified repairs by bug family</text>
+  <text x="40" y="124" fill="#a3a5af" text-anchor="start" font-size="19" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">28 unseen repairs per model across test and eval_v2  ·  Cells show verified / total  ·  Controls excluded.</text>
+  <rect x="40" y="154" width="1200" height="620" fill="#191a1e" rx="12" stroke="#26272c" />
+  <text x="60" y="211" fill="#a3a5af" text-anchor="start" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">BUG FAMILY</text>
+  <text x="1166" y="211" fill="#a3a5af" text-anchor="middle" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">ALL MODELS</text>
+  <text x="333" y="189" fill="#f1f1f2" text-anchor="middle" font-size="16" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">Base</text>
+  <text x="333" y="213" fill="#a3a5af" text-anchor="middle" font-size="17" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">0.5B</text>
+  <text x="451" y="189" fill="#f1f1f2" text-anchor="middle" font-size="16" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">Base</text>
+  <text x="451" y="213" fill="#a3a5af" text-anchor="middle" font-size="17" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">1.5B</text>
+  <text x="569" y="189" fill="#f1f1f2" text-anchor="middle" font-size="16" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">Base</text>
+  <text x="569" y="213" fill="#a3a5af" text-anchor="middle" font-size="17" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">3B</text>
+  <text x="687" y="189" fill="#f1f1f2" text-anchor="middle" font-size="16" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">v1 DPO</text>
+  <text x="687" y="213" fill="#a3a5af" text-anchor="middle" font-size="17" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">1.5B</text>
+  <text x="805" y="189" fill="#f1f1f2" text-anchor="middle" font-size="16" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">v2 DPO</text>
+  <text x="805" y="213" fill="#a3a5af" text-anchor="middle" font-size="17" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">1.5B</text>
+  <text x="923" y="189" fill="#f1f1f2" text-anchor="middle" font-size="16" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">v2 GRPO</text>
+  <text x="923" y="213" fill="#a3a5af" text-anchor="middle" font-size="17" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">1.5B</text>
+  <text x="1041" y="189" fill="#f1f1f2" text-anchor="middle" font-size="16" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">QLoRA+GRPO</text>
+  <text x="1041" y="213" fill="#a3a5af" text-anchor="middle" font-size="17" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">3B</text>
+  <text x="60" y="263" fill="#f1f1f2" text-anchor="start" font-size="18" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">Soft deletes</text>
+  <rect x="276" y="236" width="114" height="42" fill="#67ce9d" rx="4" />
+  <text x="333" y="263" fill="#131416" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">2/2</text>
+  <rect x="394" y="236" width="114" height="42" fill="#303139" rx="4" />
+  <text x="451" y="263" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">0/2</text>
+  <rect x="512" y="236" width="114" height="42" fill="#307563" rx="4" />
+  <text x="569" y="263" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">1/2</text>
+  <rect x="630" y="236" width="114" height="42" fill="#303139" rx="4" />
+  <text x="687" y="263" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">0/2</text>
+  <rect x="748" y="236" width="114" height="42" fill="#67ce9d" rx="4" />
+  <text x="805" y="263" fill="#131416" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">2/2</text>
+  <rect x="866" y="236" width="114" height="42" fill="#67ce9d" rx="4" />
+  <text x="923" y="263" fill="#131416" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">2/2</text>
+  <rect x="984" y="236" width="114" height="42" fill="#67ce9d" rx="4" />
+  <text x="1041" y="263" fill="#131416" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">2/2</text>
+  <text x="1166" y="263" fill="#f1f1f2" text-anchor="middle" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">9/14</text>
+  <text x="60" y="309" fill="#f1f1f2" text-anchor="start" font-size="18" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">Incremental backfill</text>
+  <rect x="276" y="282" width="114" height="42" fill="#303139" rx="4" />
+  <text x="333" y="309" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">0/2</text>
+  <rect x="394" y="282" width="114" height="42" fill="#303139" rx="4" />
+  <text x="451" y="309" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">0/2</text>
+  <rect x="512" y="282" width="114" height="42" fill="#67ce9d" rx="4" />
+  <text x="569" y="309" fill="#131416" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">2/2</text>
+  <rect x="630" y="282" width="114" height="42" fill="#303139" rx="4" />
+  <text x="687" y="309" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">0/2</text>
+  <rect x="748" y="282" width="114" height="42" fill="#67ce9d" rx="4" />
+  <text x="805" y="309" fill="#131416" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">2/2</text>
+  <rect x="866" y="282" width="114" height="42" fill="#67ce9d" rx="4" />
+  <text x="923" y="309" fill="#131416" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">2/2</text>
+  <rect x="984" y="282" width="114" height="42" fill="#67ce9d" rx="4" />
+  <text x="1041" y="309" fill="#131416" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">2/2</text>
+  <text x="1166" y="309" fill="#f1f1f2" text-anchor="middle" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">8/14</text>
+  <text x="60" y="355" fill="#f1f1f2" text-anchor="start" font-size="18" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">Null propagation</text>
+  <rect x="276" y="328" width="114" height="42" fill="#307563" rx="4" />
+  <text x="333" y="355" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">1/2</text>
+  <rect x="394" y="328" width="114" height="42" fill="#307563" rx="4" />
+  <text x="451" y="355" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">1/2</text>
+  <rect x="512" y="328" width="114" height="42" fill="#307563" rx="4" />
+  <text x="569" y="355" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">1/2</text>
+  <rect x="630" y="328" width="114" height="42" fill="#303139" rx="4" />
+  <text x="687" y="355" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">0/2</text>
+  <rect x="748" y="328" width="114" height="42" fill="#67ce9d" rx="4" />
+  <text x="805" y="355" fill="#131416" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">2/2</text>
+  <rect x="866" y="328" width="114" height="42" fill="#67ce9d" rx="4" />
+  <text x="923" y="355" fill="#131416" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">2/2</text>
+  <rect x="984" y="328" width="114" height="42" fill="#307563" rx="4" />
+  <text x="1041" y="355" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">1/2</text>
+  <text x="1166" y="355" fill="#f1f1f2" text-anchor="middle" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">8/14</text>
+  <text x="60" y="401" fill="#f1f1f2" text-anchor="start" font-size="18" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">SCD2 overlap</text>
+  <rect x="276" y="374" width="114" height="42" fill="#307563" rx="4" />
+  <text x="333" y="401" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">1/2</text>
+  <rect x="394" y="374" width="114" height="42" fill="#303139" rx="4" />
+  <text x="451" y="401" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">0/2</text>
+  <rect x="512" y="374" width="114" height="42" fill="#303139" rx="4" />
+  <text x="569" y="401" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">0/2</text>
+  <rect x="630" y="374" width="114" height="42" fill="#307563" rx="4" />
+  <text x="687" y="401" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">1/2</text>
+  <rect x="748" y="374" width="114" height="42" fill="#67ce9d" rx="4" />
+  <text x="805" y="401" fill="#131416" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">2/2</text>
+  <rect x="866" y="374" width="114" height="42" fill="#67ce9d" rx="4" />
+  <text x="923" y="401" fill="#131416" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">2/2</text>
+  <rect x="984" y="374" width="114" height="42" fill="#67ce9d" rx="4" />
+  <text x="1041" y="401" fill="#131416" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">2/2</text>
+  <text x="1166" y="401" fill="#f1f1f2" text-anchor="middle" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">8/14</text>
+  <text x="60" y="447" fill="#f1f1f2" text-anchor="start" font-size="18" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">Late arrivals</text>
+  <rect x="276" y="420" width="114" height="42" fill="#303139" rx="4" />
+  <text x="333" y="447" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">0/2</text>
+  <rect x="394" y="420" width="114" height="42" fill="#303139" rx="4" />
+  <text x="451" y="447" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">0/2</text>
+  <rect x="512" y="420" width="114" height="42" fill="#303139" rx="4" />
+  <text x="569" y="447" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">0/2</text>
+  <rect x="630" y="420" width="114" height="42" fill="#307563" rx="4" />
+  <text x="687" y="447" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">1/2</text>
+  <rect x="748" y="420" width="114" height="42" fill="#67ce9d" rx="4" />
+  <text x="805" y="447" fill="#131416" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">2/2</text>
+  <rect x="866" y="420" width="114" height="42" fill="#67ce9d" rx="4" />
+  <text x="923" y="447" fill="#131416" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">2/2</text>
+  <rect x="984" y="420" width="114" height="42" fill="#67ce9d" rx="4" />
+  <text x="1041" y="447" fill="#131416" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">2/2</text>
+  <text x="1166" y="447" fill="#f1f1f2" text-anchor="middle" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">7/14</text>
+  <text x="60" y="493" fill="#f1f1f2" text-anchor="start" font-size="18" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">Boundary TZ drift</text>
+  <rect x="276" y="466" width="114" height="42" fill="#303139" rx="4" />
+  <text x="333" y="493" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">0/4</text>
+  <rect x="394" y="466" width="114" height="42" fill="#303139" rx="4" />
+  <text x="451" y="493" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">0/4</text>
+  <rect x="512" y="466" width="114" height="42" fill="#303139" rx="4" />
+  <text x="569" y="493" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">0/4</text>
+  <rect x="630" y="466" width="114" height="42" fill="#274e49" rx="4" />
+  <text x="687" y="493" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">1/4</text>
+  <rect x="748" y="466" width="114" height="42" fill="#67ce9d" rx="4" />
+  <text x="805" y="493" fill="#131416" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">4/4</text>
+  <rect x="866" y="466" width="114" height="42" fill="#67ce9d" rx="4" />
+  <text x="923" y="493" fill="#131416" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">4/4</text>
+  <rect x="984" y="466" width="114" height="42" fill="#67ce9d" rx="4" />
+  <text x="1041" y="493" fill="#131416" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">4/4</text>
+  <text x="1166" y="493" fill="#f1f1f2" text-anchor="middle" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">13/28</text>
+  <text x="60" y="539" fill="#f1f1f2" text-anchor="start" font-size="18" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">Ratio of sums</text>
+  <rect x="276" y="512" width="114" height="42" fill="#303139" rx="4" />
+  <text x="333" y="539" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">0/4</text>
+  <rect x="394" y="512" width="114" height="42" fill="#303139" rx="4" />
+  <text x="451" y="539" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">0/4</text>
+  <rect x="512" y="512" width="114" height="42" fill="#303139" rx="4" />
+  <text x="569" y="539" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">0/4</text>
+  <rect x="630" y="512" width="114" height="42" fill="#274e49" rx="4" />
+  <text x="687" y="539" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">1/4</text>
+  <rect x="748" y="512" width="114" height="42" fill="#67ce9d" rx="4" />
+  <text x="805" y="539" fill="#131416" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">4/4</text>
+  <rect x="866" y="512" width="114" height="42" fill="#67ce9d" rx="4" />
+  <text x="923" y="539" fill="#131416" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">4/4</text>
+  <rect x="984" y="512" width="114" height="42" fill="#67ce9d" rx="4" />
+  <text x="1041" y="539" fill="#131416" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">4/4</text>
+  <text x="1166" y="539" fill="#f1f1f2" text-anchor="middle" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">13/28</text>
+  <text x="60" y="585" fill="#f1f1f2" text-anchor="start" font-size="18" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">Window snapshot</text>
+  <rect x="276" y="558" width="114" height="42" fill="#303139" rx="4" />
+  <text x="333" y="585" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">0/2</text>
+  <rect x="394" y="558" width="114" height="42" fill="#303139" rx="4" />
+  <text x="451" y="585" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">0/2</text>
+  <rect x="512" y="558" width="114" height="42" fill="#67ce9d" rx="4" />
+  <text x="569" y="585" fill="#131416" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">2/2</text>
+  <rect x="630" y="558" width="114" height="42" fill="#303139" rx="4" />
+  <text x="687" y="585" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">0/2</text>
+  <rect x="748" y="558" width="114" height="42" fill="#303139" rx="4" />
+  <text x="805" y="585" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">0/2</text>
+  <rect x="866" y="558" width="114" height="42" fill="#67ce9d" rx="4" />
+  <text x="923" y="585" fill="#131416" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">2/2</text>
+  <rect x="984" y="558" width="114" height="42" fill="#67ce9d" rx="4" />
+  <text x="1041" y="585" fill="#131416" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">2/2</text>
+  <text x="1166" y="585" fill="#f1f1f2" text-anchor="middle" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">6/14</text>
+  <text x="60" y="631" fill="#f1f1f2" text-anchor="start" font-size="18" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">Refund leakage</text>
+  <rect x="276" y="604" width="114" height="42" fill="#303139" rx="4" />
+  <text x="333" y="631" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">0/4</text>
+  <rect x="394" y="604" width="114" height="42" fill="#303139" rx="4" />
+  <text x="451" y="631" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">0/4</text>
+  <rect x="512" y="604" width="114" height="42" fill="#303139" rx="4" />
+  <text x="569" y="631" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">0/4</text>
+  <rect x="630" y="604" width="114" height="42" fill="#303139" rx="4" />
+  <text x="687" y="631" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">0/4</text>
+  <rect x="748" y="604" width="114" height="42" fill="#4ead83" rx="4" />
+  <text x="805" y="631" fill="#131416" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">3/4</text>
+  <rect x="866" y="604" width="114" height="42" fill="#67ce9d" rx="4" />
+  <text x="923" y="631" fill="#131416" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">4/4</text>
+  <rect x="984" y="604" width="114" height="42" fill="#67ce9d" rx="4" />
+  <text x="1041" y="631" fill="#131416" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">4/4</text>
+  <text x="1166" y="631" fill="#f1f1f2" text-anchor="middle" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">11/28</text>
+  <text x="60" y="677" fill="#f1f1f2" text-anchor="start" font-size="18" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">Join fanout</text>
+  <rect x="276" y="650" width="114" height="42" fill="#303139" rx="4" />
+  <text x="333" y="677" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">0/4</text>
+  <rect x="394" y="650" width="114" height="42" fill="#303139" rx="4" />
+  <text x="451" y="677" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">0/4</text>
+  <rect x="512" y="650" width="114" height="42" fill="#303139" rx="4" />
+  <text x="569" y="677" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">0/4</text>
+  <rect x="630" y="650" width="114" height="42" fill="#303139" rx="4" />
+  <text x="687" y="677" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">0/4</text>
+  <rect x="748" y="650" width="114" height="42" fill="#303139" rx="4" />
+  <text x="805" y="677" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">0/4</text>
+  <rect x="866" y="650" width="114" height="42" fill="#303139" rx="4" />
+  <text x="923" y="677" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">0/4</text>
+  <rect x="984" y="650" width="114" height="42" fill="#307563" rx="4" />
+  <text x="1041" y="677" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">2/4</text>
+  <text x="1166" y="677" fill="#f1f1f2" text-anchor="middle" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">2/28</text>
+  <line x1="60" y1="708" x2="1220" y2="708" stroke="#26272c" stroke-width="1.5" />
+  <text x="60" y="750" fill="#f1f1f2" text-anchor="start" font-size="19" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">All families</text>
+  <text x="333" y="750" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">4/28</text>
+  <text x="451" y="750" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">1/28</text>
+  <text x="569" y="750" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">6/28</text>
+  <text x="687" y="750" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">4/28</text>
+  <text x="805" y="750" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">21/28</text>
+  <text x="923" y="750" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">24/28</text>
+  <text x="1041" y="750" fill="#f1f1f2" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">25/28</text>
+  <text x="1166" y="750" fill="#ff8552" text-anchor="middle" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">85/196</text>
+  <text x="40" y="834" fill="#a3a5af" text-anchor="start" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">VERIFICATION RATE</text>
+  <rect x="248" y="814" width="44" height="26" fill="#303139" rx="3" />
+  <text x="302" y="834" fill="#f1f1f2" text-anchor="start" font-size="17" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">0%</text>
+  <rect x="380" y="814" width="44" height="26" fill="#274e49" rx="3" />
+  <text x="434" y="834" fill="#f1f1f2" text-anchor="start" font-size="17" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">25%</text>
+  <rect x="512" y="814" width="44" height="26" fill="#307563" rx="3" />
+  <text x="566" y="834" fill="#f1f1f2" text-anchor="start" font-size="17" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">50%</text>
+  <rect x="644" y="814" width="44" height="26" fill="#4ead83" rx="3" />
+  <text x="698" y="834" fill="#f1f1f2" text-anchor="start" font-size="17" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">75%</text>
+  <rect x="776" y="814" width="44" height="26" fill="#67ce9d" rx="3" />
+  <text x="830" y="834" fill="#f1f1f2" text-anchor="start" font-size="17" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">100%</text>
+  <text x="1240" y="834" fill="#a3a5af" text-anchor="end" font-size="17" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">Totals count model–scenario pairs.</text>
+</svg>

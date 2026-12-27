@@ -1,0 +1,98 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="812" viewBox="0 0 1280 812" role="img" aria-labelledby="title desc">
+  <title id="title">Repair efficiency and training footprint</title>
+  <desc id="desc">Reference API cost in USD per verified repair  ·  Training on NVIDIA GeForce RTX 4070 Laptop GPU (8 GB VRAM).</desc>
+  <rect x="0" y="0" width="1280" height="812" fill="#131416" rx="0" />
+  <rect x="40" y="31.0" width="4" height="10" fill="#ff8552" rx="1" />
+  <rect x="47" y="26.0" width="4" height="20" fill="#ff8552" rx="1" />
+  <rect x="54" y="29.0" width="4" height="14" fill="#ff8552" rx="1" />
+  <text x="70" y="42" fill="#ff8552" text-anchor="start" font-size="17" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">FAULTLINE</text>
+  <line x1="184" y1="36" x2="1128" y2="36" stroke="#26272c" stroke-width="1.5" />
+  <text x="1240" y="42" fill="#a3a5af" text-anchor="end" font-size="17" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">FIG. 03</text>
+  <text x="40" y="90" fill="#f1f1f2" text-anchor="start" font-size="36" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">Repair efficiency and training footprint</text>
+  <text x="40" y="124" fill="#a3a5af" text-anchor="start" font-size="19" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">Reference API cost in USD per verified repair  ·  Training on NVIDIA GeForce RTX 4070 Laptop GPU (8 GB VRAM).</text>
+  <rect x="40" y="154" width="590" height="522" fill="#191a1e" rx="12" stroke="#26272c" />
+  <rect x="650" y="154" width="590" height="522" fill="#191a1e" rx="12" stroke="#26272c" />
+  <text x="64" y="194" fill="#f1f1f2" text-anchor="start" font-size="22" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">A    dbt Eval Suite  /  10 scenarios</text>
+  <text x="674" y="194" fill="#f1f1f2" text-anchor="start" font-size="22" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">B    Training runs</text>
+  <text x="64" y="236" fill="#a3a5af" text-anchor="start" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">VERIFIED REPAIRS</text>
+  <line x1="370" y1="230" x2="406" y2="230" stroke="#67ce9d" stroke-width="2" stroke-dasharray="6 4" />
+  <text x="416" y="236" fill="#67ce9d" text-anchor="start" font-size="17" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">Pareto boundary</text>
+  <line x1="94.0" y1="272" x2="94.0" y2="596" stroke="#26272c" stroke-width="1.5" />
+  <text x="94.0" y="621" fill="#a3a5af" text-anchor="middle" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">0</text>
+  <line x1="194.0" y1="272" x2="194.0" y2="596" stroke="#26272c" stroke-width="1.5" />
+  <text x="194.0" y="621" fill="#a3a5af" text-anchor="middle" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">20</text>
+  <line x1="294.0" y1="272" x2="294.0" y2="596" stroke="#26272c" stroke-width="1.5" />
+  <text x="294.0" y="621" fill="#a3a5af" text-anchor="middle" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">40</text>
+  <line x1="394.0" y1="272" x2="394.0" y2="596" stroke="#26272c" stroke-width="1.5" />
+  <text x="394.0" y="621" fill="#a3a5af" text-anchor="middle" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">60</text>
+  <line x1="494.0" y1="272" x2="494.0" y2="596" stroke="#26272c" stroke-width="1.5" />
+  <text x="494.0" y="621" fill="#a3a5af" text-anchor="middle" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">80</text>
+  <line x1="594.0" y1="272" x2="594.0" y2="596" stroke="#26272c" stroke-width="1.5" />
+  <text x="594.0" y="621" fill="#a3a5af" text-anchor="middle" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">100</text>
+  <line x1="94" y1="596.0" x2="594" y2="596.0" stroke="#26272c" stroke-width="1.5" />
+  <text x="80" y="602.0" fill="#a3a5af" text-anchor="end" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">0</text>
+  <line x1="94" y1="515.0" x2="594" y2="515.0" stroke="#26272c" stroke-width="1.5" />
+  <text x="80" y="521.0" fill="#a3a5af" text-anchor="end" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">2</text>
+  <line x1="94" y1="434.0" x2="594" y2="434.0" stroke="#26272c" stroke-width="1.5" />
+  <text x="80" y="440.0" fill="#a3a5af" text-anchor="end" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">4</text>
+  <line x1="94" y1="353.0" x2="594" y2="353.0" stroke="#26272c" stroke-width="1.5" />
+  <text x="80" y="359.0" fill="#a3a5af" text-anchor="end" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">6</text>
+  <line x1="94" y1="272.0" x2="594" y2="272.0" stroke="#26272c" stroke-width="1.5" />
+  <text x="80" y="278.0" fill="#a3a5af" text-anchor="end" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">8</text>
+  <text x="344" y="655" fill="#f1f1f2" text-anchor="middle" font-size="18" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">Total decoding latency (s)</text>
+  <line x1="303.23" y1="596" x2="303.23" y2="312.5" stroke="#67ce9d" stroke-width="2" stroke-dasharray="6 5" />
+  <line x1="303.23" y1="312.5" x2="594" y2="312.5" stroke="#67ce9d" stroke-width="2" stroke-dasharray="6 5" />
+  <circle cx="486.31" cy="393.5" r="7" fill="#83c1e7" stroke="#131416" stroke-width="2" />
+  <text x="467.31" y="387.5" fill="#83c1e7" text-anchor="end" font-size="17" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">1.5B baseline</text>
+  <text x="467.31" y="409.5" fill="#f1f1f2" text-anchor="end" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">$0.000150</text>
+  <circle cx="369.035" cy="474.5" r="7" fill="#83c1e7" stroke="#131416" stroke-width="2" />
+  <text x="386.035" y="468.5" fill="#83c1e7" text-anchor="start" font-size="17" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">0.5B diagnosed</text>
+  <text x="386.035" y="490.5" fill="#f1f1f2" text-anchor="start" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">$0.000144</text>
+  <circle cx="303.23" cy="312.5" r="13" fill="#131416" stroke="#67ce9d" stroke-width="2" />
+  <circle cx="303.23" cy="312.5" r="7" fill="#67ce9d" stroke="#131416" stroke-width="2" />
+  <text x="284.23" y="338.5" fill="#67ce9d" text-anchor="end" font-size="17" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">1.5B diagnosed</text>
+  <text x="284.23" y="360.5" fill="#f1f1f2" text-anchor="end" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">$0.000084</text>
+  <circle cx="526.89" cy="312.5" r="7" fill="#83c1e7" stroke="#131416" stroke-width="2" />
+  <text x="507.89" y="338.5" fill="#83c1e7" text-anchor="end" font-size="17" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">3B diagnosed</text>
+  <text x="507.89" y="360.5" fill="#f1f1f2" text-anchor="end" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">$0.000177</text>
+  <rect x="674" y="223" width="14" height="14" fill="#83c1e7" rx="3" />
+  <text x="698" y="236" fill="#f1f1f2" text-anchor="start" font-size="17" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">Peak VRAM (MB)</text>
+  <rect x="933" y="223" width="14" height="14" fill="#ff8552" rx="3" />
+  <text x="957" y="236" fill="#f1f1f2" text-anchor="start" font-size="17" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">Wall time (s)</text>
+  <text x="674" y="282" fill="#f1f1f2" text-anchor="start" font-size="18" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">v1 DPO 1.5B  ·  bf16 LoRA</text>
+  <rect x="674" y="300" width="412" height="12" fill="#26272c" rx="3" />
+  <rect x="674" y="300" width="412.0" height="12" fill="#83c1e7" rx="3" />
+  <text x="1216" y="312" fill="#83c1e7" text-anchor="end" font-size="17" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">3,847.8 MB</text>
+  <rect x="674" y="325" width="412" height="12" fill="#26272c" rx="3" />
+  <rect x="674" y="325" width="61.363" height="12" fill="#ff8552" rx="3" />
+  <text x="1216" y="337" fill="#ff8552" text-anchor="end" font-size="17" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">184.0 s</text>
+  <text x="674" y="381" fill="#f1f1f2" text-anchor="start" font-size="18" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">v2 DPO 1.5B  ·  bf16 LoRA</text>
+  <rect x="674" y="399" width="412" height="12" fill="#26272c" rx="3" />
+  <rect x="674" y="399" width="400.211" height="12" fill="#83c1e7" rx="3" />
+  <text x="1216" y="411" fill="#83c1e7" text-anchor="end" font-size="17" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">3,737.7 MB</text>
+  <rect x="674" y="424" width="412" height="12" fill="#26272c" rx="3" />
+  <rect x="674" y="424" width="80.439" height="12" fill="#ff8552" rx="3" />
+  <text x="1216" y="436" fill="#ff8552" text-anchor="end" font-size="17" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">241.2 s</text>
+  <text x="674" y="480" fill="#f1f1f2" text-anchor="start" font-size="18" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">v2 GRPO 1.5B  ·  bf16 LoRA</text>
+  <rect x="674" y="498" width="412" height="12" fill="#26272c" rx="3" />
+  <rect x="674" y="498" width="371.654" height="12" fill="#83c1e7" rx="3" />
+  <text x="1216" y="510" fill="#83c1e7" text-anchor="end" font-size="17" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">3,471.0 MB</text>
+  <rect x="674" y="523" width="412" height="12" fill="#26272c" rx="3" />
+  <rect x="674" y="523" width="237.048" height="12" fill="#ff8552" rx="3" />
+  <text x="1216" y="535" fill="#ff8552" text-anchor="end" font-size="17" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">710.8 s</text>
+  <text x="674" y="579" fill="#67ce9d" text-anchor="start" font-size="18" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">3B 4-bit QLoRA+GRPO</text>
+  <rect x="674" y="597" width="412" height="12" fill="#26272c" rx="3" />
+  <rect x="674" y="597" width="360.883" height="12" fill="#83c1e7" rx="3" />
+  <text x="1216" y="609" fill="#83c1e7" text-anchor="end" font-size="17" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">3,370.4 MB</text>
+  <rect x="674" y="622" width="412" height="12" fill="#26272c" rx="3" />
+  <rect x="674" y="622" width="412.0" height="12" fill="#ff8552" rx="3" />
+  <text x="1216" y="634" fill="#ff8552" text-anchor="end" font-size="17" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">1,235.4 s</text>
+  <text x="674" y="659" fill="#a3a5af" text-anchor="start" font-size="16" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">Each metric runs from zero to its observed maximum.</text>
+  <text x="40" y="718" fill="#67ce9d" text-anchor="start" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">PARETO OPTIMUM</text>
+  <text x="40" y="750" fill="#f1f1f2" text-anchor="start" font-size="20" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">Qwen2.5-Coder 1.5B (diagnosed)</text>
+  <text x="40" y="780" fill="#a3a5af" text-anchor="start" font-size="18" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">7/8 verified in 41.85 s of decoding.</text>
+  <text x="650" y="718" fill="#67ce9d" text-anchor="start" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">PEAK MEMORY</text>
+  <text x="650" y="750" fill="#f1f1f2" text-anchor="start" font-size="20" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">3B QLoRA used 100.6 MB less VRAM</text>
+  <text x="650" y="780" fill="#a3a5af" text-anchor="start" font-size="18" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">than 1.5B bf16 LoRA with the same GRPO objective.</text>
+</svg>

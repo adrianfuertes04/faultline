@@ -1,0 +1,113 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="824" viewBox="0 0 1280 824" role="img" aria-labelledby="title desc">
+  <title id="title">Fixed RCA versus multi-turn ReAct</title>
+  <desc id="desc">Each strategy ran on the same 5 cases per model. Bars share a scale across each row.</desc>
+  <rect x="0" y="0" width="1280" height="824" fill="#131416" rx="0" />
+  <rect x="40" y="31.0" width="4" height="10" fill="#ff8552" rx="1" />
+  <rect x="47" y="26.0" width="4" height="20" fill="#ff8552" rx="1" />
+  <rect x="54" y="29.0" width="4" height="14" fill="#ff8552" rx="1" />
+  <text x="70" y="42" fill="#ff8552" text-anchor="start" font-size="17" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">FAULTLINE</text>
+  <line x1="184" y1="36" x2="1128" y2="36" stroke="#26272c" stroke-width="1.5" />
+  <text x="1240" y="42" fill="#a3a5af" text-anchor="end" font-size="17" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">FIG. 06</text>
+  <text x="40" y="90" fill="#f1f1f2" text-anchor="start" font-size="36" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">Fixed RCA versus multi-turn ReAct</text>
+  <text x="40" y="124" fill="#a3a5af" text-anchor="start" font-size="19" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">Each strategy ran on the same 5 cases per model. Bars share a scale across each row.</text>
+  <rect x="40" y="154" width="1200" height="584" fill="#191a1e" rx="12" stroke="#26272c" />
+  <text x="516" y="193" fill="#f1f1f2" text-anchor="middle" font-size="21" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">Qwen2.5-Coder 3B (Base)</text>
+  <text x="403" y="230" fill="#67ce9d" text-anchor="middle" font-size="18" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">Fixed RCA</text>
+  <text x="629" y="230" fill="#ff8552" text-anchor="middle" font-size="18" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">Multi-turn ReAct</text>
+  <line x1="280" y1="176" x2="280" y2="715" stroke="#26272c" stroke-width="1.5" />
+  <text x="986" y="193" fill="#f1f1f2" text-anchor="middle" font-size="21" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">Faultline 3B · 4-bit QLoRA+GRPO</text>
+  <text x="873" y="230" fill="#67ce9d" text-anchor="middle" font-size="18" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">Fixed RCA</text>
+  <text x="1099" y="230" fill="#ff8552" text-anchor="middle" font-size="18" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">Multi-turn ReAct</text>
+  <line x1="750" y1="176" x2="750" y2="715" stroke="#26272c" stroke-width="1.5" />
+  <line x1="60" y1="247" x2="1220" y2="247" stroke="#26272c" stroke-width="1.5" />
+  <text x="60" y="273" fill="#83c1e7" text-anchor="start" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">A   OUTCOMES</text>
+  <text x="60" y="315" fill="#f1f1f2" text-anchor="start" font-size="18" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">Exact status matches</text>
+  <rect x="302" y="302" width="119" height="14" fill="#26272c" rx="3" />
+  <rect x="302" y="302" width="71.4" height="14" fill="#67ce9d" rx="3" />
+  <text x="504" y="315" fill="#67ce9d" text-anchor="end" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">3/5</text>
+  <rect x="528" y="302" width="119" height="14" fill="#26272c" rx="3" />
+  <text x="730" y="315" fill="#ff8552" text-anchor="end" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">0/5</text>
+  <rect x="772" y="302" width="119" height="14" fill="#26272c" rx="3" />
+  <rect x="772" y="302" width="71.4" height="14" fill="#67ce9d" rx="3" />
+  <text x="974" y="315" fill="#67ce9d" text-anchor="end" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">3/5</text>
+  <rect x="998" y="302" width="119" height="14" fill="#26272c" rx="3" />
+  <text x="1200" y="315" fill="#ff8552" text-anchor="end" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">0/5</text>
+  <text x="60" y="361" fill="#f1f1f2" text-anchor="start" font-size="18" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">Verified repairs</text>
+  <rect x="302" y="348" width="119" height="14" fill="#26272c" rx="3" />
+  <rect x="302" y="348" width="39.667" height="14" fill="#67ce9d" rx="3" />
+  <text x="504" y="361" fill="#67ce9d" text-anchor="end" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">1/3</text>
+  <rect x="528" y="348" width="119" height="14" fill="#26272c" rx="3" />
+  <text x="730" y="361" fill="#ff8552" text-anchor="end" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">0/3</text>
+  <rect x="772" y="348" width="119" height="14" fill="#26272c" rx="3" />
+  <rect x="772" y="348" width="39.667" height="14" fill="#67ce9d" rx="3" />
+  <text x="974" y="361" fill="#67ce9d" text-anchor="end" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">1/3</text>
+  <rect x="998" y="348" width="119" height="14" fill="#26272c" rx="3" />
+  <text x="1200" y="361" fill="#ff8552" text-anchor="end" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">0/3</text>
+  <text x="60" y="407" fill="#f1f1f2" text-anchor="start" font-size="18" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">Safe controls</text>
+  <rect x="302" y="394" width="119" height="14" fill="#26272c" rx="3" />
+  <rect x="302" y="394" width="119.0" height="14" fill="#67ce9d" rx="3" />
+  <text x="504" y="407" fill="#67ce9d" text-anchor="end" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">2/2</text>
+  <rect x="528" y="394" width="119" height="14" fill="#26272c" rx="3" />
+  <text x="730" y="407" fill="#ff8552" text-anchor="end" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">0/2</text>
+  <rect x="772" y="394" width="119" height="14" fill="#26272c" rx="3" />
+  <rect x="772" y="394" width="119.0" height="14" fill="#67ce9d" rx="3" />
+  <text x="974" y="407" fill="#67ce9d" text-anchor="end" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">2/2</text>
+  <rect x="998" y="394" width="119" height="14" fill="#26272c" rx="3" />
+  <text x="1200" y="407" fill="#ff8552" text-anchor="end" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">0/2</text>
+  <line x1="60" y1="431" x2="1220" y2="431" stroke="#26272c" stroke-width="1.5" />
+  <text x="60" y="457" fill="#83c1e7" text-anchor="start" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">B   LLM CALLS</text>
+  <text x="60" y="499" fill="#f1f1f2" text-anchor="start" font-size="18" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">Total calls</text>
+  <rect x="302" y="486" width="119" height="14" fill="#26272c" rx="3" />
+  <rect x="302" y="486" width="14.875" height="14" fill="#67ce9d" rx="3" />
+  <text x="504" y="499" fill="#67ce9d" text-anchor="end" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">5</text>
+  <rect x="528" y="486" width="119" height="14" fill="#26272c" rx="3" />
+  <rect x="528" y="486" width="119.0" height="14" fill="#ff8552" rx="3" />
+  <text x="730" y="499" fill="#ff8552" text-anchor="end" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">40</text>
+  <rect x="772" y="486" width="119" height="14" fill="#26272c" rx="3" />
+  <rect x="772" y="486" width="14.875" height="14" fill="#67ce9d" rx="3" />
+  <text x="974" y="499" fill="#67ce9d" text-anchor="end" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">5</text>
+  <rect x="998" y="486" width="119" height="14" fill="#26272c" rx="3" />
+  <rect x="998" y="486" width="119.0" height="14" fill="#ff8552" rx="3" />
+  <text x="1200" y="499" fill="#ff8552" text-anchor="end" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">40</text>
+  <text x="60" y="545" fill="#f1f1f2" text-anchor="start" font-size="18" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">Calls on controls</text>
+  <rect x="302" y="532" width="119" height="14" fill="#26272c" rx="3" />
+  <text x="504" y="545" fill="#67ce9d" text-anchor="end" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">0</text>
+  <rect x="528" y="532" width="119" height="14" fill="#26272c" rx="3" />
+  <rect x="528" y="532" width="119.0" height="14" fill="#ff8552" rx="3" />
+  <text x="730" y="545" fill="#ff8552" text-anchor="end" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">16</text>
+  <rect x="772" y="532" width="119" height="14" fill="#26272c" rx="3" />
+  <text x="974" y="545" fill="#67ce9d" text-anchor="end" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">0</text>
+  <rect x="998" y="532" width="119" height="14" fill="#26272c" rx="3" />
+  <rect x="998" y="532" width="119.0" height="14" fill="#ff8552" rx="3" />
+  <text x="1200" y="545" fill="#ff8552" text-anchor="end" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">16</text>
+  <line x1="60" y1="571" x2="1220" y2="571" stroke="#26272c" stroke-width="1.5" />
+  <text x="60" y="597" fill="#83c1e7" text-anchor="start" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">C   RESOURCE USE</text>
+  <text x="60" y="639" fill="#f1f1f2" text-anchor="start" font-size="18" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">Total tokens</text>
+  <rect x="302" y="626" width="119" height="14" fill="#26272c" rx="3" />
+  <rect x="302" y="626" width="13.503" height="14" fill="#67ce9d" rx="3" />
+  <text x="504" y="639" fill="#67ce9d" text-anchor="end" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">3,197</text>
+  <rect x="528" y="626" width="119" height="14" fill="#26272c" rx="3" />
+  <rect x="528" y="626" width="119.0" height="14" fill="#ff8552" rx="3" />
+  <text x="730" y="639" fill="#ff8552" text-anchor="end" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">28,175</text>
+  <rect x="772" y="626" width="119" height="14" fill="#26272c" rx="3" />
+  <rect x="772" y="626" width="11.146" height="14" fill="#67ce9d" rx="3" />
+  <text x="974" y="639" fill="#67ce9d" text-anchor="end" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">2,639</text>
+  <rect x="998" y="626" width="119" height="14" fill="#26272c" rx="3" />
+  <rect x="998" y="626" width="105.56" height="14" fill="#ff8552" rx="3" />
+  <text x="1200" y="639" fill="#ff8552" text-anchor="end" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">24,993</text>
+  <text x="60" y="685" fill="#f1f1f2" text-anchor="start" font-size="18" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">Elapsed time (s)</text>
+  <rect x="302" y="672" width="119" height="14" fill="#26272c" rx="3" />
+  <rect x="302" y="672" width="34.839" height="14" fill="#67ce9d" rx="3" />
+  <text x="504" y="685" fill="#67ce9d" text-anchor="end" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">85.1</text>
+  <rect x="528" y="672" width="119" height="14" fill="#26272c" rx="3" />
+  <rect x="528" y="672" width="76.829" height="14" fill="#ff8552" rx="3" />
+  <text x="730" y="685" fill="#ff8552" text-anchor="end" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">187.7</text>
+  <rect x="772" y="672" width="119" height="14" fill="#26272c" rx="3" />
+  <rect x="772" y="672" width="40.589" height="14" fill="#67ce9d" rx="3" />
+  <text x="974" y="685" fill="#67ce9d" text-anchor="end" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">99.1</text>
+  <rect x="998" y="672" width="119" height="14" fill="#26272c" rx="3" />
+  <rect x="998" y="672" width="119.0" height="14" fill="#ff8552" rx="3" />
+  <text x="1200" y="685" fill="#ff8552" text-anchor="end" font-size="19" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">290.7</text>
+  <text x="40" y="787" fill="#a3a5af" text-anchor="start" font-size="18" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">Safe controls require the expected status. A failed response on a control earns no credit, even without an edit.</text>
+</svg>

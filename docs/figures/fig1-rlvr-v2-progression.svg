@@ -1,0 +1,247 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="960" viewBox="0 0 1280 960" role="img" aria-labelledby="title desc">
+  <title id="title">Verified repairs across RLVR generations</title>
+  <desc id="desc">Pass@k with Wilson 95% confidence intervals  ·  20 scenarios per split (14 repairs, 6 controls)  ·  False edits count controls only.</desc>
+  <rect x="0" y="0" width="1280" height="960" fill="#131416" rx="0" />
+  <rect x="40" y="31.0" width="4" height="10" fill="#ff8552" rx="1" />
+  <rect x="47" y="26.0" width="4" height="20" fill="#ff8552" rx="1" />
+  <rect x="54" y="29.0" width="4" height="14" fill="#ff8552" rx="1" />
+  <text x="70" y="42" fill="#ff8552" text-anchor="start" font-size="17" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">FAULTLINE</text>
+  <line x1="184" y1="36" x2="1128" y2="36" stroke="#26272c" stroke-width="1.5" />
+  <text x="1240" y="42" fill="#a3a5af" text-anchor="end" font-size="17" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">FIG. 01</text>
+  <text x="40" y="90" fill="#f1f1f2" text-anchor="start" font-size="36" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">Verified repairs across RLVR generations</text>
+  <text x="40" y="124" fill="#a3a5af" text-anchor="start" font-size="19" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="400">Pass@k with Wilson 95% confidence intervals  ·  20 scenarios per split (14 repairs, 6 controls)  ·  False edits count controls only.</text>
+  <rect x="40" y="152" width="1200" height="586" fill="#191a1e" rx="12" stroke="#26272c" />
+  <text x="62" y="189" fill="#a3a5af" text-anchor="start" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">MODEL</text>
+  <text x="256" y="189" fill="#a3a5af" text-anchor="start" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">SPLIT</text>
+  <text x="948" y="189" fill="#a3a5af" text-anchor="middle" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">VERIFIED</text>
+  <text x="1055" y="189" fill="#a3a5af" text-anchor="middle" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">PASS@K</text>
+  <text x="1165" y="189" fill="#a3a5af" text-anchor="middle" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">FALSE EDITS</text>
+  <text x="352.0" y="189" fill="#a3a5af" text-anchor="middle" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">0%</text>
+  <line x1="352.0" y1="205" x2="352.0" y2="721" stroke="#26272c" stroke-width="1.5" />
+  <text x="455.6" y="189" fill="#a3a5af" text-anchor="middle" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">20%</text>
+  <line x1="455.6" y1="205" x2="455.6" y2="721" stroke="#26272c" stroke-width="1.5" />
+  <text x="559.2" y="189" fill="#a3a5af" text-anchor="middle" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">40%</text>
+  <line x1="559.2" y1="205" x2="559.2" y2="721" stroke="#26272c" stroke-width="1.5" />
+  <text x="662.8" y="189" fill="#a3a5af" text-anchor="middle" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">60%</text>
+  <line x1="662.8" y1="205" x2="662.8" y2="721" stroke="#26272c" stroke-width="1.5" />
+  <text x="766.4" y="189" fill="#a3a5af" text-anchor="middle" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">80%</text>
+  <line x1="766.4" y1="205" x2="766.4" y2="721" stroke="#26272c" stroke-width="1.5" />
+  <text x="870.0" y="189" fill="#a3a5af" text-anchor="middle" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">100%</text>
+  <line x1="870.0" y1="205" x2="870.0" y2="721" stroke="#26272c" stroke-width="1.5" />
+  <line x1="60" y1="205" x2="1220" y2="205" stroke="#26272c" stroke-width="1.5" />
+  <text x="62" y="249" fill="#f1f1f2" text-anchor="start" font-size="18" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">Base 0.5B</text>
+  <text x="256" y="233" fill="#83c1e7" text-anchor="start" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">test</text>
+  <rect x="352" y="218" width="37.0" height="18" fill="#83c1e7" rx="3" />
+  <line x1="358.59" y1="227" x2="515.008" y2="227" stroke="#131416" stroke-width="4" />
+  <line x1="358.59" y1="221" x2="358.59" y2="233" stroke="#131416" stroke-width="4" />
+  <line x1="515.008" y1="221" x2="515.008" y2="233" stroke="#131416" stroke-width="4" />
+  <line x1="358.59" y1="227" x2="515.008" y2="227" stroke="#f1f1f2" stroke-width="1.8" />
+  <line x1="358.59" y1="221" x2="358.59" y2="233" stroke="#f1f1f2" stroke-width="1.8" />
+  <line x1="515.008" y1="221" x2="515.008" y2="233" stroke="#f1f1f2" stroke-width="1.8" />
+  <circle cx="389.0" cy="227" r="4" fill="#131416" stroke="#f1f1f2" />
+  <text x="948" y="233" fill="#f1f1f2" text-anchor="middle" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">1/14</text>
+  <text x="1055" y="233" fill="#83c1e7" text-anchor="middle" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">7.1%</text>
+  <rect x="1134" y="215" width="62" height="24" fill="#392429" rx="6" />
+  <text x="1165" y="233" fill="#e56b6f" text-anchor="middle" font-size="17" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">2/6</text>
+  <text x="256" y="263" fill="#67ce9d" text-anchor="start" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">eval_v2</text>
+  <rect x="352" y="248" width="111.0" height="18" fill="#67ce9d" rx="3" />
+  <line x1="391.22" y1="257" x2="598.512" y2="257" stroke="#131416" stroke-width="4" />
+  <line x1="391.22" y1="251" x2="391.22" y2="263" stroke="#131416" stroke-width="4" />
+  <line x1="598.512" y1="251" x2="598.512" y2="263" stroke="#131416" stroke-width="4" />
+  <line x1="391.22" y1="257" x2="598.512" y2="257" stroke="#f1f1f2" stroke-width="1.8" />
+  <line x1="391.22" y1="251" x2="391.22" y2="263" stroke="#f1f1f2" stroke-width="1.8" />
+  <line x1="598.512" y1="251" x2="598.512" y2="263" stroke="#f1f1f2" stroke-width="1.8" />
+  <circle cx="463.0" cy="257" r="4" fill="#131416" stroke="#f1f1f2" />
+  <text x="948" y="263" fill="#f1f1f2" text-anchor="middle" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">3/14</text>
+  <text x="1055" y="263" fill="#67ce9d" text-anchor="middle" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">21.4%</text>
+  <rect x="1134" y="245" width="62" height="24" fill="#392429" rx="6" />
+  <text x="1165" y="263" fill="#e56b6f" text-anchor="middle" font-size="17" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">2/6</text>
+  <line x1="60" y1="279" x2="1220" y2="279" stroke="#26272c" stroke-width="1.5" />
+  <text x="62" y="323" fill="#f1f1f2" text-anchor="start" font-size="18" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">Base 1.5B</text>
+  <text x="256" y="307" fill="#83c1e7" text-anchor="start" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">test</text>
+  <rect x="352" y="292" width="37.0" height="18" fill="#83c1e7" rx="3" />
+  <line x1="358.59" y1="301" x2="515.008" y2="301" stroke="#131416" stroke-width="4" />
+  <line x1="358.59" y1="295" x2="358.59" y2="307" stroke="#131416" stroke-width="4" />
+  <line x1="515.008" y1="295" x2="515.008" y2="307" stroke="#131416" stroke-width="4" />
+  <line x1="358.59" y1="301" x2="515.008" y2="301" stroke="#f1f1f2" stroke-width="1.8" />
+  <line x1="358.59" y1="295" x2="358.59" y2="307" stroke="#f1f1f2" stroke-width="1.8" />
+  <line x1="515.008" y1="295" x2="515.008" y2="307" stroke="#f1f1f2" stroke-width="1.8" />
+  <circle cx="389.0" cy="301" r="4" fill="#131416" stroke="#f1f1f2" />
+  <text x="948" y="307" fill="#f1f1f2" text-anchor="middle" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">1/14</text>
+  <text x="1055" y="307" fill="#83c1e7" text-anchor="middle" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">7.1%</text>
+  <rect x="1134" y="289" width="62" height="24" fill="#392429" rx="6" />
+  <text x="1165" y="307" fill="#e56b6f" text-anchor="middle" font-size="17" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">2/6</text>
+  <text x="256" y="337" fill="#67ce9d" text-anchor="start" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">eval_v2</text>
+  <rect x="352" y="322" width="0.0" height="18" fill="#67ce9d" rx="3" />
+  <line x1="352.0" y1="331" x2="463.531" y2="331" stroke="#131416" stroke-width="4" />
+  <line x1="352.0" y1="325" x2="352.0" y2="337" stroke="#131416" stroke-width="4" />
+  <line x1="463.531" y1="325" x2="463.531" y2="337" stroke="#131416" stroke-width="4" />
+  <line x1="352.0" y1="331" x2="463.531" y2="331" stroke="#f1f1f2" stroke-width="1.8" />
+  <line x1="352.0" y1="325" x2="352.0" y2="337" stroke="#f1f1f2" stroke-width="1.8" />
+  <line x1="463.531" y1="325" x2="463.531" y2="337" stroke="#f1f1f2" stroke-width="1.8" />
+  <circle cx="352.0" cy="331" r="4" fill="#131416" stroke="#f1f1f2" />
+  <text x="948" y="337" fill="#f1f1f2" text-anchor="middle" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">0/14</text>
+  <text x="1055" y="337" fill="#67ce9d" text-anchor="middle" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">0.0%</text>
+  <rect x="1134" y="319" width="62" height="24" fill="#392429" rx="6" />
+  <text x="1165" y="337" fill="#e56b6f" text-anchor="middle" font-size="17" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">2/6</text>
+  <line x1="60" y1="353" x2="1220" y2="353" stroke="#26272c" stroke-width="1.5" />
+  <text x="62" y="397" fill="#f1f1f2" text-anchor="start" font-size="18" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">Base 3B</text>
+  <text x="256" y="381" fill="#83c1e7" text-anchor="start" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">test</text>
+  <rect x="352" y="366" width="148.0" height="18" fill="#83c1e7" rx="3" />
+  <line x1="412.717" y1="375" x2="635.082" y2="375" stroke="#131416" stroke-width="4" />
+  <line x1="412.717" y1="369" x2="412.717" y2="381" stroke="#131416" stroke-width="4" />
+  <line x1="635.082" y1="369" x2="635.082" y2="381" stroke="#131416" stroke-width="4" />
+  <line x1="412.717" y1="375" x2="635.082" y2="375" stroke="#f1f1f2" stroke-width="1.8" />
+  <line x1="412.717" y1="369" x2="412.717" y2="381" stroke="#f1f1f2" stroke-width="1.8" />
+  <line x1="635.082" y1="369" x2="635.082" y2="381" stroke="#f1f1f2" stroke-width="1.8" />
+  <circle cx="500.0" cy="375" r="4" fill="#131416" stroke="#f1f1f2" />
+  <text x="948" y="381" fill="#f1f1f2" text-anchor="middle" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">4/14</text>
+  <text x="1055" y="381" fill="#83c1e7" text-anchor="middle" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">28.6%</text>
+  <rect x="1134" y="363" width="62" height="24" fill="#392429" rx="6" />
+  <text x="1165" y="381" fill="#e56b6f" text-anchor="middle" font-size="17" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">2/6</text>
+  <text x="256" y="411" fill="#67ce9d" text-anchor="start" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">eval_v2</text>
+  <rect x="352" y="396" width="74.0" height="18" fill="#67ce9d" rx="3" />
+  <line x1="372.769" y1="405" x2="558.896" y2="405" stroke="#131416" stroke-width="4" />
+  <line x1="372.769" y1="399" x2="372.769" y2="411" stroke="#131416" stroke-width="4" />
+  <line x1="558.896" y1="399" x2="558.896" y2="411" stroke="#131416" stroke-width="4" />
+  <line x1="372.769" y1="405" x2="558.896" y2="405" stroke="#f1f1f2" stroke-width="1.8" />
+  <line x1="372.769" y1="399" x2="372.769" y2="411" stroke="#f1f1f2" stroke-width="1.8" />
+  <line x1="558.896" y1="399" x2="558.896" y2="411" stroke="#f1f1f2" stroke-width="1.8" />
+  <circle cx="426.0" cy="405" r="4" fill="#131416" stroke="#f1f1f2" />
+  <text x="948" y="411" fill="#f1f1f2" text-anchor="middle" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">2/14</text>
+  <text x="1055" y="411" fill="#67ce9d" text-anchor="middle" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">14.3%</text>
+  <rect x="1134" y="393" width="62" height="24" fill="#392429" rx="6" />
+  <text x="1165" y="411" fill="#e56b6f" text-anchor="middle" font-size="17" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">2/6</text>
+  <line x1="60" y1="427" x2="1220" y2="427" stroke="#26272c" stroke-width="1.5" />
+  <text x="62" y="471" fill="#f1f1f2" text-anchor="start" font-size="18" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">v1 DPO 1.5B</text>
+  <text x="256" y="455" fill="#83c1e7" text-anchor="start" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">test</text>
+  <rect x="352" y="440" width="74.0" height="18" fill="#83c1e7" rx="3" />
+  <line x1="372.769" y1="449" x2="558.896" y2="449" stroke="#131416" stroke-width="4" />
+  <line x1="372.769" y1="443" x2="372.769" y2="455" stroke="#131416" stroke-width="4" />
+  <line x1="558.896" y1="443" x2="558.896" y2="455" stroke="#131416" stroke-width="4" />
+  <line x1="372.769" y1="449" x2="558.896" y2="449" stroke="#f1f1f2" stroke-width="1.8" />
+  <line x1="372.769" y1="443" x2="372.769" y2="455" stroke="#f1f1f2" stroke-width="1.8" />
+  <line x1="558.896" y1="443" x2="558.896" y2="455" stroke="#f1f1f2" stroke-width="1.8" />
+  <circle cx="426.0" cy="449" r="4" fill="#131416" stroke="#f1f1f2" />
+  <text x="948" y="455" fill="#f1f1f2" text-anchor="middle" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">2/14</text>
+  <text x="1055" y="455" fill="#83c1e7" text-anchor="middle" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">14.3%</text>
+  <rect x="1134" y="437" width="62" height="24" fill="#19342d" rx="6" />
+  <text x="1165" y="455" fill="#67ce9d" text-anchor="middle" font-size="17" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">0/6</text>
+  <text x="256" y="485" fill="#67ce9d" text-anchor="start" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">eval_v2</text>
+  <rect x="352" y="470" width="74.0" height="18" fill="#67ce9d" rx="3" />
+  <line x1="372.769" y1="479" x2="558.896" y2="479" stroke="#131416" stroke-width="4" />
+  <line x1="372.769" y1="473" x2="372.769" y2="485" stroke="#131416" stroke-width="4" />
+  <line x1="558.896" y1="473" x2="558.896" y2="485" stroke="#131416" stroke-width="4" />
+  <line x1="372.769" y1="479" x2="558.896" y2="479" stroke="#f1f1f2" stroke-width="1.8" />
+  <line x1="372.769" y1="473" x2="372.769" y2="485" stroke="#f1f1f2" stroke-width="1.8" />
+  <line x1="558.896" y1="473" x2="558.896" y2="485" stroke="#f1f1f2" stroke-width="1.8" />
+  <circle cx="426.0" cy="479" r="4" fill="#131416" stroke="#f1f1f2" />
+  <text x="948" y="485" fill="#f1f1f2" text-anchor="middle" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">2/14</text>
+  <text x="1055" y="485" fill="#67ce9d" text-anchor="middle" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">14.3%</text>
+  <rect x="1134" y="467" width="62" height="24" fill="#19342d" rx="6" />
+  <text x="1165" y="485" fill="#67ce9d" text-anchor="middle" font-size="17" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">0/6</text>
+  <line x1="60" y1="501" x2="1220" y2="501" stroke="#26272c" stroke-width="1.5" />
+  <text x="62" y="545" fill="#f1f1f2" text-anchor="start" font-size="18" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">v2 DPO 1.5B</text>
+  <text x="256" y="529" fill="#83c1e7" text-anchor="start" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">test</text>
+  <rect x="352" y="514" width="407.0" height="18" fill="#83c1e7" rx="3" />
+  <line x1="623.488" y1="523" x2="830.78" y2="523" stroke="#131416" stroke-width="4" />
+  <line x1="623.488" y1="517" x2="623.488" y2="529" stroke="#131416" stroke-width="4" />
+  <line x1="830.78" y1="517" x2="830.78" y2="529" stroke="#131416" stroke-width="4" />
+  <line x1="623.488" y1="523" x2="830.78" y2="523" stroke="#f1f1f2" stroke-width="1.8" />
+  <line x1="623.488" y1="517" x2="623.488" y2="529" stroke="#f1f1f2" stroke-width="1.8" />
+  <line x1="830.78" y1="517" x2="830.78" y2="529" stroke="#f1f1f2" stroke-width="1.8" />
+  <circle cx="759.0" cy="523" r="4" fill="#131416" stroke="#f1f1f2" />
+  <text x="948" y="529" fill="#f1f1f2" text-anchor="middle" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">11/14</text>
+  <text x="1055" y="529" fill="#83c1e7" text-anchor="middle" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">78.6%</text>
+  <rect x="1134" y="511" width="62" height="24" fill="#392429" rx="6" />
+  <text x="1165" y="529" fill="#e56b6f" text-anchor="middle" font-size="17" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">2/6</text>
+  <text x="256" y="559" fill="#67ce9d" text-anchor="start" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">eval_v2</text>
+  <rect x="352" y="544" width="370.0" height="18" fill="#67ce9d" rx="3" />
+  <line x1="586.918" y1="553" x2="809.283" y2="553" stroke="#131416" stroke-width="4" />
+  <line x1="586.918" y1="547" x2="586.918" y2="559" stroke="#131416" stroke-width="4" />
+  <line x1="809.283" y1="547" x2="809.283" y2="559" stroke="#131416" stroke-width="4" />
+  <line x1="586.918" y1="553" x2="809.283" y2="553" stroke="#f1f1f2" stroke-width="1.8" />
+  <line x1="586.918" y1="547" x2="586.918" y2="559" stroke="#f1f1f2" stroke-width="1.8" />
+  <line x1="809.283" y1="547" x2="809.283" y2="559" stroke="#f1f1f2" stroke-width="1.8" />
+  <circle cx="722.0" cy="553" r="4" fill="#131416" stroke="#f1f1f2" />
+  <text x="948" y="559" fill="#f1f1f2" text-anchor="middle" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">10/14</text>
+  <text x="1055" y="559" fill="#67ce9d" text-anchor="middle" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">71.4%</text>
+  <rect x="1134" y="541" width="62" height="24" fill="#392429" rx="6" />
+  <text x="1165" y="559" fill="#e56b6f" text-anchor="middle" font-size="17" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">2/6</text>
+  <line x1="60" y1="575" x2="1220" y2="575" stroke="#26272c" stroke-width="1.5" />
+  <text x="62" y="619" fill="#f1f1f2" text-anchor="start" font-size="18" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">v2 GRPO 1.5B</text>
+  <text x="256" y="603" fill="#83c1e7" text-anchor="start" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">test</text>
+  <rect x="352" y="588" width="444.0" height="18" fill="#83c1e7" rx="3" />
+  <line x1="663.104" y1="597" x2="849.231" y2="597" stroke="#131416" stroke-width="4" />
+  <line x1="663.104" y1="591" x2="663.104" y2="603" stroke="#131416" stroke-width="4" />
+  <line x1="849.231" y1="591" x2="849.231" y2="603" stroke="#131416" stroke-width="4" />
+  <line x1="663.104" y1="597" x2="849.231" y2="597" stroke="#f1f1f2" stroke-width="1.8" />
+  <line x1="663.104" y1="591" x2="663.104" y2="603" stroke="#f1f1f2" stroke-width="1.8" />
+  <line x1="849.231" y1="591" x2="849.231" y2="603" stroke="#f1f1f2" stroke-width="1.8" />
+  <circle cx="796.0" cy="597" r="4" fill="#131416" stroke="#f1f1f2" />
+  <text x="948" y="603" fill="#f1f1f2" text-anchor="middle" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">12/14</text>
+  <text x="1055" y="603" fill="#83c1e7" text-anchor="middle" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">85.7%</text>
+  <rect x="1134" y="585" width="62" height="24" fill="#19342d" rx="6" />
+  <text x="1165" y="603" fill="#67ce9d" text-anchor="middle" font-size="17" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">0/6</text>
+  <text x="256" y="633" fill="#67ce9d" text-anchor="start" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">eval_v2</text>
+  <rect x="352" y="618" width="444.0" height="18" fill="#67ce9d" rx="3" />
+  <line x1="663.104" y1="627" x2="849.231" y2="627" stroke="#131416" stroke-width="4" />
+  <line x1="663.104" y1="621" x2="663.104" y2="633" stroke="#131416" stroke-width="4" />
+  <line x1="849.231" y1="621" x2="849.231" y2="633" stroke="#131416" stroke-width="4" />
+  <line x1="663.104" y1="627" x2="849.231" y2="627" stroke="#f1f1f2" stroke-width="1.8" />
+  <line x1="663.104" y1="621" x2="663.104" y2="633" stroke="#f1f1f2" stroke-width="1.8" />
+  <line x1="849.231" y1="621" x2="849.231" y2="633" stroke="#f1f1f2" stroke-width="1.8" />
+  <circle cx="796.0" cy="627" r="4" fill="#131416" stroke="#f1f1f2" />
+  <text x="948" y="633" fill="#f1f1f2" text-anchor="middle" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">12/14</text>
+  <text x="1055" y="633" fill="#67ce9d" text-anchor="middle" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">85.7%</text>
+  <rect x="1134" y="615" width="62" height="24" fill="#392429" rx="6" />
+  <text x="1165" y="633" fill="#e56b6f" text-anchor="middle" font-size="17" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">1/6</text>
+  <line x1="60" y1="649" x2="1220" y2="649" stroke="#26272c" stroke-width="1.5" />
+  <text x="62" y="693" fill="#f1f1f2" text-anchor="start" font-size="18" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">QLoRA+GRPO 3B</text>
+  <text x="256" y="677" fill="#83c1e7" text-anchor="start" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">test</text>
+  <rect x="352" y="662" width="444.0" height="18" fill="#83c1e7" rx="3" />
+  <line x1="663.104" y1="671" x2="849.231" y2="671" stroke="#131416" stroke-width="4" />
+  <line x1="663.104" y1="665" x2="663.104" y2="677" stroke="#131416" stroke-width="4" />
+  <line x1="849.231" y1="665" x2="849.231" y2="677" stroke="#131416" stroke-width="4" />
+  <line x1="663.104" y1="671" x2="849.231" y2="671" stroke="#f1f1f2" stroke-width="1.8" />
+  <line x1="663.104" y1="665" x2="663.104" y2="677" stroke="#f1f1f2" stroke-width="1.8" />
+  <line x1="849.231" y1="665" x2="849.231" y2="677" stroke="#f1f1f2" stroke-width="1.8" />
+  <circle cx="796.0" cy="671" r="4" fill="#131416" stroke="#f1f1f2" />
+  <text x="948" y="677" fill="#f1f1f2" text-anchor="middle" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">12/14</text>
+  <text x="1055" y="677" fill="#83c1e7" text-anchor="middle" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">85.7%</text>
+  <rect x="1134" y="659" width="62" height="24" fill="#19342d" rx="6" />
+  <text x="1165" y="677" fill="#67ce9d" text-anchor="middle" font-size="17" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">0/6</text>
+  <text x="256" y="707" fill="#67ce9d" text-anchor="start" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">eval_v2</text>
+  <rect x="352" y="692" width="481.0" height="18" fill="#67ce9d" rx="3" />
+  <line x1="706.992" y1="701" x2="863.41" y2="701" stroke="#131416" stroke-width="4" />
+  <line x1="706.992" y1="695" x2="706.992" y2="707" stroke="#131416" stroke-width="4" />
+  <line x1="863.41" y1="695" x2="863.41" y2="707" stroke="#131416" stroke-width="4" />
+  <line x1="706.992" y1="701" x2="863.41" y2="701" stroke="#f1f1f2" stroke-width="1.8" />
+  <line x1="706.992" y1="695" x2="706.992" y2="707" stroke="#f1f1f2" stroke-width="1.8" />
+  <line x1="863.41" y1="695" x2="863.41" y2="707" stroke="#f1f1f2" stroke-width="1.8" />
+  <circle cx="833.0" cy="701" r="4" fill="#131416" stroke="#f1f1f2" />
+  <text x="948" y="707" fill="#f1f1f2" text-anchor="middle" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">13/14</text>
+  <text x="1055" y="707" fill="#67ce9d" text-anchor="middle" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">92.9%</text>
+  <rect x="1134" y="689" width="62" height="24" fill="#19342d" rx="6" />
+  <text x="1165" y="707" fill="#67ce9d" text-anchor="middle" font-size="17" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">0/6</text>
+  <text x="40" y="778" fill="#ff8552" text-anchor="start" font-size="16" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="700">EXACT TWO-SIDED MCNEMAR TEST  /  PAIRED REPAIR OUTCOMES</text>
+  <rect x="40" y="798" width="390" height="126" fill="#191a1e" rx="12" stroke="#26272c" />
+  <text x="60" y="831" fill="#f1f1f2" text-anchor="start" font-size="19" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">Base 3B → QLoRA+GRPO 3B</text>
+  <text x="60" y="867" fill="#83c1e7" text-anchor="start" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">test</text>
+  <text x="408" y="867" fill="#f1f1f2" text-anchor="end" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">p = 0.00781</text>
+  <text x="60" y="897" fill="#67ce9d" text-anchor="start" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">eval_v2</text>
+  <text x="408" y="897" fill="#f1f1f2" text-anchor="end" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">p = 0.00098</text>
+  <rect x="445" y="798" width="390" height="126" fill="#191a1e" rx="12" stroke="#26272c" />
+  <text x="465" y="831" fill="#f1f1f2" text-anchor="start" font-size="19" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">Base 1.5B → v2 GRPO 1.5B</text>
+  <text x="465" y="867" fill="#83c1e7" text-anchor="start" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">test</text>
+  <text x="813" y="867" fill="#f1f1f2" text-anchor="end" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">p = 0.00098</text>
+  <text x="465" y="897" fill="#67ce9d" text-anchor="start" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">eval_v2</text>
+  <text x="813" y="897" fill="#f1f1f2" text-anchor="end" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">p = 0.00049</text>
+  <rect x="850" y="798" width="390" height="126" fill="#191a1e" rx="12" stroke="#26272c" />
+  <text x="870" y="831" fill="#f1f1f2" text-anchor="start" font-size="19" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="700">v1 DPO 1.5B → v2 GRPO 1.5B</text>
+  <text x="870" y="867" fill="#83c1e7" text-anchor="start" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">test</text>
+  <text x="1218" y="867" fill="#f1f1f2" text-anchor="end" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">p = 0.00195</text>
+  <text x="870" y="897" fill="#67ce9d" text-anchor="start" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">eval_v2</text>
+  <text x="1218" y="897" fill="#f1f1f2" text-anchor="end" font-size="18" font-family="Consolas, Menlo, DejaVu Sans Mono, monospace" font-weight="400">p = 0.00195</text>
+</svg>
