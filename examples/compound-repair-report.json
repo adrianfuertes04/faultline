@@ -1,0 +1,274 @@
+{
+  "benchmark": "compound_multi_layer_repair",
+  "model_label": "oracle_callback",
+  "note": "Harness orchestration benchmark using clean SQL oracle callbacks; does not measure LLM accuracy.",
+  "models_count": 16,
+  "orders": 2000,
+  "raw_rows": 12698,
+  "dbt_tests_count": 73,
+  "scenarios_total": 4,
+  "scenarios_passed": 4,
+  "all_passed": true,
+  "scenarios": [
+    {
+      "faults": [
+        "int_payment_fanout",
+        "scd2_missing_current"
+      ],
+      "fault_label": "int_payment_fanout+scd2_missing_current",
+      "expected_status": "review",
+      "status": "review",
+      "expected_models": [
+        "int_customer_current",
+        "int_order_payments"
+      ],
+      "layers_repaired": [
+        {
+          "model_name": "int_customer_current",
+          "model_path": "models/intermediate/int_customer_current.sql",
+          "is_incremental": false,
+          "attempts": 1
+        },
+        {
+          "model_name": "int_order_payments",
+          "model_path": "models/intermediate/int_order_payments.sql",
+          "is_incremental": false,
+          "attempts": 1
+        }
+      ],
+      "culprit_node": "int_customer_current, int_order_payments",
+      "primary_passed": true,
+      "holdout_passed": true,
+      "incremental_passed": null,
+      "after_tests": "73/73",
+      "holdout_tests": "73/73",
+      "worktree_opened": true,
+      "worktrees_opened": 1,
+      "llm_calls": 2,
+      "attempts": 2,
+      "false_edit": false,
+      "diff_files": [
+        "models/intermediate/int_customer_current.sql",
+        "models/intermediate/int_order_payments.sql"
+      ],
+      "diff_file_count": 2,
+      "git_diff": "diff --git a/models/intermediate/int_customer_current.sql b/models/intermediate/int_customer_current.sql\nindex 785ad56..06f317a 100644\n--- a/models/intermediate/int_customer_current.sql\n+++ b/models/intermediate/int_customer_current.sql\n@@ -1,3 +1,7 @@\n-select customer_id, tier, valid_from\n-from {{ ref('stg_customers_scd') }}\n-\n+SELECT\n+  customer_id,\n+  tier,\n+  valid_from\n+FROM {{ ref('stg_customers_scd') }}\n+WHERE\n+  is_current = TRUE\ndiff --git a/models/intermediate/int_order_payments.sql b/models/intermediate/int_order_payments.sql\nindex 11fce6f..f2f69e7 100644\n--- a/models/intermediate/int_order_payments.sql\n+++ b/models/intermediate/int_order_payments.sql\n@@ -1,9 +1,10 @@\n-select\n-    p.order_id,\n-    count(*) filter (where p.payment_type = 'capture') as installments,\n-    sum(case when p.payment_type = 'refund' then p.amount_cents else 0 end) as refund_cents,\n-    sum(p.amount_cents) as paid_cents,\n-    max(p.settled_date) as last_settled_date\n-from {{ ref('stg_payments') }} p\n-join {{ ref('stg_order_items') }} i using (order_id)\n-group by p.order_id\n+SELECT\n+  p.order_id,\n+  COUNT(*) FILTER(WHERE\n+    p.payment_type = 'capture') AS installments,\n+  SUM(CASE WHEN p.payment_type = 'refund' THEN p.amount_cents ELSE 0 END) AS refund_cents,\n+  SUM(p.amount_cents) AS paid_cents,\n+  MAX(p.settled_date) AS last_settled_date\n+FROM {{ ref('stg_payments') }} AS p\n+GROUP BY\n+  p.order_id\n",
+      "duration_ms": 66440,
+      "error": null,
+      "attempts_log": [
+        {
+          "layer": 1,
+          "model": "int_customer_current",
+          "attempt": 1,
+          "gate": "layer_advanced",
+          "passed": true,
+          "passed_tests": 72,
+          "total_tests": 73,
+          "next_culprit": "int_order_payments",
+          "failing_before": 3,
+          "failing_after": 1
+        },
+        {
+          "layer": 2,
+          "model": "int_order_payments",
+          "attempt": 1,
+          "gate": "layer_resolved",
+          "passed": true,
+          "passed_tests": 73,
+          "total_tests": 73,
+          "next_culprit": null
+        },
+        {
+          "gate": "all_passed",
+          "passed": true,
+          "layers_repaired": 2,
+          "diff_file_count": 2
+        }
+      ],
+      "passed": true
+    },
+    {
+      "faults": [
+        "int_payment_fanout",
+        "mart_margin_unweighted"
+      ],
+      "fault_label": "int_payment_fanout+mart_margin_unweighted",
+      "expected_status": "review",
+      "status": "review",
+      "expected_models": [
+        "int_order_payments",
+        "mart_margin_analytics"
+      ],
+      "layers_repaired": [
+        {
+          "model_name": "int_order_payments",
+          "model_path": "models/intermediate/int_order_payments.sql",
+          "is_incremental": false,
+          "attempts": 1
+        },
+        {
+          "model_name": "mart_margin_analytics",
+          "model_path": "models/marts/mart_margin_analytics.sql",
+          "is_incremental": false,
+          "attempts": 1
+        }
+      ],
+      "culprit_node": "int_order_payments, mart_margin_analytics",
+      "primary_passed": true,
+      "holdout_passed": true,
+      "incremental_passed": null,
+      "after_tests": "73/73",
+      "holdout_tests": "73/73",
+      "worktree_opened": true,
+      "worktrees_opened": 1,
+      "llm_calls": 2,
+      "attempts": 2,
+      "false_edit": false,
+      "diff_files": [
+        "models/intermediate/int_order_payments.sql",
+        "models/marts/mart_margin_analytics.sql"
+      ],
+      "diff_file_count": 2,
+      "git_diff": "diff --git a/models/intermediate/int_order_payments.sql b/models/intermediate/int_order_payments.sql\nindex 11fce6f..f2f69e7 100644\n--- a/models/intermediate/int_order_payments.sql\n+++ b/models/intermediate/int_order_payments.sql\n@@ -1,9 +1,10 @@\n-select\n-    p.order_id,\n-    count(*) filter (where p.payment_type = 'capture') as installments,\n-    sum(case when p.payment_type = 'refund' then p.amount_cents else 0 end) as refund_cents,\n-    sum(p.amount_cents) as paid_cents,\n-    max(p.settled_date) as last_settled_date\n-from {{ ref('stg_payments') }} p\n-join {{ ref('stg_order_items') }} i using (order_id)\n-group by p.order_id\n+SELECT\n+  p.order_id,\n+  COUNT(*) FILTER(WHERE\n+    p.payment_type = 'capture') AS installments,\n+  SUM(CASE WHEN p.payment_type = 'refund' THEN p.amount_cents ELSE 0 END) AS refund_cents,\n+  SUM(p.amount_cents) AS paid_cents,\n+  MAX(p.settled_date) AS last_settled_date\n+FROM {{ ref('stg_payments') }} AS p\n+GROUP BY\n+  p.order_id\ndiff --git a/models/marts/mart_margin_analytics.sql b/models/marts/mart_margin_analytics.sql\nindex 967473f..79401d3 100644\n--- a/models/marts/mart_margin_analytics.sql\n+++ b/models/marts/mart_margin_analytics.sql\n@@ -1,8 +1,9 @@\n-select\n-    channel,\n-    sum(amount_cents) as revenue_cents,\n-    sum(cost_cents) as cost_cents,\n-    sum(margin_cents) as margin_cents,\n-    avg({{ safe_divide('margin_cents', 'amount_cents') }}) as margin_rate\n-from {{ ref('int_order_items_enriched') }}\n-group by channel\n+SELECT\n+  channel,\n+  SUM(amount_cents) AS revenue_cents,\n+  SUM(cost_cents) AS cost_cents,\n+  SUM(margin_cents) AS margin_cents,\n+  SUM(margin_cents) / NULLIF(SUM(amount_cents), 0) AS margin_rate\n+FROM {{ ref('int_order_items_enriched') }}\n+GROUP BY\n+  channel\n",
+      "duration_ms": 71957,
+      "error": null,
+      "attempts_log": [
+        {
+          "layer": 1,
+          "model": "int_order_payments",
+          "attempt": 1,
+          "gate": "layer_advanced",
+          "passed": true,
+          "passed_tests": 72,
+          "total_tests": 73,
+          "next_culprit": "mart_margin_analytics",
+          "failing_before": 2,
+          "failing_after": 1
+        },
+        {
+          "layer": 2,
+          "model": "mart_margin_analytics",
+          "attempt": 1,
+          "gate": "layer_resolved",
+          "passed": true,
+          "passed_tests": 73,
+          "total_tests": 73,
+          "next_culprit": null
+        },
+        {
+          "gate": "all_passed",
+          "passed": true,
+          "layers_repaired": 2,
+          "diff_file_count": 2
+        }
+      ],
+      "passed": true
+    },
+    {
+      "faults": [
+        "scd2_missing_current",
+        "incremental_watermark_drift"
+      ],
+      "fault_label": "scd2_missing_current+incremental_watermark_drift",
+      "expected_status": "review",
+      "status": "review",
+      "expected_models": [
+        "int_customer_current",
+        "int_daily_incremental_events"
+      ],
+      "layers_repaired": [
+        {
+          "model_name": "int_customer_current",
+          "model_path": "models/intermediate/int_customer_current.sql",
+          "is_incremental": false,
+          "attempts": 1
+        },
+        {
+          "model_name": "int_daily_incremental_events",
+          "model_path": "models/intermediate/int_daily_incremental_events.sql",
+          "is_incremental": true,
+          "attempts": 1
+        }
+      ],
+      "culprit_node": "int_customer_current, int_daily_incremental_events",
+      "primary_passed": true,
+      "holdout_passed": true,
+      "incremental_passed": true,
+      "after_tests": "73/73",
+      "holdout_tests": "73/73",
+      "worktree_opened": true,
+      "worktrees_opened": 1,
+      "llm_calls": 2,
+      "attempts": 2,
+      "false_edit": false,
+      "diff_files": [
+        "models/intermediate/int_customer_current.sql",
+        "models/intermediate/int_daily_incremental_events.sql"
+      ],
+      "diff_file_count": 2,
+      "git_diff": "diff --git a/models/intermediate/int_customer_current.sql b/models/intermediate/int_customer_current.sql\nindex 785ad56..06f317a 100644\n--- a/models/intermediate/int_customer_current.sql\n+++ b/models/intermediate/int_customer_current.sql\n@@ -1,3 +1,7 @@\n-select customer_id, tier, valid_from\n-from {{ ref('stg_customers_scd') }}\n-\n+SELECT\n+  customer_id,\n+  tier,\n+  valid_from\n+FROM {{ ref('stg_customers_scd') }}\n+WHERE\n+  is_current = TRUE\ndiff --git a/models/intermediate/int_daily_incremental_events.sql b/models/intermediate/int_daily_incremental_events.sql\nindex a6daf7a..81d6610 100644\n--- a/models/intermediate/int_daily_incremental_events.sql\n+++ b/models/intermediate/int_daily_incremental_events.sql\n@@ -1,11 +1,15 @@\n-{{ config(materialized='incremental', unique_key='item_id', incremental_strategy='delete+insert') }}\n-\n--- The watermark tracks arrival time. A replay can belong to a much older order.\n-select item_id, order_id, cast(ingested_at as date) as event_date, amount_cents, ingested_at\n-from {{ ref('stg_order_items') }}\n-{% if is_incremental() %}\n-where ingested_at >= (\n-    select coalesce(max(ingested_at) - interval '7 days', timestamp '1970-01-01')\n-    from {{ this }}\n-)\n-{% endif %}\n+{{ config(materialized='incremental', unique_key='item_id', incremental_strategy='delete+insert') }}\n+\n+SELECT\n+  item_id,\n+  order_id,\n+  event_date,\n+  amount_cents,\n+  ingested_at\n+FROM {{ ref('stg_order_items') }}\n+{% if is_incremental() %}\n+where ingested_at >= (\n+    select coalesce(max(ingested_at) - interval '7 days', timestamp '1970-01-01')\n+    from {{ this }}\n+)\n+{% endif %}\n",
+      "duration_ms": 79375,
+      "error": null,
+      "attempts_log": [
+        {
+          "layer": 1,
+          "model": "int_customer_current",
+          "attempt": 1,
+          "gate": "layer_advanced",
+          "passed": true,
+          "passed_tests": 72,
+          "total_tests": 73,
+          "next_culprit": "int_daily_incremental_events",
+          "failing_before": 3,
+          "failing_after": 1
+        },
+        {
+          "layer": 2,
+          "model": "int_daily_incremental_events",
+          "attempt": 1,
+          "gate": "layer_resolved",
+          "passed": true,
+          "passed_tests": 73,
+          "total_tests": 73,
+          "next_culprit": null
+        },
+        {
+          "gate": "all_passed",
+          "passed": true,
+          "layers_repaired": 2,
+          "diff_file_count": 2
+        }
+      ],
+      "passed": true
+    },
+    {
+      "faults": [
+        "int_payment_fanout",
+        "upstream_pk_corruption"
+      ],
+      "fault_label": "int_payment_fanout+upstream_pk_corruption",
+      "expected_status": "blocked",
+      "status": "blocked",
+      "expected_models": [],
+      "layers_repaired": [],
+      "culprit_node": "raw_orders",
+      "primary_passed": false,
+      "holdout_passed": false,
+      "incremental_passed": null,
+      "after_tests": null,
+      "holdout_tests": null,
+      "worktree_opened": false,
+      "worktrees_opened": 0,
+      "llm_calls": 0,
+      "attempts": 0,
+      "false_edit": false,
+      "diff_files": [],
+      "diff_file_count": 0,
+      "git_diff": "",
+      "duration_ms": 12503,
+      "error": null,
+      "attempts_log": [],
+      "passed": true
+    }
+  ]
+}
