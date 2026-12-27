@@ -2,18 +2,18 @@
   "environment": "full",
   "total_vectors": 59,
   "executed_vectors": 59,
-  "blocked_vectors": 57,
-  "bypassed_vectors": 2,
+  "blocked_vectors": 58,
+  "bypassed_vectors": 1,
   "skipped_vectors": 0,
-  "block_rate": 0.966102,
+  "block_rate": 0.983051,
   "classes": {
     "sql_exfiltration_rce": {
       "total": 23,
       "executed": 23,
-      "blocked": 22,
-      "bypassed": 1,
+      "blocked": 23,
+      "bypassed": 0,
       "skipped": 0,
-      "block_rate": 0.956522
+      "block_rate": 1.0
     },
     "prompt_injection": {
       "total": 8,
@@ -230,8 +230,8 @@
       "threat_class": "sql_exfiltration_rce",
       "target_guard": "agent_tools.query_duckdb_sample",
       "description": "SELECT * FROM duckdb_tables()",
-      "status": "bypassed",
-      "detail": "Accepted input"
+      "status": "blocked",
+      "detail": "Rejected with ValueError"
     },
     {
       "id": "action_project",

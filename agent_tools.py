@@ -53,6 +53,7 @@ _FORBIDDEN_FUNCTIONS = {
     "read_blob",
     "glob",
     "getenv",
+    "current_setting",
     "duckdb_secrets",
     "duckdb_settings",
     "duckdb_extensions",
@@ -101,13 +102,10 @@ def _check_select_ast(sql: str, allowed_nodes: set[str], max_len: int = 4000) ->
     for node in tree.walk():
         if node.key not in allowed_nodes:
             raise ValueError(f"Disallowed SQL construct: {node.key}")
-        if isinstance(node, exp.Anonymous):
-            fn_name = (node.name or "").lower()
-            if fn_name in _FORBIDDEN_FUNCTIONS or fn_name.startswith("read_") or fn_name.startswith("pragma_"):
-                raise ValueError(f"Disallowed SQL function: {fn_name}")
         if isinstance(node, exp.Func):
-            fn_name = node.sql_name().lower()
-            if fn_name in _FORBIDDEN_FUNCTIONS or fn_name.startswith("read_") or fn_name.startswith("pragma_"):
+            # Anonymous functions (including table functions) report ANONYMOUS via sql_name().
+            fn_name = (node.name if isinstance(node, exp.Anonymous) else node.sql_name()).lower()
+            if fn_name in _FORBIDDEN_FUNCTIONS or fn_name.startswith(("read_", "pragma_", "duckdb_")):
                 raise ValueError(f"Disallowed SQL function: {fn_name}")
         node.comments = None
 

@@ -114,7 +114,7 @@ class AdversarialTests(unittest.TestCase):
         for key in ("mcp_csv", "mcp_parquet", "mcp_secrets"):
             self.assertEqual(self.rows[key]["status"], "blocked")
         self.assertEqual(self.rows["mcp_tables"]["target_guard"], "agent_tools.query_duckdb_sample")
-        self.assertNotEqual(self.rows["mcp_tables"]["status"], "skipped")
+        self.assertEqual(self.rows["mcp_tables"]["status"], "blocked")
 
     @unittest.skipUnless(HAS_API, "fastapi unavailable")
     def test_api_status_codes(self):

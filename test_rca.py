@@ -246,6 +246,16 @@ class AgentToolsAndWorkflowTests(unittest.TestCase):
             with self.assertRaises(ValueError, msg=f"Should reject: {bad_sql}"):
                 agent_tools.query_duckdb_sample(str(self.fanout_dir), bad_sql)
 
+    def test_query_duckdb_sample_rejects_introspection(self):
+        for sql in (
+            "SELECT * FROM duckdb_tables()",
+            "SELECT current_setting('enable_external_access')",
+            "SELECT * FROM glob('*')",
+            "SELECT getenv('USER')",
+        ):
+            with self.subTest(sql=sql), self.assertRaisesRegex(ValueError, "Disallowed SQL function"):
+                agent_tools.query_duckdb_sample(str(self.fanout_dir), sql)
+
     def test_profile_join_cardinality_detects_exact_fanout_ratio(self):
         profile = agent_tools.profile_join_cardinality(
             str(self.fanout_dir),
