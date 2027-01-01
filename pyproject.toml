@@ -6,6 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "faultline"
 version = "0.1.0"
 description = "Diagnose and verify dbt SQL repairs in isolated Git worktrees"
+license = {file = "LICENSE"}
 requires-python = ">=3.12"
 dependencies = ["duckdb==1.4.3", "sqlglot==28.3.0", "requests>=2.32.4,<3"]
 

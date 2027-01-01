@@ -4,6 +4,7 @@
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-3776ab)
 ![Stack](https://img.shields.io/badge/stack-DuckDB%20%C2%B7%20dbt%20%C2%B7%20LangGraph%20%C2%B7%20PySpark-222222)
 [![Live Explorer](https://img.shields.io/badge/demo-Live%20Explorer-1f6feb)](https://adrianfuertes04.github.io/faultline/)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
 Autonomous anomaly detection, topological root-cause localization, worktree-verified SQL repair, and RLVR post-training for silent dbt/DuckDB metric bugs.
 
@@ -101,3 +102,7 @@ faultline/
 | [Roadmap](docs/ROADMAP.md) | Completed engineering blocks (1–3) and upcoming modern-baseline & release milestones |
 | [Model Card](huggingface/README.md) | `Faultline-Coder-3B-QLoRA-GRPO` weights card, inference snippet & safety scope |
 | [Cloud Run IaC](infra/terraform/README.md) | ~€0/mo Always Free GCP Cloud Run bootstrap, keyless OIDC CD & opt-in Cloud SQL |
+
+## License
+
+Faultline's code is licensed under [Apache-2.0](LICENSE). Bundled Geist fonts under [`web/fonts/`](web/fonts/) retain their SIL OFL 1.1 licenses, and upstream Qwen2.5-Coder base weights retain their separate [Qwen Research License](https://huggingface.co/Qwen/Qwen2.5-Coder-3B-Instruct/blob/main/LICENSE).
