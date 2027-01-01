@@ -24,26 +24,17 @@ train = ["faultline[model]", "peft>=0.14.0,<1", "accelerate>=1.0.0,<2"]
 spark = ["pyspark>=3.5.0,<4.1"]
 dev = ["faultline[api,mcp]", "build>=1.2", "ruff>=0.9"]
 
-# Keep the original module names and their file-relative replay data available
-# both to existing scripts and to the installed console entry point.
 [tool.setuptools]
-package-dir = {faultline = "src/faultline"}
-packages = ["faultline", "examples", "reports", "warehouse", "enterprise_warehouse"]
-py-modules = [
-    "rca", "anomaly", "agent_tools", "react_agent", "run_react_ablation", "pr_bot", "warehouse_scale",
-    "enterprise_rca", "enterprise_repair", "drift_monitor", "holdout_fuzzer",
-    "blast_radius", "contract_synthesis", "compound_repair",
-    "benchmark_suite", "benchmark_eval_v2", "eval_benchmark", "stats_eval",
-    "paper_figures", "nyc_drift_benchmark", "adversarial_eval",
-    "bigquery_demo", "publish_hf",
-    "server", "review_server", "otel_exporter",
-    "spark_backend", "verify_observability_stack",
-    "models", "scenarios", "incident", "run", "fetch", "cases", "grader", "rlvr_train",
+package-dir = {"" = "src", examples = "examples", reports = "reports", warehouse = "warehouse", enterprise_warehouse = "enterprise_warehouse"}
+packages = [
+    "faultline", "faultline.agents", "faultline.analysis", "faultline.repair",
+    "faultline.evaluation", "faultline.evaluation.taxi_lab", "faultline.training",
+    "faultline.serving", "faultline.backends", "examples", "reports", "warehouse", "enterprise_warehouse",
 ]
 include-package-data = false
 
 [tool.setuptools.package-data]
-examples = ["*.json", "../index.html"]
+examples = ["*.json", "../index.html", "../huggingface/README.md"]
 reports = ["*.json"]
 warehouse = ["*.yml", "models/*.sql", "tests/*.sql", "seeds/*.csv", "seeds/*.yml"]
 enterprise_warehouse = ["*.yml", "macros/*.sql", "models/**/*.sql", "models/**/*.yml", "tests/*.sql"]

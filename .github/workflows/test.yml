@@ -2,6 +2,9 @@ name: Test SQL repair lab
 on: [push, pull_request]
 permissions:
   contents: read
+env:
+  PYTHONPATH: src
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -10,9 +13,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python -m pip install -r requirements.txt
-      - run: python -m unittest -v
-      - run: python render.py
+      - run: python -m pip install -r requirements/base.txt
+      - run: python -m unittest discover -s tests -v
+      - run: python web/render.py
       - run: git diff --exit-code -- index.html
       - name: Stage the standalone trace explorer
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -29,8 +32,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python -m pip install -r requirements-mcp.txt
-      - run: python check_mcp.py
+      - run: python -m pip install -r requirements/mcp.txt
+      - run: python tests/check_mcp.py
   api:
     runs-on: ubuntu-latest
     timeout-minutes: 8
@@ -51,14 +54,14 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: requirements*.txt
-      - run: python -m pip install -r requirements-api.txt
+          cache-dependency-path: requirements/*.txt
+      - run: python -m pip install -r requirements/api.txt
       - name: Test SQLite history
-        run: python check_api.py
+        run: python tests/check_api.py
       - name: Test Postgres history
         env:
           FAULTLINE_TEST_POSTGRES: postgresql+psycopg://postgres:local_ci_only@127.0.0.1:${{ job.services.postgres.ports[5432] }}/faultline_test
-        run: python check_api.py
+        run: python tests/check_api.py
   checkout-incident:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -68,12 +71,12 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: requirements*.txt
-      - run: python -m pip install -r requirements-dbt.txt
-      - run: python -m unittest test_incident -v
+          cache-dependency-path: requirements/*.txt
+      - run: python -m pip install -r requirements/dbt.txt
+      - run: python -m unittest tests.test_incident -v
       - name: Replay Qwen proposals against both dbt fixtures
         run: |
-          python incident.py
+          python -m faultline.repair.incident
           git apply --check runs/checkout.patch
           git diff --exit-code -- warehouse
           cat runs/checkout.md >> "$GITHUB_STEP_SUMMARY"
@@ -94,12 +97,12 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: requirements*.txt
-      - run: python -m pip install -r requirements-dbt.txt
-      - run: python -m unittest test_scenarios -v
+          cache-dependency-path: requirements/*.txt
+      - run: python -m pip install -r requirements/dbt.txt
+      - run: python -m unittest tests.test_scenarios -v
       - name: Replay 10-scenario dbt evaluation suite
         run: |
-          python scenarios.py
+          python -m faultline.repair.scenarios
           cat runs/suite.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
@@ -117,12 +120,12 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: requirements*.txt
-      - run: python -m pip install -r requirements-dbt.txt -r requirements-mcp.txt
+          cache-dependency-path: requirements/*.txt
+      - run: python -m pip install -r requirements/dbt.txt -r requirements/mcp.txt
       - name: Verify 64-scenario train/test benchmark oracles
-        run: python benchmark_suite.py --summary --verify-oracles
+        run: python -m faultline.evaluation.benchmark_suite --summary --verify-oracles
       - name: Run benchmark, multi-layer DAG RCA and PR bot tests
-        run: python -m unittest test_benchmark_suite test_rca test_pr_bot -v
+        run: python -m unittest tests.test_benchmark_suite tests.test_rca tests.test_pr_bot -v
   block1-enterprise:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -132,17 +135,18 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: requirements*.txt
-      - run: python -m pip install -r requirements-dbt.txt -r requirements-mcp.txt
+          cache-dependency-path: requirements/*.txt
+      - run: python -m pip install -r requirements/dbt.txt -r requirements/mcp.txt
       - run: python -m pip install --no-deps .
       - run: faultline --help
       - name: Replay packaged reports outside the checkout
         working-directory: ${{ runner.temp }}
         run: |
+          unset PYTHONPATH
           for command in enterprise-repair monitor fuzz blast-radius synthesize-tests compound-repair; do
             faultline "$command" --offline
           done
-      - run: python -m unittest test_enterprise_warehouse test_enterprise_rca test_enterprise_repair test_drift_monitor test_holdout_fuzzer test_blast_radius test_contract_synthesis test_compound_repair test_react_agent test_cli_worktree -v
+      - run: python -m unittest tests.test_enterprise_warehouse tests.test_enterprise_rca tests.test_enterprise_repair tests.test_drift_monitor tests.test_holdout_fuzzer tests.test_blast_radius tests.test_contract_synthesis tests.test_compound_repair tests.test_react_agent tests.test_cli_worktree -v
   docker:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -164,11 +168,11 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: requirements*.txt
-      - run: python -m pip install -r requirements-spark.txt
-      - run: python -m unittest test_spark_backend -v
+          cache-dependency-path: requirements/*.txt
+      - run: python -m pip install -r requirements/spark.txt
+      - run: python -m unittest tests.test_spark_backend -v
       - name: Check PySpark parity and benchmark 20,000 rows
-        run: python spark_backend.py --check-parity --limit 16 --benchmark-scale --rows 20000 --out runs/spark-parity.json --markdown-out runs/spark-parity.md
+        run: python -m faultline.backends.spark --check-parity --limit 16 --benchmark-scale --rows 20000 --out runs/spark-parity.json --markdown-out runs/spark-parity.md
       - run: cat runs/spark-parity.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
@@ -190,7 +194,7 @@ jobs:
       - run: docker compose -f docker-compose.yml -f docker-compose.observability.yml config --quiet
       - name: Start the observability stack
         run: docker compose -f docker-compose.yml -f docker-compose.observability.yml up -d --build
-      - run: python verify_observability_stack.py --timeout 120
+      - run: python tests/verify_observability_stack.py --timeout 120
       - name: Show container logs on failure
         if: failure()
         run: docker compose -f docker-compose.yml -f docker-compose.observability.yml logs --no-color

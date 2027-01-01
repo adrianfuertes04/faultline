@@ -1,4 +1,0 @@
--r requirements.txt
-dbt-core==1.12.8
-dbt-duckdb==1.10.0
-langgraph==1.0.5

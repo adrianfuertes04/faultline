@@ -7,6 +7,8 @@ from pathlib import Path
 import subprocess
 import sys
 
+from faultline.paths import REPO_ROOT
+
 
 def build_parser():
     parser = argparse.ArgumentParser(prog="faultline", description="Diagnose and verify dbt SQL repairs.")
@@ -89,7 +91,7 @@ def _evaluate(args, parser):
     if args.model:
         if args.summary or args.verify_oracles:
             parser.error("--model cannot be combined with --summary or --verify-oracles")
-        command = ["eval_benchmark", "--model", args.model, "--split", args.split,
+        command = ["faultline.evaluation.runner", "--model", args.model, "--split", args.split,
                    "--strategy", args.strategy, "--max-attempts", str(args.max_attempts)]
         if args.adapter:
             command.extend(["--adapter", str(args.adapter)])
@@ -98,7 +100,7 @@ def _evaluate(args, parser):
     else:
         if args.adapter or args.out:
             parser.error("--adapter and --out require --model")
-        command = ["benchmark_suite"]
+        command = ["faultline.evaluation.benchmark_suite"]
         if args.summary:
             command.append("--summary")
         if args.verify_oracles:
@@ -108,11 +110,11 @@ def _evaluate(args, parser):
 
 def _benchmark(args):
     if args.command == "security":
-        from adversarial_eval import evaluate
+        from faultline.evaluation.adversarial import evaluate
 
         report = evaluate()
     else:
-        from nyc_drift_benchmark import run_benchmark
+        from faultline.evaluation.nyc_drift import run_benchmark
 
         report = run_benchmark(from_parquet=args.from_parquet)
 
@@ -137,7 +139,7 @@ def _benchmark(args):
 def _figures(out_dir):
     from tempfile import TemporaryDirectory
 
-    from paper_figures import generate
+    from faultline.evaluation.figures import generate
 
     # generate() returns no paths. Stage the batch so unrelated SVGs are never listed.
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -168,9 +170,7 @@ def _repository(args, parser):
 
 
 def _extension(args):
-    # Wheels install examples alongside faultline, the checkout uses src/faultline.
-    package_root = Path(__file__).resolve().parents[1]
-    examples = (package_root.parent if package_root.name == "src" else package_root) / "examples"
+    examples = REPO_ROOT / "examples"
     mapping = {
         "enterprise-repair": (
             examples / "enterprise-repair-benchmark.json",
@@ -223,7 +223,7 @@ def _extension(args):
         return 0
 
     if args.command == "enterprise-repair":
-        from enterprise_repair import evaluate_enterprise_repair
+        from faultline.repair.enterprise import evaluate_enterprise_repair
 
         if args.default_matrix:
             configs = [
@@ -237,26 +237,26 @@ def _extension(args):
                         "adapter": str(args.adapter) if args.adapter else None, "qlora": args.qlora}]
         report = evaluate_enterprise_repair(configs, orders=args.orders, max_attempts=args.max_attempts)
     elif args.command == "monitor":
-        from drift_monitor import run_drift_monitor_demo
+        from faultline.analysis.drift_monitor import run_drift_monitor_demo
 
         report = run_drift_monitor_demo(
             days=args.days, orders=args.orders, model_key=args.model,
             adapter=str(args.adapter) if args.adapter else None, qlora=args.qlora,
         )
     elif args.command == "fuzz":
-        from holdout_fuzzer import evaluate_fuzzer_suite
+        from faultline.evaluation.fuzzer import evaluate_fuzzer_suite
 
         report = evaluate_fuzzer_suite()
     elif args.command == "blast-radius":
-        from blast_radius import evaluate_enterprise_blast_radius
+        from faultline.analysis.blast_radius import evaluate_enterprise_blast_radius
 
         report = evaluate_enterprise_blast_radius(orders=args.orders)
     elif args.command == "synthesize-tests":
-        from contract_synthesis import evaluate_contract_synthesis
+        from faultline.repair.contracts import evaluate_contract_synthesis
 
         report = evaluate_contract_synthesis(orders=args.orders)
     else:
-        from compound_repair import evaluate_compound_repair
+        from faultline.repair.compound import evaluate_compound_repair
 
         report = evaluate_compound_repair(orders=args.orders)
 
@@ -284,14 +284,14 @@ def main(argv=None):
             _figures(args.out_dir)
         elif args.command == "serve":
             import uvicorn
-            from server import make_app
+            from faultline.serving.server import make_app
 
             uvicorn.run(make_app(), host=args.host, port=args.port, proxy_headers=False)
         elif args.command == "mcp":
             if args.server == "active":
-                from agent_tools import SERVER
+                from faultline.agents.tools import SERVER
             else:
-                from review_server import SERVER
+                from faultline.serving.review_server import SERVER
             SERVER.run(transport="stdio")
         else:
             report = _repository(args, parser)

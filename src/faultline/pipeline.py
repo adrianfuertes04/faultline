@@ -14,7 +14,7 @@ from .worktree import GitWorktreeSandbox, _git, _relative_path
 
 
 def _diagnose(repo, subdir, target_model, target_column, anomaly_config):
-    import rca
+    from faultline.analysis import rca
 
     # dbt creates a database, logs and target artifacts even for a healthy project.
     # Export just the committed project, without creating any Git refs or checkout.
@@ -33,7 +33,7 @@ def _diagnose(repo, subdir, target_model, target_column, anomaly_config):
         build = rca.run_dbt_build(project)
         scan = None
         if anomaly_config is not None:
-            import anomaly
+            from faultline.analysis import anomaly
 
             config = {"db_path": project / "lab.duckdb", **anomaly_config}
             scan = anomaly.scan_duckdb_metrics(**config)
@@ -54,12 +54,12 @@ def diagnose_repo(repo_path, *, dbt_subdir=".", target_model="mart_daily_revenue
 
 def _agent(engine):
     if engine == "fixed":
-        from agent_tools import run_rca_agent
+        from faultline.agents.tools import run_rca_agent
 
         return run_rca_agent
     if engine == "react":
         try:
-            from react_agent import run_react_agent
+            from faultline.agents.react import run_react_agent
         except ModuleNotFoundError as exc:
             if exc.name != "react_agent":
                 raise
@@ -69,7 +69,7 @@ def _agent(engine):
 
 
 def _local_proposer(stack, engine):
-    from models import load_local_model
+    from faultline.models import load_local_model
 
     generate, meta, cleanup = load_local_model()
     stack.callback(cleanup)
@@ -107,8 +107,8 @@ def run_repo_repair(repo_path, *, dbt_subdir=".", target_model="mart_daily_reven
     Supply a proposal callback for offline testing. With no callback a repair
     uses the cached local model. A live PR publishes the new branch to GitHub.
     """
-    import pr_bot
-    import rca
+    from faultline.agents import pr_bot
+    from faultline.analysis import rca
 
     repo = GitWorktreeSandbox(repo_path)
     subdir = _relative_path(dbt_subdir)
